@@ -28,7 +28,9 @@ async function apiCall(endpoint, options = {}) {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `API Error: ${response.status}`);
+            // FastAPI puts error details in 'detail' field, standard APIs often use 'message'
+            const errorMessage = errorData.detail || errorData.message || `API Error: ${response.status}`;
+            throw new Error(errorMessage);
         }
 
         return await response.json();

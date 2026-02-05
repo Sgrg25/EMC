@@ -1,5 +1,6 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, BackgroundTasks
 from fastapi.responses import StreamingResponse
+import asyncio
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -741,6 +742,44 @@ def pre_clustering_grouping(embeddings, similarity_matrix, similarity_threshold=
     
     return labels
 
+def trigger_completion_email(event_id: int):
+    """Fetch organizer details and trigger the completion notification email"""
+    try:
+        if not execute_query:
+            return
+
+        # Fetch organizer email and event name
+        organizer_data = execute_query(
+            "SELECT u.email, e.name FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
+            (event_id,)
+        )
+        
+        if not organizer_data or not organizer_data[0].get('email'):
+            logger.warning(f"Could not find organizer email for event {event_id}")
+            return
+            
+        organizer_email = organizer_data[0]['email']
+        event_name = organizer_data[0]['name']
+        
+        # Construct dashboard URL
+        # Note: Origin is hardcoded to localhost:3000 as per common development setup
+        dashboard_url = f"http://localhost:3000/organizer/event/{event_id}/dashboard"
+        
+        # Path to node service
+        service_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "completion_service.js")
+        
+        # Start process in background
+        subprocess.Popen([
+            "node", service_path,
+            organizer_email,
+            event_name,
+            dashboard_url
+        ])
+        logger.info(f"✅ Completion notification process started for {organizer_email}")
+        
+    except Exception as e:
+        logger.error(f"❌ Failed to trigger completion notification: {e}")
+
 def process_training_job(training_job_id: int, event_id: int):
     """
     Background task to process face detection and clustering for a training job
@@ -1064,6 +1103,9 @@ def process_training_job(training_job_id: int, event_id: int):
         )
         
         logger.info(f"Training job {training_job_id} completed successfully")
+        
+        # Trigger organizer notification email
+        trigger_completion_email(event_id)
         
     except Exception as e:
         logger.error(f"Fatal error in training job {training_job_id}: {e}", exc_info=True)

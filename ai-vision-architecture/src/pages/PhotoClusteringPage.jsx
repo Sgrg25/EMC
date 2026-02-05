@@ -102,15 +102,17 @@ const PhotoClusteringPage = () => {
       const metrics = await trainingAPI.getMetrics(eventId);
       const inProgress = metrics.training_in_progress || metrics.trainingInProgress;
       const uniqueIds = metrics.unique_identities || metrics.uniqueIdentities || 0;
+      const percentage = metrics.completion_status || '0%';
+      setProgress(prev => ({
+        ...prev,
+        total: metrics.total_photos || metrics.totalPhotos || 0,
+        processed: metrics.photos_processed || metrics.photosProcessed || 0,
+        percentage: percentage
+      }));
+
       if (inProgress) {
         setStatus('processing');
         setIsClustering(true);
-        const percentage = metrics.completion_status || '0%';
-        setProgress({
-          percentage,
-          processed: metrics.photos_processed || 0,
-          total: metrics.total_photos || 0
-        });
       } else if (uniqueIds > 0) {
         setStatus('complete');
       } else {
@@ -248,8 +250,13 @@ const PhotoClusteringPage = () => {
               <button
                 className="btn-primary"
                 onClick={startClusteringProtocol}
-                disabled={isClustering || !selectedEventId}
-                style={{ width: '100%', justifyContent: 'center', opacity: (isClustering || !selectedEventId) ? 0.7 : 1, marginBottom: isClustering ? '1.5rem' : 0 }}
+                disabled={isClustering || !selectedEventId || (progress.total === 0 && status !== 'processing')}
+                style={{
+                  width: '100%',
+                  justifyContent: 'center',
+                  opacity: (isClustering || !selectedEventId || (progress.total === 0 && status !== 'processing')) ? 0.7 : 1,
+                  marginBottom: '1rem'
+                }}
               >
                 {isClustering ? (
                   <>Processing Batch...</>
@@ -257,6 +264,25 @@ const PhotoClusteringPage = () => {
                   <><Play size={18} fill="currentColor" style={{ marginRight: '0.5rem' }} /> Start Processing</>
                 )}
               </button>
+
+              {progress.total === 0 && selectedEventId && !isClustering && (
+                <div style={{
+                  padding: '1rem',
+                  background: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.2)',
+                  borderRadius: '12px',
+                  color: '#fca5a5',
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                  marginBottom: '1.5rem',
+                  marginTop: '0.5rem'
+                }}>
+                  <ImageIcon size={18} />
+                  <span>No photos found for this event. Please upload photos before processing.</span>
+                </div>
+              )}
 
               {isClustering && (
                 <motion.div
