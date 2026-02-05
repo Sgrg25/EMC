@@ -44,6 +44,7 @@ function EventRegistration() {
                 const { organizerAPI } = await import('../services/api.js');
                 const result = await organizerAPI.getPhotographers();
                 if (result?.status === 'success') {
+                    console.log("Fetched photographers:", result.photographers);
                     setPhotographers(result.photographers);
                 }
             } catch (err) {
@@ -641,11 +642,9 @@ function EventRegistration() {
                                                 <option value="">Select a photographer</option>
                                                 {photographers.map(p => (
                                                     <option key={p.id} value={p.id}>
-                                                        {p.full_name || p.username} ({p.email})
+                                                        {p.name || p.full_name || p.username} ({p.email})
                                                     </option>
                                                 ))}
-                                                <option value="1">Satya Paul</option>
-                                                <option value="2">Nikkei Jay</option>
                                             </select>
                                         </div>
 

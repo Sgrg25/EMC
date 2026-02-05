@@ -542,7 +542,7 @@ const OrganizerDashboard = () => {
                                                 <h3 style={{ fontSize: '1rem', color: '#38bdf8', marginBottom: '0.5rem' }}>Assigned</h3>
                                                 {assignedPhotographers.map(p => (
                                                     <div key={p.id} style={{ padding: '0.75rem', background: 'rgba(255,255,255,0.05)', borderRadius: '8px', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', color: '#fff' }}>
-                                                        <span>{p.username}</span>
+                                                        <span>{p.name || p.full_name || p.username}</span>
                                                         <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>{p.email}</span>
                                                     </div>
                                                 ))}
@@ -553,7 +553,7 @@ const OrganizerDashboard = () => {
                                                 <h3 style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.7)', marginBottom: '0.5rem' }}>Available</h3>
                                                 {availablePhotographers.map(p => (
                                                     <div key={p.id} style={{ padding: '0.75rem', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff' }}>
-                                                        <span>{p.username}</span>
+                                                        <span>{p.name || p.full_name || p.username}</span>
                                                         <button onClick={() => handleAssignPhotographer(p.id)} style={{ background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', padding: '0.25rem 0.75rem', borderRadius: '4px', cursor: 'pointer' }}>Assign</button>
                                                     </div>
                                                 ))}

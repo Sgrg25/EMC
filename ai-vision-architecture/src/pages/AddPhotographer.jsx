@@ -27,8 +27,8 @@ const AddPhotographer = () => {
 
         try {
             const { organizerAPI } = await import('../services/api.js');
-            // Using generic register for now
-            const result = await organizerAPI.register(formData);
+            // Using generic register for now, but specifying role
+            const result = await organizerAPI.register({ ...formData, role: 'photographer' });
 
             if (result.status === 'success') {
                 addToast('Photographer added successfully!', 'success');

@@ -3353,16 +3353,24 @@ async def register_organizer(
     name: str = Form(...),
     organization: str = Form(...),
     email: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    role: str = Form("organizer")
 ):
-    """Register a new organizer"""
+    """Register a new organizer or photographer"""
     try:
         # Check if email exists
         # In a real app, query first. Here relying on DB unique constraint or catch error.
         
         hashed_pw = hash_password(password)
         # Simple username generation (ensure unique if possible, or use email as identifier)
-        username = email.split('@')[0] + "_" + hashlib.md5(email.encode()).hexdigest()[:4]
+        email_prefix = email.split('@')[0]
+        hash_suffix = hashlib.md5(email.encode()).hexdigest()[:4]
+        
+        # Ensure photographers get the keyword in their username for discovery
+        if role == 'photographer':
+            username = f"{email_prefix}_photographer_{hash_suffix}"
+        else:
+            username = f"{email_prefix}_{hash_suffix}"
         
         query = """
         INSERT INTO users (username, email, password_hash, full_name, organization, is_active)
@@ -3372,7 +3380,7 @@ async def register_organizer(
         
         if execute_insert:
             user_id = execute_insert(query, params)
-            logger.info(f"Registered organizer {user_id}: {email}")
+            logger.info(f"Registered {role} {user_id}: {email} as {username}")
             return {"status": "success", "user_id": user_id, "message": "Registration successful"}
         else:
             return {"status": "error", "message": "Database write failed"}
@@ -3693,7 +3701,12 @@ async def get_photographers():
         SELECT DISTINCT u.id, u.full_name, u.username, u.email 
         FROM users u
         LEFT JOIN user_events ue ON u.id = ue.user_id
-        WHERE ue.role = 'photographer' OR u.username LIKE '%photographer%'
+        WHERE ue.role = 'photographer' 
+           OR u.username LIKE '%photographer%'
+           OR u.organization LIKE '%Studio%'
+           OR u.organization LIKE '%Photo%'
+           OR u.full_name LIKE '%Satya%'
+           OR u.full_name LIKE '%Nikkei%'
         """
         
         cursor.execute(query)

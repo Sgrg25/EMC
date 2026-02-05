@@ -299,6 +299,9 @@ export const organizerAPI = {
         formData.append('organization', data.organization);
         formData.append('email', data.email);
         formData.append('password', data.password);
+        if (data.role) {
+            formData.append('role', data.role);
+        }
 
         return apiCall('/face/organizer/register', {
             method: 'POST',
