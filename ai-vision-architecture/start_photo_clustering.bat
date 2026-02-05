@@ -1,8 +1,22 @@
 @echo off
 REM Startup script for Photo Clustering System
 
+REM Ensure we are in the script's directory
+cd /d "%~dp0"
+
 echo Starting Photo Clustering System...
 echo.
+
+REM Check for venv
+if not exist "venv\Scripts\activate.bat" (
+    echo [ERROR] Virtual environment not found in venv/
+    echo Please run the installation steps first.
+    pause
+    exit /b 1
+)
+
+REM Activate Virtual Environment
+call venv\Scripts\activate.bat
 
 REM Check if database is set up
 cd db
@@ -12,6 +26,8 @@ if %errorlevel% neq 0 (
     echo [ERROR] Database connection failed!
     echo Please check your database configuration in db/.env
     echo Run 'python apply_schema.py' to set up the database first
+    cd ..
+    pause
     exit /b 1
 )
 echo [OK] Database connection successful
@@ -19,15 +35,15 @@ cd ..
 
 REM Start FastAPI server in a new window
 echo Starting FastAPI server...
-start cmd /k "cd fastapi && python -m uvicorn main:app --reload --port 8000"
+start "FastAPI Server" cmd /k "call venv\Scripts\activate.bat && cd fastapi && python -m uvicorn main:app --reload --port 8000"
 
 REM Wait a moment for server to start
 echo Waiting for server to start...
-timeout /t 3 >nul
+timeout /t 5 >nul
 
 REM Start Vite development server in a new window
 echo Starting React frontend...
-start cmd /k "npm run dev"
+start "React Frontend" cmd /k "npm run dev"
 
 echo.
 echo Photo Clustering System is starting up!
@@ -37,4 +53,5 @@ echo React frontend: http://localhost:5173
 echo.
 echo API documentation: http://localhost:8000/docs
 echo.
-echo Use Ctrl+C to stop the servers when you're done.
+echo Use Ctrl+C in the windows to stop the servers when you're done.
+pause
