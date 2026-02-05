@@ -141,26 +141,45 @@ const PhotographerEventPage = () => {
     };
 
     const handleFileSelect = async (e, isFolder = false) => {
-        const files = e.target.files;
-        if (!files?.length) return;
+        const rawFiles = e.target.files;
+        if (!rawFiles?.length) return;
+
+        // Strict file type validation
+        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+        const validFiles = Array.from(rawFiles).filter(file => {
+            const lowerName = file.name.toLowerCase();
+            return allowedExtensions.some(ext => lowerName.endsWith(ext));
+        });
+
+        if (validFiles.length === 0) {
+            addToast("No valid files selected. Allowed: .jpg, .jpeg, .png, .webp", "error");
+            // Clear inputs
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            if (folderInputRef.current) folderInputRef.current.value = '';
+            return;
+        }
+
+        if (validFiles.length < rawFiles.length) {
+            addToast(`Skipped ${rawFiles.length - validFiles.length} invalid files.`, "warning");
+        }
 
         const user = JSON.parse(localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user') || '{"id": 1}');
 
         setIsUploading(true);
         setUploadProgress(0);
         setUploadStats({
-            totalFiles: files.length,
+            totalFiles: validFiles.length,
             uploadedFiles: 0,
-            currentFolder: isFolder ? files[0]?.webkitRelativePath?.split('/')[0] || 'Folder' : 'Files'
+            currentFolder: isFolder ? validFiles[0]?.webkitRelativePath?.split('/')[0] || 'Folder' : 'Files'
         });
 
         try {
             const folderName = isFolder
-                ? files[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
+                ? validFiles[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
                 : `Batch Upload ${new Date().toLocaleTimeString()}`;
 
             await photoAPI.uploadFolder(
-                files,
+                validFiles,
                 folderName,
                 eventId,
                 user.id,
@@ -168,12 +187,12 @@ const PhotographerEventPage = () => {
                     setUploadProgress(percent);
                     setUploadStats(prev => ({
                         ...prev,
-                        uploadedFiles: Math.floor((percent / 100) * files.length)
+                        uploadedFiles: Math.floor((percent / 100) * validFiles.length)
                     }));
                 }
             );
 
-            addToast(`Successfully uploaded ${files.length} files`, "success");
+            addToast(`Successfully uploaded ${validFiles.length} files`, "success");
             await loadUploadHistory();
             await loadEventData();
 
@@ -292,7 +311,12 @@ const PhotographerEventPage = () => {
 
                     {/* Left Column: Actions */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                        <div style={{ fontSize: '1.2rem', fontWeight: '600', color: '#fff', paddingLeft: '0.5rem' }}>Upload Media</div>
+                        <div style={{ fontSize: '1.2rem', fontWeight: '600', color: '#fff', paddingLeft: '0.5rem' }}>
+                            Upload Media
+                            <div style={{ fontSize: '0.75rem', fontWeight: '400', color: 'rgba(255,255,255,0.5)', marginTop: '0.25rem' }}>
+                                Allowed: .jpg, .jpeg, .png, .webp (Max 50MB)
+                            </div>
+                        </div>
 
                         <div style={{ display: 'grid', gap: '1.25rem' }}>
                             <ActionCard
