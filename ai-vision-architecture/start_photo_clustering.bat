@@ -1,0 +1,40 @@
+@echo off
+REM Startup script for Photo Clustering System
+
+echo Starting Photo Clustering System...
+echo.
+
+REM Check if database is set up
+cd db
+echo Checking database connection...
+python -c "import sys; sys.path.insert(0, '../fastapi'); from database import test_connection; result = test_connection(); sys.exit(0 if result else 1)"
+if %errorlevel% neq 0 (
+    echo [ERROR] Database connection failed!
+    echo Please check your database configuration in db/.env
+    echo Run 'python apply_schema.py' to set up the database first
+    exit /b 1
+)
+echo [OK] Database connection successful
+cd ..
+
+REM Start FastAPI server in a new window
+echo Starting FastAPI server...
+start cmd /k "cd fastapi && python -m uvicorn main:app --reload --port 8000"
+
+REM Wait a moment for server to start
+echo Waiting for server to start...
+timeout /t 3 >nul
+
+REM Start Vite development server in a new window
+echo Starting React frontend...
+start cmd /k "npm run dev"
+
+echo.
+echo Photo Clustering System is starting up!
+echo.
+echo FastAPI server: http://localhost:8000
+echo React frontend: http://localhost:5173
+echo.
+echo API documentation: http://localhost:8000/docs
+echo.
+echo Use Ctrl+C to stop the servers when you're done.

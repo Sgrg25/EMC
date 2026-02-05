@@ -1,0 +1,390 @@
+/**
+ * API Service Layer for Event Photography System
+ * Connects frontend to FastAPI backend
+ */
+
+const API_BASE = 'http://localhost:8000';
+
+// Helper function for API calls
+async function apiCall(endpoint, options = {}) {
+    const url = `${API_BASE}${endpoint}`;
+    const config = {
+        ...options,
+        headers: {
+            ...options.headers,
+        },
+    };
+
+    // Don't set Content-Type for FormData (browser sets it automatically with boundary)
+    if (!(options.body instanceof FormData)) {
+        config.headers['Content-Type'] = 'application/json';
+    }
+
+    // Prevent caching for API calls
+    config.cache = 'no-store';
+
+    try {
+        const response = await fetch(url, config);
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.message || `API Error: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error(`API call failed: ${endpoint}`, error);
+        throw error;
+    }
+}
+
+// ==========================================
+// EVENT APIs
+// ==========================================
+
+export const eventAPI = {
+    /**
+     * Create a new event
+     */
+    create: async (eventData) => {
+        const formData = new FormData();
+        formData.append('name', eventData.name || '');
+        formData.append('date', eventData.date || '');
+        formData.append('location', eventData.facility || eventData.location || '');
+        formData.append('time', eventData.time || '');
+        formData.append('admin_id', '1'); // Default admin ID
+        formData.append('description', `${eventData.type || 'Event'} - Contact: ${eventData.owner_name || ''} (${eventData.owner_email || ''})`);
+        formData.append('photography_service', eventData.photography_service ? 'true' : 'false');
+        formData.append('data_retention', eventData.data_retention || '3');
+        formData.append('photographer_id', eventData.photographer_id || '');
+
+        // Pass the current origin to generate correct QR links
+        formData.append('registration_url_base', window.location.origin);
+
+        return apiCall('/face/events/create', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    /**
+     * Get all events
+     */
+    getAll: async () => {
+        return apiCall('/face/events');
+    },
+
+    /**
+     * Get event by ID
+     */
+    getById: async (eventId) => {
+        return apiCall(`/face/events/${eventId}`);
+    },
+};
+
+// ==========================================
+// ATTENDEE APIs
+// ==========================================
+
+export const attendeeAPI = {
+    /**
+     * Register an attendee with selfie
+     */
+    register: async (attendeeData, selfieBlob) => {
+        const formData = new FormData();
+        formData.append('event_id', attendeeData.eventId);
+        formData.append('name', attendeeData.fullName);
+        formData.append('email', attendeeData.email);
+        formData.append('phone', attendeeData.phone || '');
+
+        if (selfieBlob) {
+            formData.append('selfie', selfieBlob, 'selfie.jpg');
+        }
+
+        return apiCall('/face/register-attendee', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    /**
+     * Get attendee's matched photos
+     */
+    getPhotos: async (attendeeId, eventId) => {
+        const params = eventId ? `?event_id=${eventId}` : '';
+        return apiCall(`/face/attendee/${attendeeId}/photos${params}`);
+    },
+
+    /**
+     * Download all photos for an attendee as a ZIP file
+     * @param {string} attendeeId - Attendee ID
+     * @param {string} eventId - Event ID
+     * @returns {Promise<{success: boolean, download_url: string, total_photos: number, message: string}>}
+     */
+    downloadPhotos: async (attendeeId, eventId) => {
+        const formData = new FormData();
+        formData.append('attendee_id', attendeeId);
+        formData.append('event_id', eventId);
+        return apiCall('/face/attendee/photos/download', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+};
+
+// ==========================================
+// PHOTO UPLOAD APIs
+// ==========================================
+
+export const photoAPI = {
+    /**
+     * Upload photos for an event
+     */
+    uploadFolder: async (files, folderName, eventId, photographerId, onProgress) => {
+        const formData = new FormData();
+        formData.append('folder_name', folderName);
+        formData.append('event_id', eventId);
+        formData.append('photographer_id', photographerId || '1');
+
+        if (files) {
+            Array.from(files).forEach((file) => {
+                formData.append('files', file);
+            });
+        }
+
+        // Use XMLHttpRequest for progress tracking
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable && onProgress) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    onProgress(percent);
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve(JSON.parse(xhr.responseText));
+                } else {
+                    reject(new Error(`Upload failed: ${xhr.status}`));
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                reject(new Error('Upload failed'));
+            });
+
+            xhr.open('POST', `${API_BASE}/face/folders/upload`);
+            xhr.send(formData);
+        });
+    },
+
+    /**
+     * Get folders for an event
+     */
+    getFolders: async (eventId) => {
+        return apiCall(`/face/folders?event_id=${eventId}`);
+    },
+
+    /**
+     * Get photos in a folder
+     */
+    getFolderPhotos: async (folderId, eventId, folderName) => {
+        let url = `/face/folders/${folderId}/photos?event_id=${eventId}`;
+        if (folderName) {
+            url += `&folder_name=${encodeURIComponent(folderName)}`;
+        }
+        return apiCall(url);
+    },
+};
+
+// ==========================================
+// TRAINING / CLUSTERING APIs
+// ==========================================
+
+export const trainingAPI = {
+    /**
+     * Start face detection and clustering training
+     */
+    startTraining: async (eventId, adminId = '1') => {
+        const formData = new FormData();
+        formData.append('event_id', eventId);
+        formData.append('admin_id', adminId);
+
+        return apiCall('/face/training/start', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    /**
+     * Get training metrics
+     */
+    getMetrics: async (eventId) => {
+        const url = eventId ? `/face/training/metrics?event_id=${eventId}` : '/face/training/metrics';
+        return apiCall(url);
+    },
+
+    /**
+     * Get active training jobs
+     */
+    getActiveJobs: async () => {
+        return apiCall('/face/training/active');
+    },
+};
+
+// ==========================================
+// CLUSTER APIs
+// ==========================================
+
+export const clusterAPI = {
+    /**
+     * Get all clusters for an event
+     */
+    getClusters: async (eventId) => {
+        return apiCall(`/face/clusters/${eventId}`);
+    },
+
+    /**
+     * Get faces in a cluster
+     */
+    getClusterFaces: async (clusterId, limit = 100, offset = 0) => {
+        return apiCall(`/face/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`);
+    },
+
+    /**
+     * Update cluster name
+     */
+    updateName: async (clusterId, name) => {
+        const formData = new FormData();
+        formData.append('name', name);
+
+        return apiCall(`/face/clusters/${clusterId}/name`, {
+            method: 'PUT',
+            body: formData,
+        });
+    },
+};
+
+// ==========================================
+// DASHBOARD APIs
+// ==========================================
+
+export const dashboardAPI = {
+    /**
+     * Get dashboard statistics
+     */
+    getStats: async (eventId) => {
+        const [metricsRes, eventsRes] = await Promise.all([
+            trainingAPI.getMetrics(eventId).catch(() => null),
+            eventAPI.getAll().catch(() => []),
+        ]);
+
+        return {
+            metrics: metricsRes,
+            events: eventsRes,
+        };
+    },
+};
+
+// ==========================================
+// ORGANIZER APIs
+// ==========================================
+
+export const organizerAPI = {
+    register: async (data) => {
+        const formData = new FormData();
+        formData.append('name', data.name);
+        formData.append('organization', data.organization);
+        formData.append('email', data.email);
+        formData.append('password', data.password);
+
+        return apiCall('/face/organizer/register', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    login: async (data) => {
+        const formData = new FormData();
+        formData.append('email', data.email);
+        formData.append('password', data.password);
+
+        return apiCall('/face/organizer/login', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    getEvents: async (userId) => {
+        return apiCall(`/face/organizer/events/${userId}`);
+    },
+
+    updateEventStatus: async (eventId, status) => {
+        const formData = new FormData();
+        formData.append('status', status);
+        return apiCall(`/face/events/${eventId}/status`, {
+            method: 'PUT',
+            body: formData
+        });
+    },
+
+    getPhotographers: async () => {
+        return apiCall(`/face/organizer/photographers`);
+    },
+
+    getPhotographersByEvent: async (eventId) => {
+        return apiCall(`/face/organizer/photographers/${eventId}`);
+    },
+
+    assignPhotographerToEvent: async (eventId, photographerId) => {
+        const formData = new FormData();
+        formData.append('photographer_id', photographerId);
+        return apiCall(`/face/organizer/photographers/${eventId}/assign`, {
+            method: 'POST',
+            body: formData
+        });
+    }
+};
+
+// Export base URL for static files
+export const UPLOADS_URL = `${API_BASE}/uploads`;
+
+// ==========================================
+// AUTH APIs (OTP)
+// ==========================================
+
+export const authAPI = {
+    sendOtp: async (email, eventId) => {
+        const formData = new FormData();
+        formData.append('email', email);
+        formData.append('event_id', eventId);
+        return apiCall('/face/auth/send-otp', {
+            method: 'POST',
+            body: formData
+        });
+    },
+
+    verifyOtp: async (email, otp) => {
+        const formData = new FormData();
+        formData.append('email', email);
+        formData.append('otp', otp);
+        return apiCall('/face/auth/verify-otp', {
+            method: 'POST',
+            body: formData
+        });
+    }
+};
+
+export default {
+    event: eventAPI,
+    attendee: attendeeAPI,
+    photo: photoAPI,
+    training: trainingAPI,
+    cluster: clusterAPI,
+    dashboard: dashboardAPI,
+    organizer: organizerAPI,
+    auth: authAPI,
+    UPLOADS_URL,
+};

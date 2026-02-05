@@ -1,0 +1,171 @@
+/* AI Loader Container */
+.ai-loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(10, 12, 16, 0.95);
+    backdrop-filter: blur(10px);
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-family: 'Space Mono', monospace;
+  }
+  
+  /* Rings Container */
+  .ai-loader-rings {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin-bottom: 2rem;
+  }
+  
+  /* Shared Ring Style */
+  .ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: transparent;
+    border: 2px solid transparent;
+  }
+  
+  /* Outer Ring (Cyan) */
+  .ring-outer {
+    width: 180px;
+    height: 180px;
+    border-top-color: #00ff88;
+    border-bottom-color: rgba(0, 255, 136, 0.3);
+    animation: spin 3s linear infinite;
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
+  }
+  
+  /* Middle Ring (Purple) */
+  .ring-middle {
+    width: 120px;
+    height: 120px;
+    border-left-color: #bd00ff;
+    border-right-color: rgba(189, 0, 255, 0.3);
+    animation: spin-reverse 2s linear infinite;
+    box-shadow: 0 0 10px rgba(189, 0, 255, 0.2);
+  }
+  
+  /* Inner Ring (Gold) */
+  .ring-inner {
+    width: 70px;
+    height: 70px;
+    border-top-color: #ffd700;
+    border-right-color: rgba(255, 215, 0, 0.3);
+    border-width: 4px;
+    animation: spin 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+  }
+  
+  /* Center Core */
+  .loader-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 20px #fff, 0 0 40px #00ff88;
+    animation: core-pulse 1s ease-in-out infinite alternate;
+  }
+  
+  /* Text Container */
+  .loader-text-container {
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+  
+  .loader-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+  }
+  
+  .loader-subtitle {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  /* Blinking Cursor for text */
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 15px;
+    background: #00ff88;
+    animation: blink 0.8s step-end infinite;
+  }
+  
+  /* Decrypting Text Characters */
+  .decrypt-char {
+    display: inline-block;
+    min-width: 10px;
+  }
+  
+  /* Matrix/Data Overlay Background */
+  .matrix-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: 
+      linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: -1;
+  }
+  
+  .scanline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 10%;
+    background: linear-gradient(to bottom, transparent, rgba(0, 255, 136, 0.1), transparent);
+    animation: scan-down 3s linear infinite;
+  }
+  
+  /* Animations */
+  @keyframes spin {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  
+  @keyframes spin-reverse {
+    to { transform: translate(-50%, -50%) rotate(-360deg); }
+  }
+  
+  @keyframes core-pulse {
+    from { transform: translate(-50%, -50%) scale(0.8); opacity: 0.8; }
+    to { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  }
+  
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  
+  @keyframes scan-down {
+    0% { top: -10%; opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { top: 110%; opacity: 0; }
+  }

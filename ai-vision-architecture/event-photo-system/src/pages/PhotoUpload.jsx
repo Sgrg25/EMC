@@ -1,0 +1,337 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Upload, Image, CheckCircle, X, AlertCircle } from 'lucide-react';
+
+function PhotoUpload() {
+  const [eventId, setEventId] = useState('');
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [uploadComplete, setUploadComplete] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFiles(e.dataTransfer.files);
+    }
+  };
+
+  const handleFileInput = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handleFiles(e.target.files);
+    }
+  };
+
+  const handleFiles = (files) => {
+    const fileArray = Array.from(files).map(file => ({
+      file,
+      name: file.name,
+      size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+      preview: URL.createObjectURL(file),
+      id: Math.random().toString(36).substr(2, 9)
+    }));
+    
+    setUploadedFiles(prev => [...prev, ...fileArray]);
+  };
+
+  const removeFile = (id) => {
+    setUploadedFiles(prev => prev.filter(file => file.id !== id));
+  };
+
+  const handleUpload = async () => {
+    if (!eventId) {
+      alert('Please enter an Event ID');
+      return;
+    }
+
+    if (uploadedFiles.length === 0) {
+      alert('Please select photos to upload');
+      return;
+    }
+
+    setUploading(true);
+    
+    // Simulate upload process
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    setUploading(false);
+    setUploadComplete(true);
+    
+    console.log('Uploading', uploadedFiles.length, 'files to event:', eventId);
+  };
+
+  if (uploadComplete) {
+    return (
+      <motion.div 
+        className="page"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+      >
+        <div className="card" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+          <CheckCircle size={64} style={{ color: 'var(--color-primary)', margin: '0 auto 1.5rem' }} />
+          <h2 style={{ fontSize: '2rem', fontWeight: '700', marginBottom: '1rem' }}>
+            Photos Uploaded Successfully!
+          </h2>
+          <p style={{ color: 'var(--color-text-dim)', marginBottom: '1.5rem' }}>
+            {uploadedFiles.length} photo{uploadedFiles.length !== 1 ? 's' : ''} uploaded to event <strong>{eventId}</strong>
+          </p>
+          
+          <div style={{ 
+            background: 'var(--color-bg)', 
+            padding: '1.5rem', 
+            borderRadius: '8px',
+            textAlign: 'left',
+            marginBottom: '2rem'
+          }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '600', marginBottom: '1rem' }}>
+              Processing Timeline:
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'start', gap: '1rem' }}>
+                <div style={{ 
+                  minWidth: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: '700',
+                  color: 'var(--color-bg)'
+                }}>1</div>
+                <div>
+                  <strong>Upload Cutoff (1-2 days)</strong>
+                  <p style={{ color: 'var(--color-text-dim)', fontSize: '0.9rem' }}>
+                    All photographers should upload their photos within this period
+                  </p>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', alignItems: 'start', gap: '1rem' }}>
+                <div style={{ 
+                  minWidth: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--color-surface-hover)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: '700'
+                }}>2</div>
+                <div>
+                  <strong>AI Processing</strong>
+                  <p style={{ color: 'var(--color-text-dim)', fontSize: '0.9rem' }}>
+                    Facial recognition matches attendees across all photos
+                  </p>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', alignItems: 'start', gap: '1rem' }}>
+                <div style={{ 
+                  minWidth: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--color-surface-hover)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: '700'
+                }}>3</div>
+                <div>
+                  <strong>Automated Distribution</strong>
+                  <p style={{ color: 'var(--color-text-dim)', fontSize: '0.9rem' }}>
+                    Personalized photo collections sent via email/WhatsApp
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button 
+            className="btn btn-primary"
+            onClick={() => {
+              setUploadComplete(false);
+              setUploadedFiles([]);
+              setEventId('');
+            }}
+          >
+            Upload More Photos
+          </button>
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.div 
+      className="page"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <div className="page-header">
+        <h1 className="page-title">Upload Event Photos</h1>
+        <p className="page-description">
+          Upload photos for AI processing and automated distribution to registered attendees
+        </p>
+      </div>
+
+      <div className="card" style={{ maxWidth: '900px', margin: '0 auto' }}>
+        <div className="form-group" style={{ marginBottom: '2rem' }}>
+          <label className="form-label">Event ID</label>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="Enter event ID (e.g., EVT-ABC123)"
+            value={eventId}
+            onChange={(e) => setEventId(e.target.value)}
+          />
+        </div>
+
+        <div 
+          className={`upload-zone ${dragActive ? 'drag-over' : ''}`}
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => document.getElementById('file-upload').click()}
+        >
+          <Upload className="upload-icon" />
+          <div className="upload-text">
+            Drag and drop photos here, or click to browse
+          </div>
+          <div className="upload-hint">
+            Supports JPG, PNG, HEIC • Multiple files supported • Max 50MB per file
+          </div>
+          <input
+            id="file-upload"
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={handleFileInput}
+            style={{ display: 'none' }}
+          />
+        </div>
+
+        {uploadedFiles.length > 0 && (
+          <div style={{ marginTop: '2rem' }}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1rem' }}>
+              Selected Photos ({uploadedFiles.length})
+            </h3>
+            
+            <div style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+              gap: '1rem',
+              marginBottom: '2rem'
+            }}>
+              {uploadedFiles.map(file => (
+                <div 
+                  key={file.id} 
+                  style={{ 
+                    position: 'relative',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    background: 'var(--color-surface)'
+                  }}
+                >
+                  <img 
+                    src={file.preview} 
+                    alt={file.name}
+                    style={{ 
+                      width: '100%', 
+                      height: '150px', 
+                      objectFit: 'cover' 
+                    }}
+                  />
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFile(file.id);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      top: '0.5rem',
+                      right: '0.5rem',
+                      background: 'var(--color-accent)',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '28px',
+                      height: '28px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: 'white'
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                  <div style={{ padding: '0.5rem', fontSize: '0.75rem' }}>
+                    <div style={{ 
+                      overflow: 'hidden', 
+                      textOverflow: 'ellipsis', 
+                      whiteSpace: 'nowrap',
+                      marginBottom: '0.25rem'
+                    }}>
+                      {file.name}
+                    </div>
+                    <div style={{ color: 'var(--color-text-dim)' }}>
+                      {file.size}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="alert alert-warning" style={{ marginBottom: '1.5rem' }}>
+              <AlertCircle size={20} />
+              <div>
+                <strong>Upload Deadline:</strong> Please ensure all event photos are uploaded within 1-2 days 
+                after the event for timely AI processing and distribution.
+              </div>
+            </div>
+
+            <button 
+              className="btn btn-primary" 
+              style={{ width: '100%' }}
+              onClick={handleUpload}
+              disabled={uploading || !eventId}
+            >
+              {uploading ? (
+                <>
+                  <div className="loading" style={{ 
+                    width: '20px', 
+                    height: '20px', 
+                    borderRadius: '50%' 
+                  }} />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload size={20} />
+                  Upload {uploadedFiles.length} Photo{uploadedFiles.length !== 1 ? 's' : ''}
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+export default PhotoUpload;

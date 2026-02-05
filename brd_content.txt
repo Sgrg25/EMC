@@ -1,0 +1,450 @@
+Business Requirements Document (BRD)
+AI-Based Facial Image Recognition System for Event Photography & Attendance Management
+Document Version: 1.0
+Date: January 20, 2026
+Prepared by: Neetha Girish, Runa K, Remit
+Client: Event Management Company (EMC)
+
+1. Executive Summary
+This document outlines the business requirements for developing three AI-powered facial recognition products intended for commercialization, with EMC serving as the first customer. The solutions leverage facial recognition technology to automate event photography distribution, attendance tracking, and workplace safety compliance.
+Priority Order:
+Use Case 1: Event Photography Management (Immediate POC)
+Use Case 2: Smart Attendance System (Priority 2)
+Use Case 3: PPE Detection System (Priority 3)
+
+2. Use Case 1: Event Photography Management System
+2.1 Business Objectives
+Automate photo collection, facial recognition, and distribution for events hosted at EMC facilities
+Provide a value-added service to event organizers (weddings, birthdays, corporate events)
+Create a scalable product for the broader market
+Eliminate manual effort in photo distribution (replacing traditional album/CD/USB circulation)
+2.2 Functional Requirements
+2.2.1 Event Registration Portal
+Portal Specifications:
+Event managers can register new events through a web portal
+Initial implementation: Microsoft Forms (basic requirement) or Power Pages (full-featured option)
+Platform preference: Microsoft Azure Cloud (subject to Local Region’s data center availability and compliance verification)
+Alternative: Local hosting provider (UNN) if Microsoft unavailable in region
+Required Event Information:
+Event date and time
+Event type (wedding, birthday, corporate, etc.)
+Event owner details (name, email/WhatsApp)
+Facility/venue selection
+Photography service opt-in checkbox
+Data retention period (default: 2-4 days post-event)
+2.2.2 Attendee Registration
+Registration Method:
+QR code scanning at event entrance or via invitation
+Web link access for pre-event registration
+Registration Process:
+Attendee scans QR code or clicks registration link
+System captures selfie for facial recognition training
+Attendee provides contact information (email/WhatsApp)
+Consent acknowledgment for photography and data usage
+Unique identifier generated for each attendee
+Privacy & Compliance:
+Explicit consent required before photo capture
+Clear notification that photographs will be taken
+Specified data retention period communicated upfront
+No storage of PII (Personally Identifiable Information) alongside facial recognition data
+Unique identifiers used for mapping photos to individuals
+2.2.3 Photo Collection & Upload
+Upload Sources:
+Professional photographers (primary for initial phase)
+Event attendees (future enhancement)
+Multiple users can upload to shared location
+Upload Location:
+Cloud storage (AWS or Azure, recommendation pending)
+Alternative: Local hosting if required by Brunei regulations
+Upload Cutoff:
+1-2 days post-event for photo uploads
+System processing begins after cutoff
+2.2.4 AI Processing
+Facial Recognition:
+Train model using attendee selfies
+Match faces across all uploaded event photos
+Handle varying lighting conditions, angles, and partial obstructions
+Account for accessories (masks potentially present, helmets unlikely)
+Training Considerations:
+Pre-event registration preferred for large gatherings
+On-the-go training acceptable for smaller events
+Number of attendees affects processing time (ballpark figures to be provided by client)
+2.2.5 Photo Distribution
+Automated Distribution:
+System identifies all photos containing each registered attendee
+Creates personalized collections/memories
+Sends photos to registered attendees via email/WhatsApp
+Processing timeline: 1-2 days after upload cutoff
+Access Methods:
+Direct download links sent to individuals
+Optional: Temporary event gallery/blog (2-4 day lifespan)
+Event owner receives complete photo archive
+Data Transfer to Event Owner:
+Complete photo collection transferred to event owner after processing period
+Transfer via Google Drive link or similar mechanism
+All event data deleted from platform after transfer (retention policy: 2-3 days post-notification)
+2.2.6 Payment Model
+Initial Approach:
+Event owner pays upfront for photography service
+All registered attendees receive photos at no additional cost
+Future consideration: Individual pay-per-download option
+2.2.7 Access Control & Permissions
+Event Manager:
+Can create events
+Cannot access attendee photos or personal data
+Portal access for event registration only
+Event Owner:
+Super admin access to their event
+Can view all event photos
+Receives complete photo archive
+Manages distribution to non-registered guests
+Responsible for final data management after transfer
+Attendees:
+Access only to photos featuring them
+Download capability for personal photos
+No admin privileges
+2.3 Non-Functional Requirements
+2.3.1 Scalability
+Support multiple simultaneous events
+Handle varying attendee counts (minimum and maximum TBD by client)
+Accommodate multiple photographers per event
+2.3.2 Security & Compliance
+Local Region’s data privacy regulations compliance
+Secure storage of facial recognition data
+Encrypted data transmission
+No unauthorized access to personal data
+GDPR-equivalent consent management
+2.3.3 Performance
+Processing time proportional to photo volume and attendee count
+Efficient facial recognition matching
+Reliable notification delivery
+2.3.4 Storage Limitations
+Browser storage APIs (localStorage, sessionStorage) 
+All data must use cloud storage or in-memory solutions during session
+2.4 Future Enhancements
+Ecosystem Expansion:
+Vendor marketplace for photographers, decorators, caterers
+Customer-facing event booking portal
+Integration with other event services (catering, decoration)
+Multi-channel event acquisition (not just EMC facilities)
+Enhanced output formats (collages, video compilations, etc.)
+
+3. Use Case 2: Smart Attendance System
+3.1 Business Objectives
+Automate employee attendance tracking using facial recognition
+Eliminate manual timesheet processes
+Streamline payroll processing
+Provide scalable attendance solution for commercial market
+3.2 Functional Requirements
+3.2.1 System Architecture
+Camera Infrastructure:
+Cameras installed at building entrances
+Centralized database for all employees across locations
+Support for ~3,000 employees (250-300 initially, scaling to full deployment)
+Multiple location support with unified database
+3.2.2 Employee Onboarding
+Initial Registration:
+Facial recognition training during employee onboarding
+Multiple photo captures for model training
+Biometric consent obtained during onboarding
+HR policy compliance verification required
+3.2.3 Check-in/Check-out Process
+Automated Tracking:
+Camera captures employee face at entrance
+System matches against central database
+Records timestamp and location
+First check-in of day = arrival time
+Last check-out of day = departure time
+Intermediate movements tracked across facilities
+Cross-Location Support:
+Employees recognized at any EMC facility
+Centralized tracking regardless of work location
+Travel time between facilities monitored
+Movement summary sent to employee and HR
+3.2.4 Timesheet Generation
+Automated Process: (Handled by EMC with existing Workflow)
+System generates daily timesheets automatically
+Email delivery to employees by 18th of each month
+Approval workflow integrated
+Eliminates end-of-month timesheet compilation
+Employee Justification:
+Same-day or next-day justification for anomalies
+System flags attendance discrepancies
+HR review for travel time reasonableness
+External client/vendor visit tracking (manual justification required)
+3.2.5 Exception Handling
+Network Outage:
+Backup attendance mechanisms remain in place
+Manual override capability
+Unrecognized Faces:
+System flags unregistered individuals
+Automatic absence marking if employee not recognized
+Cut-off time notification (e.g., 8:15 AM for 8:00 AM start)
+Employee can resolve with HR for retraining
+Flexible Hours:
+System tracks all check-ins regardless of schedule
+HR manages flex-time policy separately
+Employees justify off-schedule attendance manually
+Accessories/Obstructions:
+Sunglasses: Flag as unrecognized, require HR intervention
+Masks: Potential challenge, facial recognition should handle
+Prescription glasses: Retraining required if adopted post-onboarding
+3.3 Non-Functional Requirements
+3.3.1 Integration
+HRMS integration for payroll processing
+Automated data transfer from attendance system
+Compliance with existing HR policies
+3.3.2 Accuracy
+Minimum accuracy threshold for facial recognition (TBD based on testing)
+False positive/negative management
+Regular model retraining capability
+3.3.3 Scalability
+Phase 1: One building
+Phase 2: All EMC facilities (3,000 employees)
+Product must support various organizational sizes
+
+4. Use Case 3: PPE Detection System
+4.1 Business Objectives
+Ensure workplace safety compliance through automated PPE monitoring
+Reduce workplace incidents through real-time alerts
+Provide safety compliance reporting
+Extend attendance system with safety layer
+4.2 Functional Requirements
+4.2.1 PPE Items Detection
+Detectable Items (to be confirmed by client):
+Hard hats/helmets
+Safety vests
+Goggles
+Gloves
+Masks
+Other PPE specific to production environment
+Detection Zones:
+Production floor coverage (full or danger zones TBD)
+Entry point verification
+Continuous monitoring via CCTV feeds
+4.2.2 Training Data Requirements
+Initial Training:
+Photos of PPE items used at EMC facilities
+Volume: More data = better accuracy
+Environment-specific training (lighting, dust, machinery backgrounds)
+Variation in PPE appearance based on wear/condition
+Productization Approach:
+Each client requires custom training with their PPE
+Base model can be adapted to client-specific equipment
+Retraining needed when PPE designs change
+4.2.3 Detection & Alerting
+Real-Time Monitoring:
+CCTV feed analysis for PPE compliance
+Detection when employee enters area without required PPE
+Detection when PPE removed during work
+Alert Mechanisms (options to be finalized):
+WhatsApp message to HSE supervisor
+Email notification to safety team
+Ticket raised in tracking system
+PA system announcement (consideration: work disturbance vs. safety)
+Visual dashboard alert
+4.2.4 Compliance Tracking
+Ticket Management:
+Automatic ticket creation for violations
+Timestamp and location recording
+HSE team notification
+Resolution tracking with photographic verification
+System confirms PPE compliance before ticket closure
+Prevents manual closure without actual resolution
+Reporting & Analytics:
+Daily/weekly compliance dashboards
+Violation frequency tracking
+Response time metrics (ticket creation to resolution)
+Trend analysis for safety improvements
+KPIs for HSE team performance
+4.2.5 Environmental Considerations
+Challenge Factors:
+Poor lighting conditions in production areas
+Dust and atmospheric conditions
+Fast worker movements
+Partial obstructions
+Error Management:
+Tolerance threshold for false positives
+Multiple verification before alert generation
+Manual override capability for HSE team
+4.3 Non-Functional Requirements
+4.3.1 Integration
+Extends smart attendance system architecture
+Uses same camera infrastructure where applicable
+Integration with HSE ticket management system
+4.3.2 Accuracy
+High accuracy required to minimize false alarms
+Continuous model improvement based on feedback
+Client-specific model optimization
+4.3.3 Priority
+Lowest priority among three use cases
+Development begins after Use Cases 1 and 2 stabilized
+
+5. Technical Considerations (All Use Cases)
+5.1 Cloud Infrastructure
+Primary Recommendation: Microsoft Azure
+Governance and security built-in
+Regional data centers for compliance
+Scalability and reliability
+Verification Required:
+Azure availability in Local Region
+Data residency compliance
+Microsoft 365 tenant status (client to confirm)
+Alternative: AWS or local provider (UNN)
+5.2 Data Storage & Privacy
+Storage Strategy:
+Cloud-based storage for photos and facial recognition data
+Separation of PII from biometric data
+Unique identifiers for data mapping
+Regular purging per retention policies
+Privacy Compliance:
+Explicit consent mechanisms
+Data retention policies enforced
+Right to deletion honoured
+Minimal data collection principle
+5.3 Facial Recognition Technology
+Model Requirements:
+Accurate facial detection
+Tolerance for partial obstructions
+Lighting condition variations
+Real-time processing capability
+Scalable training pipeline
+5.4 API Integration
+Required Integrations:
+Email/WhatsApp for notifications
+HRMS for attendance data
+Cloud storage APIs
+Ticketing system (for PPE use case)
+
+6. Product Strategy
+6.1 Productization Approach
+Development Philosophy:
+Build commercial products, not client-specific solutions
+EMC serves as first customer and reference implementation
+Real-world data and feedback inform product refinement
+Website and marketing materials showcase live deployments
+6.2 Go-to-Market Strategy
+Demonstration Value:
+Live system operational at EMC facilities
+Real data and dashboards for prospect demos
+Case studies and success metrics
+Client testimonials from EMC deployment
+6.3 Customization Model
+Product Configuration:
+Base product with standard features
+Client-specific training and calibration
+Custom branding and reporting
+Modular feature selection
+
+7. Implementation Approach
+7.1 Phase 1: POC Development (Use Case 1)
+Deliverables:
+Basic event portal (Microsoft Forms or Power Pages)
+QR code registration system
+Selfie capture and facial recognition training
+Photo upload mechanism
+Automated photo matching and distribution
+Event owner data transfer
+Timeline:
+BRD finalization: January 22, 2026
+Proposal submission: January 23-24, 2026
+Development commencement: Upon proposal approval
+POC Demonstration:
+Conference room simulation with stakeholders
+Registration, photo capture, upload, and distribution demo
+Management presentation for Use Case 1 approval
+7.2 Phase 2: Use Case 2 Development
+Prerequisites:
+Use Case 1 successful POC
+Management approval
+Camera infrastructure planning
+Pilot Approach:
+Single building initial deployment
+Gradual rollout to additional facilities
+Iterative refinement based on feedback
+7.3 Phase 3: Use Case 3 Development
+Prerequisites:
+Use Cases 1 and 2 stabilized
+Safety team engagement
+PPE training data collection
+
+8. Success Criteria
+8.1 Use Case 1 Success Metrics
+Event registration completion rate
+Attendee registration participation
+Photo matching accuracy (target TBD)
+Distribution completion within 2-4 day window
+Event owner satisfaction
+System uptime and reliability
+8.2 Use Case 2 Success Metrics
+Facial recognition accuracy at check-in/out
+Timesheet automation rate
+Reduction in manual timesheet effort
+Employee and HR satisfaction
+Payroll processing efficiency improvement
+8.3 Use Case 3 Success Metrics
+PPE violation detection accuracy
+False positive/negative rates
+Response time to violations
+Safety incident reduction
+HSE team efficiency improvement
+
+9. Risks & Mitigation
+9.1 Technical Risks
+9.2 Operational Risks
+
+10. Dependencies & Assumptions
+10.1 Dependencies
+Client provision of event details format
+Camera infrastructure installation (Use Cases 2 & 3)
+Network connectivity at all locations
+Cloud service availability in Local Region
+Legal/compliance team approval
+HR policy alignment
+Attendee count estimates for Use Case 1
+10.2 Assumptions
+Microsoft Azure preferred but not mandatory
+EMC will be first customer for all products
+Event photography service will be paid add-on
+Employees consent to biometric data collection
+CCTV infrastructure adequate for PPE monitoring
+HSE team will actively manage PPE violation tickets
+
+11. Open Items & Pending Information
+11.1 Required from Client
+Use Case 1:
+Event registration form fields (complete list)
+Estimated attendee counts (min/max)
+Microsoft 365 tenant confirmation
+Preferred notification method (email/WhatsApp)
+Use Case 2:
+Camera locations and specifications
+Exact employee count for pilot building
+HR policy documentation
+HRMS integration specifications
+Use Case 3:
+Complete PPE item list
+Production floor layouts
+Monitoring zone definitions
+Sample PPE photos for training
+Existing CCTV infrastructure details
+11.2 Technical Clarifications Needed
+Azure regional availability in Local Region’s
+Data residency requirements
+Integration API specifications
+Backup/disaster recovery expectations
+
+12. Next Steps
+BRD Review & Approval: Client review of this document
+Effort Estimation: Technical team prepares development estimates (January 20-21)
+Proposal Submission: Formal proposal with timelines and costs (January 23-24)
+Kickoff Meeting: Upon proposal acceptance
+POC Development: Use Case 1 immediate priority
+
+13. Document Control
+
+Approval Signatures:
+Client Representative: _________________________ Date: _________
+Project Manager: _________________________ Date: _________
+Technical Lead: _________________________ Date: _________
+

@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+
+torch
+torchvision
+
+facenet-pytorch
+
+opencv-python
+numpy
+pillow
+
+scikit-learn

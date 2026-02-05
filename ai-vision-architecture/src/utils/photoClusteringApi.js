@@ -1,0 +1,293 @@
+/**
+ * Photo Clustering API utilities
+ * Functions to interact with the photo clustering backend
+ * Note: Photo clustering endpoints are now part of face_api.py
+ */
+
+import { API_BASE_URL } from './api';
+
+const PHOTO_CLUSTERING_BASE = `${API_BASE_URL}/face`;
+
+/**
+ * Search/Match face against existing clusters
+ */
+export const searchFace = async (imageBlob, eventId = '1') => {
+  const formData = new FormData();
+  formData.append('file', imageBlob);
+  formData.append('event_id', eventId);
+
+  // Note: Adjust endpoint if backend differs, e.g., /face/recognize
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/search`, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.detail || 'Face search failed');
+  }
+  return await response.json();
+};
+
+/**
+ * Get training analytics metrics from database
+ */
+export const getTrainingMetrics = async (eventId = null) => {
+  const url = eventId
+    ? `${PHOTO_CLUSTERING_BASE}/training/metrics?event_id=${eventId}`
+    : `${PHOTO_CLUSTERING_BASE}/training/metrics`;
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Failed to fetch training metrics');
+
+  const data = await response.json();
+
+  console.log('Raw metrics from API:', data);
+
+  // Convert snake_case to camelCase for frontend
+  const metrics = {
+    totalPhotos: data.total_photos || 0,
+    totalFaces: data.total_faces || 0,
+    uniqueIdentities: data.unique_identities || 0,
+    completionStatus: data.completion_status || '0%',
+    lastTrainingTimestamp: data.last_training_timestamp || null,
+    trainingInProgress: data.training_in_progress || false
+  };
+
+  console.log('Converted metrics:', metrics);
+
+  return metrics;
+};
+
+/**
+ * Start training process for an event
+ */
+export const startTraining = async (eventId, adminId) => {
+  const formData = new FormData();
+  formData.append('event_id', eventId);
+  formData.append('admin_id', adminId);
+
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/training/start`, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to start training');
+  }
+
+  return await response.json();
+};
+
+/**
+ * Get active trainings with progress
+ */
+export const getActiveTrainings = async () => {
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/training/active`);
+  if (!response.ok) throw new Error('Failed to fetch active trainings');
+  const data = await response.json();
+  return data.trainings || [];
+};
+
+/**
+ * Get active uploads with progress
+ */
+export const getActiveUploads = async () => {
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/upload/active`);
+  if (!response.ok) throw new Error('Failed to fetch active uploads');
+  const data = await response.json();
+  return data.uploads || [];
+};
+
+/**
+ * Upload folder of photos
+ */
+export const uploadFolder = async (eventId, photographerId, files, folderName) => {
+  const formData = new FormData();
+
+  // Convert FileList to Array and append each file
+  Array.from(files).forEach((file) => {
+    formData.append('files', file);
+  });
+
+  formData.append('folder_name', folderName);
+  formData.append('event_id', eventId);
+  formData.append('photographer_id', photographerId);
+
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/folders/upload`, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Upload failed');
+  }
+
+  return await response.json();
+};
+
+/**
+ * Get photos for an attendee
+ */
+export const getAttendeePhotos = async (attendeeId, eventId) => {
+  const response = await fetch(
+    `${PHOTO_CLUSTERING_BASE}/attendee/photos/${attendeeId}?event_id=${eventId}`
+  );
+
+  if (!response.ok) throw new Error('Failed to fetch attendee photos');
+  return await response.json();
+};
+
+/**
+ * Get attendee details (name, email, etc.)
+ */
+export const getAttendeeDetails = async (attendeeId) => {
+  const response = await fetch(`${API_BASE_URL}/face/attendees/${attendeeId}`);
+  if (!response.ok) throw new Error('Failed to fetch attendee details');
+  return await response.json();
+};
+
+/**
+ * Download attendee photos as ZIP
+ */
+export const downloadAttendeePhotos = async (attendeeId, eventId) => {
+  const formData = new FormData();
+  formData.append('attendee_id', attendeeId);
+  formData.append('event_id', eventId);
+
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/attendee/photos/download`, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) throw new Error('Failed to generate download');
+  return await response.json();
+};
+
+/**
+ * Get list of folders/events
+ */
+export const getFolders = async (eventId = null) => {
+  const url = eventId
+    ? `${PHOTO_CLUSTERING_BASE}/folders?event_id=${eventId}`
+    : `${PHOTO_CLUSTERING_BASE}/folders`;
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Failed to fetch folders');
+  return await response.json();
+};
+
+/**
+ * Get photos within a specific folder
+ */
+export const getFolderPhotos = async (folderId, folderName, eventId = 1) => {
+  const url = `${PHOTO_CLUSTERING_BASE}/folders/${folderId}/photos?event_id=${eventId}&folder_name=${encodeURIComponent(folderName)}`;
+
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Failed to fetch folder photos');
+  return await response.json();
+};
+
+/**
+ * Get photo URL for display
+ */
+export const getPhotoUrl = (filePath) => {
+  // Remove any leading slash before normalizing
+  const trimmedPath = filePath.startsWith('/') ? filePath.substring(1) : filePath;
+
+  // Replace all backslashes with forward slashes for URLs
+  const normalizedPath = trimmedPath.replace(/\\/g, '/');
+
+  // Check if the path includes 'uploads' directory
+  if (!normalizedPath.includes('uploads')) {
+    // If no 'uploads' in path, assume we need to add it
+    return `${API_BASE_URL}/uploads/${normalizedPath}`;
+  }
+
+  // If path already includes 'uploads', just ensure it starts with a forward slash
+  return `${API_BASE_URL}/${normalizedPath}`;
+};
+
+/**
+ * Get all face clusters for an event
+ */
+export const getClusterList = async (eventId) => {
+  console.log('🔍 Fetching clusters for event:', eventId);
+  console.log('🌐 API URL:', `${API_BASE_URL}/face/clusters/${eventId}`);
+
+  const response = await fetch(`${API_BASE_URL}/face/clusters/${eventId}`);
+
+  console.log('📡 Response status:', response.status);
+  console.log('📡 Response OK:', response.ok);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('❌ Failed to fetch clusters:', errorText);
+    throw new Error('Failed to fetch face clusters');
+  }
+
+  const data = await response.json();
+  console.log('✅ Clusters API response:', data);
+  console.log('📊 Total clusters:', data.clusters?.length || 0);
+  console.log('📊 Total faces:', data.total_faces || 0);
+
+  // Log each cluster details
+  if (data.clusters && data.clusters.length > 0) {
+    console.log('🔍 First 5 clusters:');
+    data.clusters.slice(0, 5).forEach((cluster, idx) => {
+      console.log(`  Cluster ${idx + 1}:`, {
+        id: cluster.id,
+        name: cluster.name,
+        total_faces: cluster.total_faces,
+        sample_faces: cluster.sample_faces?.length || 0
+      });
+    });
+  }
+
+  return data;
+};
+
+/**
+ * Get all faces for a specific cluster
+ */
+export const getClusterFaces = async (clusterId, limit = 100, offset = 0) => {
+  const response = await fetch(
+    `${API_BASE_URL}/face/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`
+  );
+  if (!response.ok) throw new Error('Failed to fetch cluster faces');
+  return await response.json();
+};
+
+/**
+ * Update cluster name
+ */
+export const updateClusterName = async (clusterId, newName) => {
+  const formData = new FormData();
+  formData.append('name', newName);
+
+  const response = await fetch(`${API_BASE_URL}/face/clusters/${clusterId}/name`, {
+    method: 'POST',
+    body: formData
+  });
+
+  if (!response.ok) throw new Error('Failed to update cluster name');
+  return await response.json();
+};
+
+/**
+ * Delete a folder and its photos
+ */
+export const deleteFolder = async (folderName, eventId) => {
+  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/folders/${encodeURIComponent(folderName)}?event_id=${eventId}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.detail || 'Failed to delete folder');
+  }
+
+  return await response.json();
+};

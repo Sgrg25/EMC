@@ -1,0 +1,178 @@
+/* AI Toast Animations */
+@keyframes glitchEntry {
+    0% { transform: translateX(100%) skewX(0deg); opacity: 0; }
+    40% { transform: translateX(-5%) skewX(-10deg); opacity: 1; }
+    60% { transform: translateX(2%) skewX(5deg); }
+    80% { transform: translateX(-1%) skewX(-2deg); }
+    100% { transform: translateX(0) skewX(0deg); opacity: 1; }
+  }
+  
+  @keyframes scanline {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(200%); }
+  }
+  
+  @keyframes borderPulse {
+    0% { border-color: rgba(0, 255, 136, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.2); }
+    50% { border-color: rgba(0, 255, 136, 0.8); box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); }
+    100% { border-color: rgba(0, 255, 136, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.2); }
+  }
+  
+  @keyframes textGlitch {
+    0% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
+    25% { text-shadow: -2px 0 rgba(255,0,0,0.5), 2px 0 rgba(0,0,255,0.5); }
+    50% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
+    75% { text-shadow: -2px 0 rgba(255,0,0,0.5), 2px 0 rgba(0,0,255,0.5); }
+    100% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
+  }
+  
+  .ai-toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: none; /* Allow clicks to pass through gaps */
+  }
+  
+  .ai-toast {
+    pointer-events: auto;
+    width: 350px;
+    background: rgba(10, 12, 16, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 255, 136, 0.3);
+    border-left: 4px solid #00ff88;
+    color: #e0e0e0;
+    padding: 16px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    font-family: 'Space Mono', 'Courier New', monospace;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    animation: glitchEntry 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    transform-origin: right center;
+  }
+  
+  /* Scanline overlay */
+  .ai-toast::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50%; /* Scanline height */
+    background: linear-gradient(to bottom, transparent, rgba(0, 255, 136, 0.1), transparent);
+    animation: scanline 2s linear infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+  
+  /* Grid background pattern */
+  .ai-toast::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+    background-size: 20px 20px;
+    z-index: 0;
+    pointer-events: none;
+  }
+  
+  .ai-toast-content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+  }
+  
+  .ai-toast-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .ai-toast-message {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    opacity: 0.9;
+  }
+  
+  .ai-toast-close {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.2s;
+    z-index: 10;
+  }
+  
+  .ai-toast-close:hover {
+    color: #fff;
+  }
+  
+  /* Variants */
+  .ai-toast.success {
+    border-left-color: #00ff88;
+    border-color: rgba(0, 255, 136, 0.3);
+  }
+  .ai-toast.success .ai-toast-title {
+    color: #00ff88;
+  }
+  
+  .ai-toast.error {
+    border-left-color: #ff4444;
+    border-color: rgba(255, 68, 68, 0.3);
+  }
+  .ai-toast.error .ai-toast-title {
+    color: #ff4444;
+  }
+  
+  .ai-toast.info {
+    border-left-color: #00ccff;
+    border-color: rgba(0, 204, 255, 0.3);
+  }
+  .ai-toast.info .ai-toast-title {
+    color: #00ccff;
+  }
+  
+  .ai-toast.processing {
+    border-left-color: #ffd700;
+    border-color: rgba(255, 215, 0, 0.3);
+  }
+  .ai-toast.processing .ai-toast-title {
+    color: #ffd700;
+  }
+  
+  /* Icons */
+  .ai-toast-icon {
+    position: relative;
+    z-index: 2;
+    margin-top: 2px;
+  }
+  
+  .ai-toast.processing .ai-toast-icon {
+    animation: spin 3s linear infinite;
+  }
+  
+  @keyframes spin { 
+    to { transform: rotate(360deg); }
+  }
+  
+  /* Initial Glitch Effect on enter */
+  .glitch-effect {
+    animation: textGlitch 0.3s ease-in-out;
+  }

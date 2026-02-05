@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test AI Models Cards</title>
+    <link rel="stylesheet" href="src/custom-overrides.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        
+        /* Copy the essential styles */
+        .models-section {
+            padding: 4rem 0;
+            background: transparent;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.75rem;
+            color: #1E293B;
+        }
+        
+        .section-subtitle {
+            font-size: 1.125rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: #64748B;
+        }
+        
+        .models-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .model-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid rgba(99, 102, 241, 0.15);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.1);
+            cursor: pointer;
+        }
+        
+        .model-card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 12px 35px rgba(99, 102, 241, 0.18);
+            transform: translateY(-5px);
+        }
+        
+        .model-card-header {
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+            padding: 1.25rem 1.5rem;
+        }
+        
+        .model-card-title {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+        }
+        
+        .model-card-category {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            padding: 0.25rem 0.75rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            display: inline-block;
+        }
+        
+        .model-card-body {
+            padding: 1.5rem;
+        }
+        
+        .model-card-description {
+            color: #475569;
+            font-size: 0.9375rem;
+            line-height: 1.6;
+            margin: 0 0 1rem 0;
+            min-height: 60px;
+        }
+        
+        .model-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+        
+        .model-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .stat-label {
+            color: #64748B;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        
+        .stat-value {
+            color: #1E293B;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        
+        .model-card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .model-tag {
+            background: rgba(99, 102, 241, 0.1);
+            color: #6366F1;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.35rem 0.75rem;
+            border-radius: 15px;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <section class="models-section">
+        <div class="container">
+            <h2 class="section-title">AI Vision Models</h2>
+            <p class="section-subtitle">Powered by 50+ state-of-the-art computer vision models</p>
+            
+            <div class="models-card-grid">
+                <!-- Test Card 1 -->
+                <div class="model-card">
+                    <div class="model-card-header">
+                        <h3 class="model-card-title">YOLOv8</h3>
+                        <span class="model-card-category">Object Detection</span>
+                    </div>
+                    <div class="model-card-body">
+                        <p class="model-card-description">Latest version of the YOLO family with state-of-the-art performance for real-time object detection.</p>
+                        <div class="model-card-stats">
+                            <div class="model-stat">
+                                <span class="stat-label">Accuracy</span>
+                                <span class="stat-value">89.9% mAP</span>
+                            </div>
+                            <div class="model-stat">
+                                <span class="stat-label">Parameters</span>
+                                <span class="stat-value">43.7M</span>
+                            </div>
+                        </div>
+                        <div class="model-card-tags">
+                            <span class="model-tag">real-time</span>
+                            <span class="model-tag">production-ready</span>
+                            <span class="model-tag">multi-class</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Test Card 2 -->
+                <div class="model-card">
+                    <div class="model-card-header">
+                        <h3 class="model-card-title">ResNet-50</h3>
+                        <span class="model-card-category">Image Classification</span>
+                    </div>
+                    <div class="model-card-body">
+                        <p class="model-card-description">Deep residual network with skip connections to solve vanishing gradient problem.</p>
+                        <div class="model-card-stats">
+                            <div class="model-stat">
+                                <span class="stat-label">Accuracy</span>
+                                <span class="stat-value">80.9% Top-1</span>
+                            </div>
+                            <div class="model-stat">
+                                <span class="stat-label">Parameters</span>
+                                <span class="stat-value">25.6M</span>
+                            </div>
+                        </div>
+                        <div class="model-card-tags">
+                            <span class="model-tag">residual</span>
+                            <span class="model-tag">backbone</span>
+                            <span class="model-tag">production-ready</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Test Card 3 -->
+                <div class="model-card">
+                    <div class="model-card-header">
+                        <h3 class="model-card-title">Mask R-CNN</h3>
+                        <span class="model-card-category">Instance Segmentation</span>
+                    </div>
+                    <div class="model-card-body">
+                        <p class="model-card-description">Extension of Faster R-CNN with added branch for mask prediction.</p>
+                        <div class="model-card-stats">
+                            <div class="model-stat">
+                                <span class="stat-label">Accuracy</span>
+                                <span class="stat-value">88.6% mAP</span>
+                            </div>
+                            <div class="model-stat">
+                                <span class="stat-label">Parameters</span>
+                                <span class="stat-value">44.2M</span>
+                            </div>
+                        </div>
+                        <div class="model-card-tags">
+                            <span class="model-tag">production-ready</span>
+                            <span class="model-tag">multi-task</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <script>
+        console.log("Test HTML loaded successfully!");
+        console.log("Number of cards:", document.querySelectorAll('.model-card').length);
+    </script>
+</body>
+</html>
