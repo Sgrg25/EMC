@@ -36,6 +36,7 @@ function EventRegistration() {
     const [error, setError] = useState(null);
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmails, setInviteEmails] = useState('');
+    const [showPayment, setShowPayment] = useState(false);
 
     useEffect(() => {
         const fetchPhotographers = async () => {
@@ -117,13 +118,13 @@ function EventRegistration() {
                 await generateQRCode(newEventId);
             }
 
-            setSubmitted(true);
+            setShowPayment(true);
         } catch (err) {
             console.error('Event creation error:', err);
             const newEventId = 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
             await generateQRCode(newEventId);
-            setSubmitted(true);
+            setShowPayment(true);
         } finally {
             setIsSubmitting(false);
         }
@@ -175,6 +176,135 @@ function EventRegistration() {
             }
         }
     };
+
+    if (showPayment) {
+        return (
+            <div className="landing-page">
+                <HeroBackground />
+                <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 10 }}>
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="registration-card"
+                        style={{ maxWidth: '1000px', width: '100%', padding: '2.5rem', display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) 1.5fr', gap: '3rem' }}
+                    >
+                        {/* Left Side: Plan Summary */}
+                        <div style={{ borderRight: '1px solid rgba(255,255,255,0.1)', paddingRight: '2rem' }}>
+                            <div style={{
+                                background: 'rgba(255,255,255,0.03)',
+                                borderRadius: '16px',
+                                padding: '1.5rem',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                marginBottom: '2rem'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                                    <div style={{ backgroundColor: '#a3e635', padding: '0.75rem', borderRadius: '12px' }}>
+                                        <QrCode color="black" size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'white' }}>Event Management Premium Plan</h3>
+                                        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>₹846.62/month</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gap: '0.75rem', fontSize: '0.9rem', color: 'rgba(255,255,255,0.7)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>Subtotal (Plan Price):</span>
+                                    <span>₹846.60</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>GST @ 18%:</span>
+                                    <span>₹152.40</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>CGST (9%):</span>
+                                    <span>₹76.20</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>IGST (9%):</span>
+                                    <span>₹76.20</span>
+                                </div>
+
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    paddingTop: '1.5rem',
+                                    marginTop: '0.5rem',
+                                    borderTop: '1px solid rgba(255,255,255,0.1)',
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    fontSize: '1.2rem'
+                                }}>
+                                    <span>Total Payment</span>
+                                    <span style={{ color: '#a3e635' }}>₹999</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Right Side: Billing Form */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                            <div>
+                                <h3 style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'white', marginBottom: '1rem' }}>Contact Information</h3>
+                                <div style={{ display: 'grid', gap: '1rem' }}>
+                                    <input className="form-input" placeholder="Your Name *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                    <input className="form-input" placeholder="Email Address *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                    <input className="form-input" placeholder="Company Name (Optional)" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'white', marginBottom: '1rem' }}>Billing Information</h3>
+                                <div style={{ display: 'grid', gap: '1rem' }}>
+                                    <select className="form-input" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                                        <option>India</option>
+                                    </select>
+                                    <input className="form-input" placeholder="Address line 1 *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                    <input className="form-input" placeholder="Address line 2 *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+                                        <input className="form-input" placeholder="PIN *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                        <input className="form-input" placeholder="State *" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }} />
+                                        <select className="form-input" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                                            <option>Select s...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)' }}>
+                                <input type="checkbox" id="terms" />
+                                <label htmlFor="terms">I agree to the Terms of Service and Privacy Policy. *</label>
+                            </div>
+
+                            <button
+                                className="btn-primary"
+                                onClick={() => {
+                                    setShowPayment(false);
+                                    setSubmitted(true);
+                                }}
+                                style={{
+                                    width: '100%',
+                                    background: '#a3e635',
+                                    color: 'black',
+                                    fontWeight: 'bold',
+                                    padding: '1rem',
+                                    borderRadius: '12px',
+                                    fontSize: '1.1rem',
+                                    marginTop: '1rem',
+                                    boxShadow: '0 4px 20px rgba(163, 230, 53, 0.4)'
+                                }}
+                            >
+                                Save Details & Pay
+                            </button>
+                            <p style={{ textAlign: 'center', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>
+                                Powered by <span style={{ fontWeight: 'bold', color: 'rgba(255,255,255,0.6)' }}>Razorpay</span>
+                            </p>
+                        </div>
+                    </motion.div>
+                </div>
+            </div>
+        );
+    }
 
     if (submitted) {
         return (
