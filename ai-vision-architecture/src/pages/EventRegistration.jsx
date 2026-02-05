@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
+import { authAPI } from '../services/api.js';
 
 
 
@@ -36,6 +37,7 @@ function EventRegistration() {
     const [error, setError] = useState(null);
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmails, setInviteEmails] = useState('');
+    const [isSendingInvites, setIsSendingInvites] = useState(false);
     const [showPayment, setShowPayment] = useState(false);
 
     useEffect(() => {
@@ -495,15 +497,25 @@ function EventRegistration() {
 
                                 <button
                                     className="btn-primary"
-                                    style={{ width: '100%', justifyContent: 'center', marginTop: '1.5rem' }}
-                                    onClick={() => {
-                                        // Placeholder for actual sending logic
-                                        console.log("Sending invites to:", inviteEmails);
-                                        setShowInviteModal(false);
-                                        setInviteEmails('');
+                                    style={{ width: '100%', justifyContent: 'center', marginTop: '1.5rem', opacity: isSendingInvites ? 0.7 : 1 }}
+                                    onClick={async () => {
+                                        if (!inviteEmails.trim() || !eventId) return;
+
+                                        setIsSendingInvites(true);
+                                        try {
+                                            await authAPI.sendInvitations(inviteEmails, eventId);
+                                            console.log("Invites sent successfully");
+                                            setShowInviteModal(false);
+                                            setInviteEmails('');
+                                        } catch (err) {
+                                            console.error("Failed to send invites:", err);
+                                        } finally {
+                                            setIsSendingInvites(false);
+                                        }
                                     }}
+                                    disabled={isSendingInvites || !inviteEmails.trim()}
                                 >
-                                    Send Invitations
+                                    {isSendingInvites ? "Sending..." : "Send Invitations"}
                                 </button>
                             </motion.div>
                         </motion.div>
@@ -636,7 +648,7 @@ function EventRegistration() {
                                             <select
                                                 name="photographerId"
                                                 className="form-input"
-                                                value={formData.photographerId}
+                                                value={formData.photographerId || ''}
                                                 onChange={handleChange}
                                             >
                                                 <option value="">Select a photographer</option>

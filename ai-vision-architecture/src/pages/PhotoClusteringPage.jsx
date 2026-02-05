@@ -10,21 +10,9 @@ import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { trainingAPI, organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { getEventCover } from '../utils/eventConstants';
 
 // --- Constants ---
-const EVENT_COVERS = [
-  "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=2098&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2070&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=2070&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1505373877841-8d43a716664d?q=80&w=2069&auto=format&fit=crop"
-];
-
-const getEventCover = (id) => {
-  if (!id) return null;
-  const index = (typeof id === 'number' ? id : id.toString().charCodeAt(0)) % EVENT_COVERS.length;
-  return EVENT_COVERS[index];
-};
 
 const GlassCard = ({ children, className = "", style = {}, onClick }) => (
   <motion.div

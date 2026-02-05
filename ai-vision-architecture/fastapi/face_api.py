@@ -22,6 +22,7 @@ import json
 import zipfile
 import io
 import subprocess
+import mysql.connector
 from sklearn.cluster import DBSCAN
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
@@ -3071,6 +3072,12 @@ async def create_event(
             "message": "Event created successfully with full configuration and QR code"
         }
             
+    except mysql.connector.Error as db_err:
+        logger.error(f"Database error in consolidated create_event: {db_err}")
+        # Identify foreign key violations or other integrity issues
+        if db_err.errno == 1452:
+            raise HTTPException(status_code=400, detail="Invalid photographer ID or admin ID provided. One or more IDs do not exist in the database.")
+        raise HTTPException(status_code=500, detail=f"Database error: {str(db_err)}")
     except Exception as e:
         logger.error(f"Error in consolidated create_event: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
@@ -3203,6 +3210,93 @@ async def verify_otp(email: str = Form(...), otp: str = Form(...)):
     except Exception as e:
         logger.error(f"Error verifying OTP: {e}")
         raise HTTPException(status_code=500, detail="Failed to verify OTP")
+
+
+async def send_invitation_email(email: str, event_name: str, registration_url: str, qr_code_path: str = None):
+    """Background task to send an invitation email via Node.js service"""
+    try:
+        script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "invitation_service.js")
+        subject = f"You are invited to {event_name}"
+        
+        args = ["node", script_path, email, subject, event_name, registration_url]
+        if qr_code_path:
+            args.append(qr_code_path)
+            
+        logger.info(f"Calling Node.js invitation service for {email} with QR code: {bool(qr_code_path)}")
+        result = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+        
+        if result.returncode == 0:
+            logger.info(f"Invitation successfully sent to {email}")
+        else:
+            error = result.stderr or result.stdout or "Unknown Node.js error"
+            logger.error(f"Node.js invitation service failed for {email}: {error}")
+            
+    except Exception as e:
+        logger.error(f"Error in background invitation task for {email}: {e}")
+
+
+@router.post("/auth/send-invitations")
+async def send_invitations(
+    background_tasks: BackgroundTasks,
+    emails: str = Form(...), 
+    event_id: int = Form(...)
+):
+    """Send event invitations to multiple emails using background tasks"""
+    try:
+        # 1. Get event details
+        event_query = "SELECT name, qr_code_path FROM events WHERE id = %s"
+        event_result = None
+        if execute_query_safely:
+            event_result = execute_query_safely(event_query, (event_id,))
+        else:
+            event_result = execute_query(event_query, (event_id,))
+            
+        if not event_result:
+            raise HTTPException(status_code=404, detail="Event not found")
+            
+        event_name = event_result[0]['name']
+        qr_rel_path = event_result[0]['qr_code_path']
+        
+        # Resolve absolute QR code path
+        qr_abs_path = None
+        if qr_rel_path:
+            # relative_path is like "/uploads/qrcodes/event_10_qr.png"
+            # BASE_DIR is project root
+            # We need to strip the leading slash from the relative path
+            clean_rel_path = qr_rel_path.lstrip('/')
+            qr_abs_path = os.path.join(BASE_DIR, clean_rel_path)
+            if not os.path.exists(qr_abs_path):
+                logger.warning(f"QR code file not found at {qr_abs_path}, sending without it")
+                qr_abs_path = None
+        
+        # 2. Construct registration URL
+        # For now, using the same URL format as QR code
+        registration_url = f"http://localhost:5173/ZAF/event/{event_id}"
+        
+        # 3. Process emails
+        email_list = [e.strip() for e in emails.split(',') if e.strip()]
+        if not email_list:
+            raise HTTPException(status_code=400, detail="No valid emails provided")
+            
+        # 4. Add to background tasks
+        for email in email_list:
+            background_tasks.add_task(send_invitation_email, email, event_name, registration_url, qr_abs_path)
+            
+        return {
+            "status": "success",
+            "message": f"Invitations queued for {len(email_list)} recipients",
+            "recipients_count": len(email_list)
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in send_invitations: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to queue invitations: {str(e)}")
 
 @router.post("/register-attendee")
 async def register_attendee(

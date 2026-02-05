@@ -8,6 +8,18 @@ export const EVENT_COVERS = [
 
 export const getEventCover = (id) => {
     if (!id) return EVENT_COVERS[0];
-    const index = (typeof id === 'number' ? id : id.toString().charCodeAt(0)) % EVENT_COVERS.length;
-    return EVENT_COVERS[index];
+
+    // If it's already a number, just use it
+    if (typeof id === 'number') {
+        return EVENT_COVERS[id % EVENT_COVERS.length];
+    }
+
+    // If it's a string, hash it by summing char codes
+    const idStr = id.toString();
+    let hash = 0;
+    for (let i = 0; i < idStr.length; i++) {
+        hash += idStr.charCodeAt(i);
+    }
+
+    return EVENT_COVERS[hash % EVENT_COVERS.length];
 };

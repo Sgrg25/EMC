@@ -394,6 +394,16 @@ export const authAPI = {
             method: 'POST',
             body: formData
         });
+    },
+
+    sendInvitations: async (emails, eventId) => {
+        const formData = new FormData();
+        formData.append('emails', emails);
+        formData.append('event_id', eventId);
+        return apiCall('/face/auth/send-invitations', {
+            method: 'POST',
+            body: formData
+        });
     }
 };
 
