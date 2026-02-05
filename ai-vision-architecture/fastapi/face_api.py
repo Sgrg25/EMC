@@ -3404,8 +3404,8 @@ async def login_organizer(
         conn = get_connection()
         cursor = conn.cursor(dictionary=True)
         
-        query = "SELECT id, full_name, email, organization FROM users WHERE email = %s AND password_hash = %s"
-        cursor.execute(query, (email, hashed_pw))
+        query = "SELECT id, full_name, email, organization, username FROM users WHERE (email = %s OR username = %s) AND password_hash = %s"
+        cursor.execute(query, (email, email, hashed_pw))
         user = cursor.fetchone()
         
         cursor.close()
@@ -3516,6 +3516,48 @@ async def get_organizer_events(user_id: int):
         }
     except Exception as e:
         logger.error(f"Error fetching organizer events: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/photographer/events/{user_id}")
+async def get_photographer_events(user_id: int):
+    """Get all events assigned to a photographer"""
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT e.*, 
+               (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count
+        FROM events e
+        LEFT JOIN user_events ue ON e.id = ue.event_id
+        WHERE (e.photographer_id = %s) 
+           OR (ue.user_id = %s AND ue.role = 'photographer')
+        GROUP BY e.id
+        ORDER BY e.date DESC
+        """
+        
+        cursor.execute(query, (user_id, user_id))
+        events = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        # Format dates
+        for event in events:
+            if event.get('date'):
+                event['date'] = str(event['date'])
+            if event.get('created_at'):
+                event['created_at'] = event['created_at'].isoformat()
+            if event.get('updated_at'):
+                event['updated_at'] = event['updated_at'].isoformat()
+        
+        return {
+            "status": "success",
+            "events": events,
+            "count": len(events)
+        }
+    except Exception as e:
+        logger.error(f"Error fetching photographer events: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.put("/events/{event_id}/status")

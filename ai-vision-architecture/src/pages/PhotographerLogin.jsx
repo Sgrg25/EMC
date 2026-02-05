@@ -88,15 +88,15 @@ const PhotographerLogin = () => {
 
                     <form onSubmit={handleSubmit} className="form">
                         <div className="form-group">
-                            <label className="form-label">Email Address</label>
+                            <label className="form-label">Email or Username</label>
                             <div style={{ position: 'relative' }}>
                                 <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
                                 <input
-                                    type="email"
+                                    type="text"
                                     name="email"
                                     className="form-input"
                                     style={{ paddingLeft: '3rem' }}
-                                    placeholder="shooter@studio.com"
+                                    placeholder="Enter email or username"
                                     value={formData.email}
                                     onChange={handleChange}
                                     required

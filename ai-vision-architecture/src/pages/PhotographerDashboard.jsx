@@ -10,7 +10,7 @@ import {
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import AILoader from '../components/ui/AILoader';
-import { eventAPI, photoAPI } from '../services/api';
+import { eventAPI, photoAPI, photographerAPI } from '../services/api';
 
 // --- Reusable Components ---
 
@@ -176,17 +176,24 @@ const PhotographerDashboard = () => {
 
     useEffect(() => {
         const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
-        if (!storedUser) {
+        if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            setUser(parsedUser);
+        } else {
             navigate('/photographer/login');
-            return;
         }
-        setUser(JSON.parse(storedUser));
-        loadEvents();
     }, [navigate]);
 
+    useEffect(() => {
+        if (user?.id) {
+            loadEvents();
+        }
+    }, [user]);
+
     const loadEvents = async () => {
+        if (!user?.id) return;
         try {
-            const result = await eventAPI.getAll();
+            const result = await photographerAPI.getAssignedEvents(user.id);
             if (result.status === 'success' || result.events) {
                 const loadedEvents = result.events || [];
                 setEvents(loadedEvents);

@@ -346,8 +346,25 @@ export const organizerAPI = {
         formData.append('photographer_id', photographerId);
         return apiCall(`/face/organizer/photographers/${eventId}/assign`, {
             method: 'POST',
-            body: formData
+            body: formData,
         });
+    }
+};
+
+export const photographerAPI = {
+    login: async (data) => {
+        const formData = new FormData();
+        formData.append('email', data.email); // Can be email or username
+        formData.append('password', data.password);
+
+        return apiCall('/face/organizer/login', {
+            method: 'POST',
+            body: formData,
+        });
+    },
+
+    getAssignedEvents: async (userId) => {
+        return apiCall(`/face/photographer/events/${userId}`);
     }
 };
 
@@ -388,6 +405,7 @@ export default {
     cluster: clusterAPI,
     dashboard: dashboardAPI,
     organizer: organizerAPI,
+    photographer: photographerAPI,
     auth: authAPI,
     UPLOADS_URL,
 };

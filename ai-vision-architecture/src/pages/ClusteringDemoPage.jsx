@@ -26,13 +26,7 @@ const ClusteringDemoPage = () => {
             }));
             navigate('/organizer/events');
         } else if (persona === 'photographer') {
-            localStorage.setItem('photographer_user', JSON.stringify({
-                id: 1,
-                name: 'Satya Paul',
-                email: 'lens@neelitech.com',
-                role: 'photographer'
-            }));
-            navigate('/photographer/dashboard');
+            navigate('/photographer/login');
         } else if (persona === 'attendee') {
             navigate('/event/11');
         }
