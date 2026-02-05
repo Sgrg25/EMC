@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
     Calendar, MapPin, Plus, ChevronRight,
     Image as ImageIcon, Users, Clock, Settings,
-    Search, Filter
+    Search, Filter, UserPlus
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -98,20 +98,52 @@ const OrganizerEventsPage = () => {
                     >
                         Dashboard
                     </motion.div>
-                    <motion.h1
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.1 }}
-                        style={{
-                            fontSize: '4rem',
-                            fontWeight: '700',
-                            marginTop: '1rem',
-                            letterSpacing: '-0.04em',
-                            color: 'hsl(var(--foreground))'
-                        }}
-                    >
-                        My Events
-                    </motion.h1>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2rem' }}>
+                        <motion.h1
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.1 }}
+                            style={{
+                                fontSize: '4rem',
+                                fontWeight: '700',
+                                marginTop: '1rem',
+                                letterSpacing: '-0.04em',
+                                color: 'hsl(var(--foreground))',
+                                lineHeight: '1.1'
+                            }}
+                        >
+                            My Events
+                        </motion.h1>
+                        <motion.button
+                            initial={{ opacity: 0, x: 20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.2 }}
+                            whileHover={{ scale: 1.05, boxShadow: '0 0 25px hsl(var(--primary) / 0.5)' }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => navigate('/organizer/add-photographer')}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                background: 'hsl(var(--primary))',
+                                color: 'hsl(var(--primary-foreground))',
+                                border: 'none',
+                                padding: '0.8rem 1.5rem',
+                                borderRadius: '8px',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                letterSpacing: '0.05em',
+                                textTransform: 'uppercase',
+                                fontFamily: 'Space Mono, monospace',
+                                boxShadow: '0 0 15px hsl(var(--primary) / 0.3)',
+                                marginBottom: '0.5rem'
+                            }}
+                        >
+                            <UserPlus size={18} strokeWidth={2.5} />
+                            Add Photographer
+                        </motion.button>
+                    </div>
                 </div>
 
                 {/* Filters */}

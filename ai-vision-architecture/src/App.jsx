@@ -23,6 +23,7 @@ import OrganizerLogin from './pages/OrganizerLogin';
 import OrganizerRegister from './pages/OrganizerRegister';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerEventsPage from './pages/OrganizerEventsPage';
+import AddPhotographer from './pages/AddPhotographer';
 import ClusterGrid from './components/photoClustering/ui/ClusterGrid'; // Added route
 import ClusterViewer from './components/photoClustering/ui/ClusterViewer';
 import PhotographerLogin from './pages/PhotographerLogin';
@@ -61,6 +62,7 @@ function App() {
     path === '/clustering-demo' ||
     path === '/event-registration' ||
     path === '/organizer/events' ||
+    path === '/organizer/add-photographer' ||
     path.includes('/organizer/event') ||
     path.includes('/organizer/dashboard') ||
     path.includes('/photographer') ||
@@ -91,6 +93,7 @@ function App() {
         <Route path="/organizer/login" element={<OrganizerLogin />} />
         <Route path="/organizer/register" element={<OrganizerRegister />} />
         <Route path="/organizer/events" element={<OrganizerEventsPage />} />
+        <Route path="/organizer/add-photographer" element={<AddPhotographer />} />
         <Route path="/organizer/dashboard" element={<OrganizerDashboard />} /> {/* Fallback/Legacy */}
         <Route path="/organizer/event/:eventId/dashboard" element={<OrganizerDashboard />} />
         <Route path="/clusters/:eventId" element={<ClusterGrid />} /> {/* New Route */}
