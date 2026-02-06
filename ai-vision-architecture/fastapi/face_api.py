@@ -763,7 +763,7 @@ def trigger_completion_email(event_id: int):
         
         # Construct dashboard URL
         # Note: Origin is hardcoded to localhost:3000 as per common development setup
-        dashboard_url = f"http://localhost:3000/organizer/event/{event_id}/dashboard"
+        dashboard_url = f"http://localhost:5173/ZAF/organizer/event/{event_id}/dashboard"
         
         # Path to node service
         service_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "completion_service.js")

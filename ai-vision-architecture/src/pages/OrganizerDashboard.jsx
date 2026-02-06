@@ -533,7 +533,7 @@ const OrganizerDashboard = () => {
                                         gap: '0.75rem'
                                     }}
                                 > */}
-                                    {/* <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        {/* <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                             <div style={{ background: '#0EA5E9', width: '24px', height: '24px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                                 <Activity size={14} color="white" />
@@ -547,7 +547,7 @@ const OrganizerDashboard = () => {
                                         </div>
                                     </div> */}
 
-                                    {/* {activeUploads.map((job, idx) => (
+                        {/* {activeUploads.map((job, idx) => (
                                         <div key={idx} style={{ paddingLeft: '2rem' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
                                                 <span style={{ fontSize: '0.85rem', color: '#0C4A6E', fontWeight: '600' }}>
@@ -628,7 +628,7 @@ const OrganizerDashboard = () => {
                                     <Play size={20} color="white" />
                                 </div>
                                 <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
-                                    <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '0.1rem' }}>Run AI Engine</h3>
+                                    <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '0.1rem' }}>Process Photos</h3>
                                     <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>Process photos to identify guest identities.</p>
                                 </div>
                                 {isTraining && (
