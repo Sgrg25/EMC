@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getClusterFaces, updateClusterName, getPhotoUrl } from '../../../utils/photoClusteringApi';
-import './ClusterViewer.css';
 import CinematicManager from './cinematic/CinematicManager';
-import HeroBackground from '../../../components/landing/HeroBackground';
-import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon } from 'lucide-react';
-import '../../../landing.css';
+import CollageManager from './collage/CollageManager';
+import { Layout } from 'lucide-react';
+import Footer from '../../layout/Footer';
+import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 /**
  * ClusterViewer Component
@@ -28,6 +29,7 @@ const ClusterViewer = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [selectedFace, setSelectedFace] = useState(null);
   const [showMemories, setShowMemories] = useState(false);
+  const [showCollage, setShowCollage] = useState(false);
 
   const facesPerPage = 20;
 
@@ -82,12 +84,9 @@ const ClusterViewer = () => {
   // Render loading state
   if (loading && !faces.length) {
     return (
-      <div className="landing-page">
-        <HeroBackground />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', color: 'hsl(var(--primary))' }}>
-          <div className="status-indicator status-pulse" style={{ width: '16px', height: '16px', background: 'currentColor', borderRadius: '50%', marginBottom: '1rem' }}></div>
-          <div style={{ fontFamily: 'Space Mono, monospace' }}>LOADING_IDENTITY_MATRIX...</div>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', background: '#F8FAFC' }}>
+        <Loader2 className="animate-spin" size={32} color="#6366F1" style={{ marginBottom: '1rem' }} />
+        <div style={{ fontFamily: 'Inter, sans-serif', color: '#64748B', fontSize: '0.9rem', fontWeight: '500' }}>Loading Identity Matrix...</div>
       </div>
     );
   }
@@ -95,174 +94,293 @@ const ClusterViewer = () => {
   // Render error
   if (error) {
     return (
-      <div className="landing-page">
-        <HeroBackground />
-        <div className="container" style={{ padding: '4rem', textAlign: 'center', color: 'white' }}>
-          <h2 style={{ color: '#ff4444' }}>Error: {error}</h2>
-          <button className="cta-button" onClick={() => window.location.reload()} style={{ marginTop: '1rem' }}>Retry</button>
-          <Link to="/photo-clustering" style={{ display: 'block', marginTop: '1rem', color: 'hsl(var(--muted-foreground))' }}>Back to Clusters</Link>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', flexDirection: 'column', background: '#F8FAFC' }}>
+        <div style={{ maxWidth: '400px', textAlign: 'center', padding: '2rem', background: 'white', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+          <h2 style={{ color: '#EF4444', marginBottom: '1rem', fontSize: '1.25rem', fontWeight: '600' }}>Error Loading Identity</h2>
+          <p style={{ color: '#64748B', marginBottom: '1.5rem' }}>{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            style={{ padding: '0.5rem 1rem', background: '#1E293B', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500' }}
+          >
+            Retry
+          </button>
+          <Link to="/photo-clustering" style={{ display: 'block', marginTop: '1rem', color: '#64748B', fontSize: '0.9rem', textDecoration: 'none' }}>
+            Back to Clusters
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="landing-page">
-      <HeroBackground />
-      <div className="container" style={{ padding: '2rem', position: 'relative', zIndex: 10 }}>
+    <div style={{
+      minHeight: '100vh',
+      width: '100%',
+      backgroundColor: '#F8FAFC',
+      backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+      backgroundSize: '24px 24px',
+      color: '#1E293B',
+      fontFamily: '"Inter", -apple-system, sans-serif',
+      display: 'flex',
+      flexDirection: 'column'
+    }}>
+
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
 
         {/* Header */}
-        <header style={{ marginBottom: '2rem', borderBottom: '1px solid hsl(var(--border))', paddingBottom: '1.5rem' }}>
-          <Link to="/photo-clustering" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'hsl(var(--muted-foreground))', textDecoration: 'none', marginBottom: '1rem', fontSize: '0.9rem' }}>
-            <ChevronLeft size={16} /> Back to Visualization
-          </Link>
+        <header style={{
+          padding: '1rem 2rem',
+          borderBottom: '1px solid #E2E8F0',
+          backgroundColor: 'rgba(255, 255, 255, 0.8)',
+          backdropFilter: 'blur(12px)',
+          position: 'sticky', top: 0, zIndex: 50
+        }}>
+          <div style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+            <Link to="/photo-clustering" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', textDecoration: 'none', marginBottom: '1rem', fontSize: '0.9rem', fontWeight: '500', transition: 'color 0.2s', hover: { color: '#1E293B' } }}>
+              <ArrowLeft size={16} /> Back to Visualization
+            </Link>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              {isEditing ? (
-                <form onSubmit={saveClusterName} style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    autoFocus
-                    style={{
-                      background: 'hsl(var(--background))',
-                      border: '1px solid hsl(var(--primary))',
-                      color: 'hsl(var(--foreground))',
-                      fontSize: '2rem',
-                      fontWeight: 'bold',
-                      padding: '0.25rem 0.5rem',
-                      borderRadius: '4px',
-                      fontFamily: 'Outfit, sans-serif'
-                    }}
-                  />
-                  <button type="submit" className="btn-icon" disabled={isSaving}><Check size={24} color="#00ff88" /></button>
-                  <button type="button" className="btn-icon" onClick={() => setIsEditing(false)}><X size={24} color="#ff4444" /></button>
-                </form>
-              ) : (
-                <h1 className="hero-title" style={{ fontSize: '2.5rem', margin: 0, display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                  {cluster?.cluster_name || "Unknown Identity"}
-                  <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'hsl(var(--muted-foreground))' }}>
-                    <Edit2 size={24} />
-                  </button>
-                </h1>
-              )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                {isEditing ? (
+                  <form onSubmit={saveClusterName} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      autoFocus
+                      style={{
+                        background: 'white',
+                        border: '1px solid #6366F1',
+                        color: '#1E293B',
+                        fontSize: '1.5rem',
+                        fontWeight: '700',
+                        padding: '0.25rem 0.75rem',
+                        borderRadius: '8px',
+                        outline: 'none',
+                        boxShadow: '0 0 0 2px rgba(99, 102, 241, 0.2)',
+                        minWidth: '300px'
+                      }}
+                    />
+                    <button type="submit" style={{ background: '#10B981', border: 'none', borderRadius: '8px', padding: '0.5rem', cursor: 'pointer', color: 'white' }}><Check size={20} /></button>
+                    <button type="button" onClick={() => setIsEditing(false)} style={{ background: '#EF4444', border: 'none', borderRadius: '8px', padding: '0.5rem', cursor: 'pointer', color: 'white' }}><X size={20} /></button>
+                  </form>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', margin: 0, color: '#1E293B', letterSpacing: '-0.02em' }}>
+                      {cluster?.cluster_name || "Unknown Identity"}
+                    </h1>
+                    <button
+                      onClick={() => setIsEditing(true)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: '0.25rem', display: 'flex', alignItems: 'center' }}
+                      onMouseEnter={(e) => e.currentTarget.style.color = '#6366F1'}
+                      onMouseLeave={(e) => e.currentTarget.style.color = '#94A3B8'}
+                    >
+                      <Edit2 size={20} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                <div style={{ fontSize: '0.9rem', color: '#64748B', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <span style={{ fontWeight: '600', color: '#1E293B' }}>{totalFaces} Photos Found</span>
+                  <span style={{ fontSize: '0.8rem' }}>ID: {clusterId.substring(0, 8)}...</span>
+                </div>
+
+                <button
+                  onClick={() => setShowCollage(true)}
+                  style={{
+                    padding: '0.6rem 1.25rem',
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                    background: 'white',
+                    color: '#1E293B',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                    fontSize: '0.9rem',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
+                >
+                  <Layout size={16} color="#6366F1" /> Collage
+                </button>
+                <button
+                  onClick={() => setShowMemories(true)}
+                  style={{
+                    padding: '0.6rem 1.25rem',
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                    background: 'white',
+                    color: '#1E293B',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                    fontSize: '0.9rem',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
+                >
+                  <Sparkles size={16} color="#F59E0B" /> Cinematic Memory
+                </button>
+              </div>
             </div>
-
-            <button
-              className="create-memory-btn"
-              onClick={() => setShowMemories(true)}
-              style={{
-                padding: '0.75rem 1.5rem',
-                borderRadius: '12px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #FFD700 0%, #FFA500 100%)', // Gold gradient
-                color: 'black',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 15px rgba(255, 215, 0, 0.3)',
-                transition: 'transform 0.2s ease',
-                fontSize: '1rem'
-              }}
-              onMouseOver={(e) => e.target.style.transform = 'scale(1.05)'}
-              onMouseOut={(e) => e.target.style.transform = 'scale(1)'}
-            >
-              <Sparkles size={20} /> Create Cinematic Memory
-            </button>
-          </div>
-          <div style={{ marginTop: '0.5rem', color: 'hsl(var(--muted-foreground))', fontFamily: 'Space Mono, monospace' }}>
-            ID: {clusterId.substring(0, 8)}... // {totalFaces} MATCHING_FRAMES_FOUND
           </div>
         </header>
 
-        {/* Photos Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-          {faces.map(face => {
-            const hasBbox = face.bbox && face.bbox.length === 4 && face.photo_width && face.photo_height;
-            return (
-              <div key={face.id} style={{ position: 'relative', aspectRatio: '1', borderRadius: '8px', overflow: 'hidden', cursor: 'pointer' }} onClick={() => setSelectedFace(face)}>
-                <img
-                  src={face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
-                  alt="Face"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s ease' }}
-                  className="cluster-photo" // Rely on landing.css or custom styles
-                />
-                {hasBbox && (
+        <div style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+          {/* Photos Grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+            gap: '1rem',
+            width: '100%'
+          }}>
+            {faces.map(face => {
+              const hasBbox = face.bbox && face.bbox.length === 4 && face.photo_width && face.photo_height;
+              return (
+                <motion.div
+                  key={face.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                  style={{
+                    position: 'relative',
+                    aspectRatio: '1',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    background: '#E2E8F0',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+                  }}
+                  onClick={() => setSelectedFace(face)}
+                  whileHover={{ scale: 1.02, zIndex: 5 }}
+                >
+                  <img
+                    src={face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
+                    alt="Face"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    loading="lazy"
+                  />
+                  {hasBbox && (
+                    <div style={{
+                      position: 'absolute',
+                      left: `${(face.bbox[0] / face.photo_width) * 100}%`,
+                      top: `${(face.bbox[1] / face.photo_height) * 100}%`,
+                      width: `${(face.bbox[2] / face.photo_width) * 100}%`,
+                      height: `${(face.bbox[3] / face.photo_height) * 100}%`,
+                      border: '2px solid rgba(99, 102, 241, 0.8)',
+                      borderRadius: '4px',
+                      pointerEvents: 'none',
+                      boxShadow: '0 0 0 1px rgba(255,255,255,0.2)'
+                    }} />
+                  )}
                   <div style={{
-                    position: 'absolute',
-                    left: `${(face.bbox[0] / face.photo_width) * 100}%`,
-                    top: `${(face.bbox[1] / face.photo_height) * 100}%`,
-                    width: `${(face.bbox[2] / face.photo_width) * 100}%`,
-                    height: `${(face.bbox[3] / face.photo_height) * 100}%`,
-                    border: '2px solid rgba(0, 255, 136, 0.6)',
-                    borderRadius: '4px',
-                    pointerEvents: 'none'
-                  }} />
-                )}
-                <div style={{
-                  position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.5rem',
-                  background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)',
-                  color: 'white', fontSize: '0.75rem', fontFamily: 'Space Mono'
-                }}>
-                  {Math.round(face.confidence * 100)}% MATCH
-                </div>
-              </div>
-            );
-          })}
+                    position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0.4rem 0.6rem',
+                    background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+                    color: 'white', fontSize: '0.75rem', fontWeight: '500',
+                    display: 'flex', justifyContent: 'flex-end'
+                  }}>
+                    {Math.round(face.confidence * 100)}%
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Pagination - Clean Style */}
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '3rem', gap: '1rem', alignItems: 'center' }}>
+              <button
+                disabled={page === 0}
+                onClick={() => { setPage(p => p - 1); window.scrollTo(0, 0); }}
+                style={{
+                  padding: '0.5rem 1rem',
+                  borderRadius: '6px',
+                  border: '1px solid #E2E8F0',
+                  background: 'white',
+                  color: page === 0 ? '#CBD5E1' : '#1E293B',
+                  cursor: page === 0 ? 'not-allowed' : 'pointer',
+                  fontWeight: '500'
+                }}
+              >
+                Previous
+              </button>
+              <span style={{ fontSize: '0.9rem', color: '#64748B', fontWeight: '500' }}>
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                disabled={page >= totalPages - 1}
+                onClick={() => { setPage(p => p + 1); window.scrollTo(0, 0); }}
+                style={{
+                  padding: '0.5rem 1rem',
+                  borderRadius: '6px',
+                  border: '1px solid #E2E8F0',
+                  background: 'white',
+                  color: page >= totalPages - 1 ? '#CBD5E1' : '#1E293B',
+                  cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer',
+                  fontWeight: '500'
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '3rem', gap: '1rem', alignItems: 'center' }}>
-            <button
-              className="cta-button"
-              disabled={page === 0}
-              onClick={() => { setPage(p => p - 1); window.scrollTo(0, 0); }}
-              style={{ padding: '0.5rem 1rem', opacity: page === 0 ? 0.5 : 1 }}
-            >
-              Previous
-            </button>
-            <span style={{ fontFamily: 'Space Mono', color: 'hsl(var(--muted-foreground))' }}>
-              PAGE {page + 1} / {totalPages}
-            </span>
-            <button
-              className="cta-button"
-              disabled={page >= totalPages - 1}
-              onClick={() => { setPage(p => p + 1); window.scrollTo(0, 0); }}
-              style={{ padding: '0.5rem 1rem', opacity: page >= totalPages - 1 ? 0.5 : 1 }}
-            >
-              Next
-            </button>
-          </div>
-        )}
+        {/* Footer */}
+        <Footer style={{ position: 'sticky', bottom: 0, zIndex: 40 }} />
 
-        {/* Face Detail Modal */}
-        {selectedFace && (
-          <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0,0,0,0.9)', zIndex: 100,
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }} onClick={() => setSelectedFace(null)}>
+      </div>
+
+      {/* Face Detail Modal */}
+      {selectedFace && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(15, 23, 42, 0.9)', zIndex: 100,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backdropFilter: 'blur(8px)'
+        }} onClick={() => setSelectedFace(null)}>
+          <div style={{ position: 'relative', maxHeight: '90vh', maxWidth: '90vw' }}>
+            <button
+              onClick={() => setSelectedFace(null)}
+              style={{ position: 'absolute', top: '-3rem', right: 0, background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}
+            >
+              <X size={24} />
+            </button>
             <img
               src={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
-              style={{ maxHeight: '90vh', maxWidth: '90vw', borderRadius: '8px', boxShadow: '0 0 50px rgba(0,0,0,0.5)' }}
+              style={{ maxHeight: '90vh', maxWidth: '90vw', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}
               onClick={e => e.stopPropagation()}
             />
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Cinematic Manager Modal */}
-        {showMemories && (
-          <CinematicManager
-            initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
-            onClose={() => setShowMemories(false)}
-          />
-        )}
-      </div>
+      {/* Cinematic Manager Modal */}
+      {showMemories && (
+        <CinematicManager
+          initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+          onClose={() => setShowMemories(false)}
+        />
+      )}
+
+      {/* Collage Manager Modal */}
+      {showCollage && (
+        <CollageManager
+          initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+          onClose={() => setShowCollage(false)}
+        />
+      )}
     </div>
   );
 };

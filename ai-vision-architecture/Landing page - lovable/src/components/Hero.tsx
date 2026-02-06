@@ -22,13 +22,13 @@ const Hero = () => {
               </span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-md leading-relaxed animate-fade-in-up opacity-0" style={{ animationDelay: '0.8s' }}>
-              A unified collection of production-ready AI frameworks. 
-              From LLMs to computer vision, deploy intelligent systems 
+              A unified collection of production-ready AI frameworks.
+              From LLMs to computer vision, deploy intelligent systems
               with minimal friction.
             </p>
             <div className="flex flex-wrap gap-4 animate-fade-in-up opacity-0" style={{ animationDelay: '1s' }}>
-              <Button 
-                size="lg" 
+              <Button
+                size="lg"
                 className="shadow-sm hover:shadow-md transition-all duration-300 hover:translate-y-[-2px] group"
               >
                 <span className="relative">
@@ -36,9 +36,9 @@ const Hero = () => {
                   <span className="absolute inset-0 bg-primary-foreground/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 skew-x-12" />
                 </span>
               </Button>
-              <Button 
-                variant="outline" 
-                size="lg" 
+              <Button
+                variant="outline"
+                size="lg"
                 className="shadow-xs hover:shadow-sm transition-all duration-300 hover:translate-y-[-2px]"
               >
                 Read Documentation
@@ -67,9 +67,9 @@ const Hero = () => {
           <div className="relative animate-fade-in-up opacity-0" style={{ animationDelay: '0.6s' }}>
             <div className="border-2 border-border shadow-lg overflow-hidden group">
               <div className="relative overflow-hidden">
-                <img 
-                  src={heroImage} 
-                  alt="AI Neural Network Visualization" 
+                <img
+                  src={heroImage}
+                  alt="AI Neural Network Visualization"
                   className="w-full h-auto transition-transform duration-700 group-hover:scale-105"
                 />
                 {/* Scan line overlay on image */}

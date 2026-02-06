@@ -19,10 +19,11 @@ import {
   User,
   Aperture,
   UserPlus,
-  Play
+  Play,
+  ChevronsLeft
 } from 'lucide-react';
 
-const Sidebar = () => {
+const Sidebar = ({ style, className }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdowns, setOpenDropdowns] = useState({
@@ -267,10 +268,10 @@ const Sidebar = () => {
           borderRadius: '8px',
           color: 'var(--color-text)',
           cursor: 'pointer',
-          display: 'none'
+          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
         }}
       >
-        <Menu />
+        <Menu size={24} />
       </button>
 
       {/* Mobile Backdrop */}
@@ -290,9 +291,10 @@ const Sidebar = () => {
       </AnimatePresence>
 
       <motion.aside
-        className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+        className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''} ${className || ''}`}
         initial={false}
         animate={{ width: collapsed ? '80px' : '280px' }}
+        style={style}
       >
         <div className="sidebar-header">
           <motion.div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -309,10 +311,18 @@ const Sidebar = () => {
               border: 'none',
               color: 'var(--color-text-dim)',
               cursor: 'pointer',
-              marginLeft: 'auto'
+              marginLeft: 'auto',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '0.5rem',
+              borderRadius: '6px',
+              transition: 'all 0.2s',
+              hover: { background: 'rgba(0,0,0,0.05)' }
             }}
+            title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           >
-            {collapsed ? <Box size={20} /> : <X size={20} />}
+            {collapsed ? <Menu size={20} /> : <ChevronsLeft size={20} />}
           </button>
         </div>
 

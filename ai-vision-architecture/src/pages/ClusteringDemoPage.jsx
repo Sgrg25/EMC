@@ -1,22 +1,15 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { User, Camera, Calendar, ArrowRight, Brain, Aperture, Users } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Camera, Calendar, ArrowRight, Users, Check, Activity, Server, Zap } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
 import { useToast } from '../context/ToastContext';
-import AILoader from '../components/ui/AILoader';
-
-import TypingText from '../components/TypingText';
 
 const ClusteringDemoPage = () => {
     const navigate = useNavigate();
     const { addToast } = useToast();
-    const [loading, setLoading] = React.useState(false);
-    const [targetPersona, setTargetPersona] = React.useState('');
 
     const handleDemoLogin = (persona) => {
-        // Instant navigation without artificial delay
         if (persona === 'organizer') {
             localStorage.setItem('organizer_user', JSON.stringify({
                 id: 1,
@@ -33,189 +26,145 @@ const ClusteringDemoPage = () => {
     };
 
     return (
-        <div className="landing-page" style={{ minHeight: '100vh', color: 'var(--color-text)', position: 'relative' }}>
-            <HeroBackground />
+        <div className="demo-page-light">
+            <div className="ambient-bg">
+                <div className="ambient-blob blob-1" />
+                <div className="ambient-blob blob-2" />
+            </div>
 
-            {/* Loader removed for instant navigation */}
+            <div className="demo-container">
+                <div className="demo-split-layout">
+                    {/* Left Side: Content & Context */}
+                    <div className="demo-content-side">
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="demo-badge"
+                        >
+                            <span className="demo-badge-dot" />
+                            LIVE DEMO ENVIRONMENT
+                        </motion.div>
 
-            <div className="container" style={{
-                minHeight: '100vh',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                zIndex: 10,
-                padding: '4rem 2rem'
-            }}>
-                <div style={{ textAlign: 'center', marginBottom: '5rem', maxWidth: '800px' }}>
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        style={{
-                            display: 'inline-block',
-                            margin: '0 auto 1.5rem',
-                            padding: '0.5rem 1rem',
-                            borderRadius: '9999px',
-                            background: 'rgba(56, 189, 248, 0.1)',
-                            border: '1px solid rgba(56, 189, 248, 0.2)',
-                            color: 'var(--color-primary)',
-                            fontSize: '0.75rem',
-                            fontWeight: '600',
-                            letterSpacing: '0.05em'
-                        }}
-                    >
-                        LIVE DEMO ENVIRONMENT
-                    </motion.div>
+                        <h1 className="demo-title-large">
+                            Event Photography<br />
+                            <span>Clustering Suite</span>
+                        </h1>
 
-                    <h1 style={{
-                        fontSize: '3.5rem',
-                        fontWeight: '800',
-                        marginBottom: '1.5rem',
-                        letterSpacing: '-0.03em',
-                        lineHeight: 1.1,
-                        background: 'linear-gradient(135deg, #fff 0%, #94a3b8 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent',
-                        textShadow: '0 20px 40px rgba(0,0,0,0.2)'
-                    }}>
-                        Event Photography<br />
-                        <span style={{ color: 'var(--color-primary)', WebkitTextFillColor: 'initial' }}>Clustering Suite</span>
-                    </h1>
-
-                    <p style={{
-                        fontSize: '1.25rem',
-                        color: 'var(--color-text-dim)',
-                        lineHeight: 1.6,
-                        maxWidth: '600px',
-                        margin: '0 auto',
-                        fontWeight: '400'
-                    }}>
-                        Experience the complete AI pipeline from ingestion to retrieval.
-                        Select a persona to enter the secure environment.
-                    </p>
-                </div>
-
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                    width: '100%',
-                    gap: '2rem',
-                    maxWidth: '1100px'
-                }}>
-                    {/* Organizer Card */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.1 }}
-                        onClick={() => handleDemoLogin('organizer')}
-                        className="card"
-                        style={{
-                            cursor: 'pointer',
-                            padding: '2rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            height: '100%',
-                            background: 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
-                            border: '1px solid var(--color-border)',
-                            backdropFilter: 'blur(10px)'
-                        }}
-                        whileHover={{ y: -5, boxShadow: '0 20px 40px -10px rgba(0,0,0,0.3)', borderColor: 'rgba(255,255,255,0.1)' }}
-                    >
-                        <div style={{
-                            width: '56px', height: '56px',
-                            background: 'rgba(56, 189, 248, 0.1)',
-                            borderRadius: '16px',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            marginBottom: '1rem',
-                            color: 'var(--color-primary)'
-                        }}>
-                            <Calendar size={28} strokeWidth={1.5} />
-                        </div>
-                        <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.5rem', color: 'var(--color-text)' }}>Organizer</h3>
-                        <p style={{ color: 'var(--color-text-dim)', lineHeight: 1.6, fontSize: '0.95rem', flex: 1 }}>
-                            Orchestrate events and monitor AI clustering performance in real-time.
+                        <p className="demo-description">
+                            Experience the complete AI pipeline from ingestion to retrieval.
+                            Select a persona to enter the secure environment and test our
+                            proprietary clustering algorithms in real-time.
                         </p>
-                        <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', color: 'var(--color-primary)', fontWeight: '600', fontSize: '0.9rem' }}>
-                            Start Session <ArrowRight size={16} style={{ marginLeft: '6px' }} />
-                        </div>
-                    </motion.div>
 
-                    {/* Photographer Card */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                        onClick={() => handleDemoLogin('photographer')}
-                        className="card"
-                        style={{
-                            cursor: 'pointer',
-                            padding: '2.5rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            height: '100%',
-                            background: 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
-                            border: '1px solid var(--color-border)',
-                            backdropFilter: 'blur(10px)'
-                        }}
-                        whileHover={{ y: -5, boxShadow: '0 20px 40px -10px rgba(0,0,0,0.3)', borderColor: 'rgba(255,255,255,0.1)' }}
-                    >
-                        <div style={{
-                            width: '56px', height: '56px',
-                            background: 'rgba(129, 140, 248, 0.1)',
-                            borderRadius: '16px',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            marginBottom: '1.5rem',
-                            color: 'var(--color-accent)'
-                        }}>
-                            <Camera size={28} strokeWidth={1.5} />
+                        <div className="demo-feature-list">
+                            <div className="demo-feature-item">
+                                <div className="demo-feature-icon">
+                                    <Check size={18} strokeWidth={3} />
+                                </div>
+                                <span>Real-time FaceNet Vector Embeddings</span>
+                            </div>
+                            <div className="demo-feature-item">
+                                <div className="demo-feature-icon">
+                                    <Check size={18} strokeWidth={3} />
+                                </div>
+                                <span>Distributed DBSCAN Clustering</span>
+                            </div>
+                            <div className="demo-feature-item">
+                                <div className="demo-feature-icon">
+                                    <Check size={18} strokeWidth={3} />
+                                </div>
+                                <span>Privacy-First Data Handling</span>
+                            </div>
                         </div>
-                        <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.5rem', color: 'var(--color-text)' }}>Photographer</h3>
-                        <p style={{ color: 'var(--color-text-dim)', lineHeight: 1.6, fontSize: '0.95rem', flex: 1 }}>
-                            High-speed upload interface with real-time vector embedding feedback.
-                        </p>
-                        <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', color: 'var(--color-accent)', fontWeight: '600', fontSize: '0.9rem' }}>
-                            Start Session <ArrowRight size={16} style={{ marginLeft: '6px' }} />
-                        </div>
-                    </motion.div>
 
-                    {/* Attendee Card */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.3 }}
-                        onClick={() => handleDemoLogin('attendee')}
-                        className="card"
-                        style={{
-                            cursor: 'pointer',
-                            padding: '2.5rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            height: '100%',
-                            background: 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
-                            border: '1px solid var(--color-border)',
-                            backdropFilter: 'blur(10px)'
-                        }}
-                        whileHover={{ y: -5, boxShadow: '0 20px 40px -10px rgba(0,0,0,0.3)', borderColor: 'rgba(255,255,255,0.1)' }}
-                    >
-                        <div style={{
-                            width: '56px', height: '56px',
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            borderRadius: '16px',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            marginBottom: '1.5rem',
-                            color: '#10b981'
-                        }}>
-                            <Users size={28} strokeWidth={1.5} />
+                        <div className="demo-status-panel">
+                            <div className="status-item">
+                                <span className="status-label">System Status</span>
+                                <span className="status-value">
+                                    <span className="status-dot" /> Online
+                                </span>
+                            </div>
+                            <div className="status-item">
+                                <span className="status-label">Active Nodes</span>
+                                <span className="status-value">
+                                    <Server size={14} /> 3/3
+                                </span>
+                            </div>
+                            <div className="status-item">
+                                <span className="status-label">Model Latency</span>
+                                <span className="status-value">
+                                    <Zap size={14} /> &lt;100ms
+                                </span>
+                            </div>
                         </div>
-                        <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.5rem', color: 'var(--color-text)' }}>Attendee</h3>
-                        <p style={{ color: 'var(--color-text-dim)', lineHeight: 1.6, fontSize: '0.95rem', flex: 1 }}>
-                            Instant face retrieval and personalized gallery experience.
-                        </p>
-                        <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', color: '#10b981', fontWeight: '600', fontSize: '0.9rem' }}>
-                            Start Session <ArrowRight size={16} style={{ marginLeft: '6px' }} />
-                        </div>
-                    </motion.div>
+                    </div>
+
+                    {/* Right Side: Action Cards */}
+                    <div className="demo-cards-side">
+                        {/* Organizer Card - Full Width */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.1 }}
+                            onClick={() => handleDemoLogin('organizer')}
+                            className="demo-card card-organizer"
+                        >
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="card-title">Organizer Portal</h3>
+                                    <p className="card-text mb-0">
+                                        Manage events, monitor live ingestion, and view cluster analytics.
+                                    </p>
+                                </div>
+                                <div className="card-icon-wrapper mb-0 ml-4 shrink-0">
+                                    <Calendar size={28} strokeWidth={1.5} />
+                                </div>
+                            </div>
+                            <div className="card-action mt-6">
+                                Launch Console <ArrowRight size={18} />
+                            </div>
+                        </motion.div>
+
+                        {/* Photographer Card */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.2 }}
+                            onClick={() => handleDemoLogin('photographer')}
+                            className="demo-card card-photographer"
+                        >
+                            <div className="card-icon-wrapper">
+                                <Camera size={32} strokeWidth={1.5} />
+                            </div>
+                            <h3 className="card-title">Photographer</h3>
+                            <p className="card-text">
+                                High-speed upload interface with quality checks.
+                            </p>
+                            <div className="card-action">
+                                Start Session <ArrowRight size={18} />
+                            </div>
+                        </motion.div>
+
+                        {/* Attendee Card */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.3 }}
+                            onClick={() => handleDemoLogin('attendee')}
+                            className="demo-card card-attendee"
+                        >
+                            <div className="card-icon-wrapper">
+                                <Users size={32} strokeWidth={1.5} />
+                            </div>
+                            <h3 className="card-title">Attendee</h3>
+                            <p className="card-text">
+                                Instant face retrieval and personalized gallery.
+                            </p>
+                            <div className="card-action">
+                                Find Photos <ArrowRight size={18} />
+                            </div>
+                        </motion.div>
+                    </div>
                 </div>
             </div>
         </div>

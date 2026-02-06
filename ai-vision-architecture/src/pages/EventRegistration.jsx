@@ -525,63 +525,135 @@ function EventRegistration() {
         );
     }
 
-    const tabs = ["Basic Info", "Config", "Details"];
+    const tabs = ["Basic Info", "Configuration", "Final Details"];
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
-            <div className="container" style={{ padding: '2rem 1rem', position: 'relative', zIndex: 10 }}>
+        <div style={{
+            minHeight: '100vh',
+            backgroundColor: '#F8FAFC', /* Base Slate 50 */
+            /* STRONGER Dot Grid: Slate-300 dots */
+            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+            backgroundSize: '24px 24px', /* Tighter grid */
+            color: '#1E293B',
+            display: 'flex',
+            flexDirection: 'column',
+            fontFamily: '"Inter", -apple-system, sans-serif',
+            position: 'relative',
+            overflow: 'hidden'
+        }}>
 
-                <header style={{ marginBottom: '3rem', textAlign: 'center' }}>
-                    <Link to="/organizer/dashboard" style={{ display: 'inline-flex', alignItems: 'center', color: 'hsl(var(--muted-foreground))', marginBottom: '1rem', textDecoration: 'none' }}>
-                        <ArrowLeft size={16} style={{ marginRight: '0.5rem' }} /> Back to Dashboard
-                    </Link>
-                    <h1 className="hero-title" style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>
-                        Create <span className="hero-title-italic">Event</span>
-                    </h1>
-                </header>
+            {/* Primary Top-Center Glow (Indigo) */}
+            <div style={{
+                position: 'absolute',
+                top: '-10%',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: '120%',
+                height: '600px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 100%)', /* 15% Opacity */
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
 
+            {/* Secondary Bottom-Right Glow (Soft Violet) */}
+            <div style={{
+                position: 'absolute',
+                bottom: '-10%',
+                right: '-10%',
+                width: '800px',
+                height: '800px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
+
+            <header style={{
+                padding: '1.5rem 2rem',
+                display: 'flex',
+                alignItems: 'center',
+                borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
+                backgroundColor: 'rgba(255, 255, 255, 0.7)', /* More transparent */
+                backdropFilter: 'blur(16px)',
+                position: 'relative',
+                zIndex: 10
+            }}>
+                <Link
+                    to="/organizer/events"
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        color: '#64748B',
+                        textDecoration: 'none',
+                        fontSize: '0.9rem',
+                        fontWeight: '500',
+                        transition: 'color 0.2s'
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.color = '#334155'}
+                    onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+                >
+                    <ArrowLeft size={18} />
+                    <span>Back to Events</span>
+                </Link>
+            </header>
+
+            <div style={{
+                flex: 1,
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '3rem 1rem',
+                position: 'relative',
+                zIndex: 1
+            }}>
                 <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     style={{
-                        width: '800px',
-                        maxWidth: '100%',
-                        minHeight: '750px',
-                        margin: '0 auto',
-                        background: 'rgba(30, 41, 59, 0.7)', // Slate 800 with transparency
-                        border: '1px solid var(--color-border)',
-                        boxShadow: 'var(--shadow-lg)',
-                        padding: '2rem',
+                        width: '100%',
+                        maxWidth: '720px',
+                        backgroundColor: 'white',
+                        borderRadius: '16px',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        border: '1px solid #E2E8F0',
                         display: 'flex',
                         flexDirection: 'column',
-                        backdropFilter: 'blur(12px)',
-                        borderRadius: '16px'
+                        overflow: 'hidden'
                     }}
                 >
-                    {/* Tab Headers */}
+                    <div style={{ padding: '2.5rem 2.5rem 0' }}>
+                        <h1 style={{
+                            fontSize: '1.75rem',
+                            fontWeight: '700',
+                            color: '#1E293B',
+                            margin: '0 0 0.5rem 0',
+                            letterSpacing: '-0.02em'
+                        }}>
+                            New Event
+                        </h1>
+                        <p style={{ color: '#64748B', margin: 0 }}>Configure the details for your upcoming event.</p>
+                    </div>
+
+                    {/* Clean Tabs */}
                     <div style={{
                         display: 'flex',
-                        gap: '0.5rem',
-                        marginBottom: '2rem',
-                        borderBottom: '1px solid var(--color-border)',
-                        paddingBottom: '1rem'
+                        gap: '2rem',
+                        padding: '0 2.5rem',
+                        marginTop: '2rem',
+                        borderBottom: '1px solid #F1F5F9'
                     }}>
                         {tabs.map((tab, idx) => (
                             <button
                                 key={idx}
                                 onClick={() => setActiveTab(idx)}
                                 style={{
-                                    padding: '0.75rem 1.5rem',
-                                    fontFamily: 'Space Mono, monospace',
-                                    fontWeight: 'bold',
-                                    textTransform: 'uppercase',
-                                    fontSize: '0.8rem',
+                                    padding: '1rem 0',
+                                    background: 'none',
+                                    border: 'none',
+                                    borderBottom: activeTab === idx ? '2px solid #6366F1' : '2px solid transparent',
+                                    color: activeTab === idx ? '#4F46E5' : '#64748B',
+                                    fontWeight: activeTab === idx ? '600' : '500',
+                                    fontSize: '0.9rem',
                                     cursor: 'pointer',
-                                    border: activeTab === idx ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
-                                    background: activeTab === idx ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                                    color: activeTab === idx ? 'var(--color-primary)' : 'var(--color-text-dim)',
-                                    borderRadius: '8px',
                                     transition: 'all 0.2s'
                                 }}
                             >
@@ -590,224 +662,316 @@ function EventRegistration() {
                         ))}
                     </div>
 
-                    <form className="form" onSubmit={handleSubmit}>
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={activeTab}
-                                initial={{ opacity: 0, x: 10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: -10 }}
-                                transition={{ duration: 0.2 }}
-                            >
-                                {activeTab === 0 && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                        <div className="form-group">
-                                            <label className="form-label">Event Name</label>
-                                            <input
-                                                type="text"
-                                                name="eventName"
-                                                className="form-input"
-                                                placeholder="e.g., Sarah & John's Wedding"
-                                                value={formData.eventName}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label className="form-label">Event Date</label>
-                                            <input
-                                                type="date"
-                                                name="eventDate"
-                                                className="form-input"
-                                                value={formData.eventDate}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label className="form-label">Venue Location</label>
-                                            <input
-                                                type="text"
-                                                name="facility"
-                                                className="form-input"
-                                                placeholder="e.g., Grand Ballroom"
-                                                value={formData.facility}
-                                                onChange={handleChange}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-
-                                {activeTab === 1 && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                        <div className="form-group">
-                                            <label className="form-label">Assign Photographer</label>
-                                            <select
-                                                name="photographerId"
-                                                className="form-input"
-                                                value={formData.photographerId || ''}
-                                                onChange={handleChange}
-                                            >
-                                                <option value="">Select a photographer</option>
-                                                {photographers.map(p => (
-                                                    <option key={p.id} value={p.id}>
-                                                        {p.name || p.full_name || p.username} ({p.email})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-
-                                        <div className="form-group">
-                                            <label className="form-label">Retention Policy</label>
-                                            <select
-                                                name="dataRetention"
-                                                className="form-input"
-                                                value={formData.dataRetention}
-                                                onChange={handleChange}
-                                            >
-                                                <option value="2">2 days (Quick cleanup)</option>
-                                                <option value="3">3 days (Standard)</option>
-                                                <option value="7">7 days (Extended)</option>
-                                            </select>
-                                        </div>
-
-                                        <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                            <div className="form-checkbox-group" onClick={() => setFormData(prev => ({ ...prev, enableFaceDistribution: !prev.enableFaceDistribution }))}>
+                    <div style={{ padding: '2.5rem' }}>
+                        <form onSubmit={handleSubmit}>
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={activeTab}
+                                    initial={{ opacity: 0, x: 5 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    exit={{ opacity: 0, x: -5 }}
+                                    transition={{ duration: 0.2 }}
+                                >
+                                    {activeTab === 0 && (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                    Event Name
+                                                </label>
                                                 <input
-                                                    type="checkbox"
-                                                    id="enableFaceDistribution"
-                                                    name="enableFaceDistribution"
-                                                    className="form-checkbox"
-                                                    checked={formData.enableFaceDistribution}
+                                                    type="text"
+                                                    name="eventName"
+                                                    placeholder="e.g., Summer Gala 2024"
+                                                    value={formData.eventName}
                                                     onChange={handleChange}
+                                                    required
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '0.95rem',
+                                                        color: '#1E293B',
+                                                        backgroundColor: '#F8FAFC',
+                                                        outline: 'none',
+                                                        transition: 'border-color 0.2s'
+                                                    }}
+                                                    onFocus={(e) => { e.target.style.borderColor = '#6366F1'; e.target.style.backgroundColor = 'white'; }}
+                                                    onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.backgroundColor = '#F8FAFC'; }}
                                                 />
-                                                <div className="checkbox-label">
-                                                    <span className="checkbox-title">Enable face-based photo distribution</span>
-                                                    <span className="checkbox-description">
-                                                        Automatically sort and distribute photos to attendees based on facial recognition.
-                                                    </span>
+                                            </div>
+
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                                                <div>
+                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                        Date
+                                                    </label>
+                                                    <input
+                                                        type="date"
+                                                        name="eventDate"
+                                                        value={formData.eventDate}
+                                                        onChange={handleChange}
+                                                        required
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '0.75rem 1rem',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid #E2E8F0',
+                                                            fontSize: '0.95rem',
+                                                            color: '#1E293B',
+                                                            backgroundColor: '#F8FAFC',
+                                                            outline: 'none'
+                                                        }}
+                                                        onFocus={(e) => { e.target.style.borderColor = '#6366F1'; e.target.style.backgroundColor = 'white'; }}
+                                                        onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.backgroundColor = '#F8FAFC'; }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                        Time
+                                                    </label>
+                                                    <input
+                                                        type="time"
+                                                        name="eventTime"
+                                                        value={formData.eventTime}
+                                                        onChange={handleChange}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '0.75rem 1rem',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid #E2E8F0',
+                                                            fontSize: '0.95rem',
+                                                            color: '#1E293B',
+                                                            backgroundColor: '#F8FAFC',
+                                                            outline: 'none'
+                                                        }}
+                                                        onFocus={(e) => { e.target.style.borderColor = '#6366F1'; e.target.style.backgroundColor = 'white'; }}
+                                                        onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.backgroundColor = '#F8FAFC'; }}
+                                                    />
                                                 </div>
                                             </div>
 
-                                            <div className="form-checkbox-group" onClick={() => setFormData(prev => ({ ...prev, enableSelfieRegistration: !prev.enableSelfieRegistration }))}>
-                                                <input
-                                                    type="checkbox"
-                                                    id="enableSelfieRegistration"
-                                                    name="enableSelfieRegistration"
-                                                    className="form-checkbox"
-                                                    checked={formData.enableSelfieRegistration}
-                                                    onChange={handleChange}
-                                                />
-                                                <div className="checkbox-label">
-                                                    <span className="checkbox-title">Enable attendee selfie-registration</span>
-                                                    <span className="checkbox-description">
-                                                        Allow attendees to register their face via selfie for automatic photo matching.
-                                                    </span>
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                    Venue / Location
+                                                </label>
+                                                <div style={{ position: 'relative' }}>
+                                                    <MapPin size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                    <input
+                                                        type="text"
+                                                        name="facility"
+                                                        placeholder="e.g., Grand Hyatt Ballroom"
+                                                        value={formData.facility}
+                                                        onChange={handleChange}
+                                                        required
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '0.75rem 1rem 0.75rem 2.5rem',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid #E2E8F0',
+                                                            fontSize: '0.95rem',
+                                                            color: '#1E293B',
+                                                            backgroundColor: '#F8FAFC',
+                                                            outline: 'none'
+                                                        }}
+                                                        onFocus={(e) => { e.target.style.borderColor = '#6366F1'; e.target.style.backgroundColor = 'white'; }}
+                                                        onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.backgroundColor = '#F8FAFC'; }}
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                )}
+                                    )}
 
-                                {activeTab === 2 && (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                                            <div className="form-group">
-                                                <label className="form-label">Event Start Time</label>
-                                                <input
-                                                    type="time"
-                                                    name="eventTime"
-                                                    className="form-input"
-                                                    value={formData.eventTime}
-                                                    onChange={handleChange}
-                                                />
+                                    {activeTab === 1 && (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                            <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '8px', padding: '1rem', display: 'flex', gap: '0.75rem' }}>
+                                                <Settings size={20} color="#0284C7" style={{ marginTop: '2px' }} />
+                                                <div>
+                                                    <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.95rem', color: '#0369A1' }}>AI Configuration</h4>
+                                                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#0C4A6E' }}>These settings control how photos are processed and distributed.</p>
+                                                </div>
                                             </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Event Type</label>
+
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                    Primary Photographer
+                                                </label>
                                                 <select
-                                                    name="eventType"
-                                                    className="form-input"
-                                                    value={formData.eventType}
+                                                    name="photographerId"
+                                                    value={formData.photographerId}
                                                     onChange={handleChange}
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '0.95rem',
+                                                        color: '#1E293B',
+                                                        backgroundColor: 'white',
+                                                        outline: 'none'
+                                                    }}
                                                 >
-                                                    <option value="wedding">Wedding</option>
-                                                    <option value="birthday">Birthday Party</option>
-                                                    <option value="corporate">Corporate Event</option>
-                                                    <option value="conference">Conference</option>
-                                                    <option value="graduation">Graduation</option>
-                                                    <option value="other">Other</option>
+                                                    <option value="">Select a photographer...</option>
+                                                    {photographers.map(p => (
+                                                        <option key={p.id} value={p.id}>{p.name || p.full_name || p.username} ({p.email})</option>
+                                                    ))}
                                                 </select>
                                             </div>
-                                        </div>
 
-                                        <div className="form-group">
-                                            <label className="form-label">Contact Name (Optional)</label>
-                                            <input
-                                                type="text"
-                                                name="ownerName"
-                                                className="form-input"
-                                                placeholder="Organizer Name"
-                                                value={formData.ownerName}
-                                                onChange={handleChange}
-                                            />
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                                {[
+                                                    { id: 'enableFaceDistribution', label: 'Face Recognition Distribution', desc: 'Automatically sort and distribute photos to attendees.' },
+                                                    { id: 'enableSelfieRegistration', label: 'Selfie Registration', desc: 'Allow attendees to upload a selfie to find their photos.' }
+                                                ].map((item) => (
+                                                    <div
+                                                        key={item.id}
+                                                        onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                        style={{
+                                                            display: 'flex',
+                                                            alignItems: 'flex-start',
+                                                            gap: '1rem',
+                                                            padding: '1rem',
+                                                            borderRadius: '8px',
+                                                            border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
+                                                            backgroundColor: formData[item.id] ? '#EEF2FF' : 'white',
+                                                            cursor: 'pointer',
+                                                            transition: 'all 0.2s'
+                                                        }}
+                                                    >
+                                                        <div style={{
+                                                            width: '20px', height: '20px',
+                                                            borderRadius: '4px',
+                                                            border: '2px solid',
+                                                            borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
+                                                            backgroundColor: formData[item.id] ? '#6366F1' : 'white',
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                            marginTop: '2px'
+                                                        }}>
+                                                            {formData[item.id] && <CheckCircle size={14} color="white" />}
+                                                        </div>
+                                                        <div>
+                                                            <div style={{ fontWeight: '600', color: '#1E293B', fontSize: '0.95rem' }}>{item.label}</div>
+                                                            <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.25rem' }}>{item.desc}</div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
+                                    )}
 
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                                            <div className="form-group">
-                                                <label className="form-label">Contact Email (Optional)</label>
-                                                <input
-                                                    type="email"
-                                                    name="ownerEmail"
-                                                    className="form-input"
-                                                    placeholder="contact@example.com"
-                                                    value={formData.ownerEmail}
+                                    {activeTab === 2 && (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                            <div>
+                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                    Occasion Type
+                                                </label>
+                                                <select
+                                                    name="eventType"
+                                                    value={formData.eventType}
                                                     onChange={handleChange}
-                                                />
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '0.95rem',
+                                                        backgroundColor: 'white'
+                                                    }}
+                                                >
+                                                    <option value="wedding">Wedding</option>
+                                                    <option value="birthday">Birthday</option>
+                                                    <option value="corporate">Corporate</option>
+                                                    <option value="conference">Conference</option>
+                                                </select>
                                             </div>
-                                            <div className="form-group">
-                                                <label className="form-label">Contact Phone (Optional)</label>
-                                                <input
-                                                    type="tel"
-                                                    name="ownerPhone"
-                                                    className="form-input"
-                                                    placeholder="+1 (555) 000-0000"
-                                                    value={formData.ownerPhone}
-                                                    onChange={handleChange}
-                                                />
+
+                                            <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                                                <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '1rem' }}>Contact Details (Optional)</h3>
+                                                <div style={{ display: 'grid', gap: '1rem' }}>
+                                                    <input
+                                                        className="form-input"
+                                                        placeholder="Organizer Name"
+                                                        style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}
+                                                        name="ownerName"
+                                                        value={formData.ownerName}
+                                                        onChange={handleChange}
+                                                    />
+                                                    <input
+                                                        className="form-input"
+                                                        placeholder="Email Address"
+                                                        style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}
+                                                        name="ownerEmail"
+                                                        value={formData.ownerEmail}
+                                                        onChange={handleChange}
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    )}
+                                </motion.div>
+                            </AnimatePresence>
+
+                            <div style={{
+                                display: 'flex',
+                                gap: '1rem',
+                                marginTop: '3rem',
+                                paddingTop: '1.5rem',
+                                borderTop: '1px solid #F1F5F9'
+                            }}>
+                                {activeTab > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab(activeTab - 1)}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            borderRadius: '8px',
+                                            fontWeight: '600',
+                                            fontSize: '0.9rem',
+                                            backgroundColor: 'white',
+                                            border: '1px solid #E2E8F0',
+                                            color: '#64748B',
+                                            cursor: 'pointer',
+                                            transition: 'all 0.2s'
+                                        }}
+                                        onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.color = '#334155'; }}
+                                        onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; e.currentTarget.style.color = '#64748B'; }}
+                                    >
+                                        Back
+                                    </button>
                                 )}
-                            </motion.div>
-                        </AnimatePresence>
-
-                        <div style={{ display: 'flex', gap: '1rem', marginTop: 'auto', paddingTop: '3rem' }}>
-                            {activeTab > 0 && (
                                 <button
-                                    type="button"
-                                    onClick={() => setActiveTab(activeTab - 1)}
-                                    className="btn-secondary"
-                                    style={{ flex: 1, justifyContent: 'center' }}
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    style={{
+                                        flex: 1,
+                                        padding: '0.75rem 1.5rem',
+                                        borderRadius: '8px',
+                                        fontWeight: '600',
+                                        fontSize: '0.9rem',
+                                        /* Indigo Gradient Primary Action */
+                                        background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                                        border: 'none',
+                                        color: 'white',
+                                        cursor: 'pointer',
+                                        boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.25)',
+                                        transition: 'all 0.3s'
+                                    }}
+                                    onMouseOver={(e) => {
+                                        e.currentTarget.style.transform = 'translateY(-1px)';
+                                        e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(99, 102, 241, 0.3)';
+                                        e.currentTarget.style.filter = 'brightness(1.05)';
+                                    }}
+                                    onMouseOut={(e) => {
+                                        e.currentTarget.style.transform = 'translateY(0)';
+                                        e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(99, 102, 241, 0.25)';
+                                        e.currentTarget.style.filter = 'brightness(1)';
+                                    }}
                                 >
-                                    BACK
+                                    {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Create Event' : 'Continue')}
                                 </button>
-                            )}
-                            <button
-                                type="submit"
-                                className="btn-primary"
-                                style={{ flex: 2, justifyContent: 'center' }}
-                                disabled={isSubmitting}
-                            >
-                                {isSubmitting
-                                    ? 'INITIALIZING...'
-                                    : activeTab < 2 ? 'NEXT STEP' : 'Create Event'
-                                }
-                            </button>
-                        </div>
-                    </form>
+                            </div>
+                        </form>
+                    </div>
                 </motion.div>
             </div>
         </div>

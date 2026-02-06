@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import FaceThumbnail from './FaceThumbnail';
 import { updateClusterName } from '../../../utils/photoClusteringApi';
 import { motion } from 'framer-motion';
-import { Edit2, Check, X } from 'lucide-react';
+import { Edit2, Check, X, User } from 'lucide-react';
 
 /**
  * ClusterCard Component
@@ -84,50 +84,54 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
       whileHover={{ y: -4 }}
       style={{
         background: '#fff',
-        border: '2px solid #000',
-        boxShadow: isHovered ? '6px 6px 0px 0px #06b6d4' : '3px 3px 0px 0px #000',
-        transition: 'box-shadow 0.2s ease',
+        border: '1px solid #E2E8F0',
+        borderRadius: '16px',
+        boxShadow: isHovered ? '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)' : '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+        transition: 'all 0.2s ease',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        height: '100%'
+        height: '100%',
+        overflow: 'hidden'
       }}
     >
-      <Link to={`/cluster/${cluster.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', flex: 1, padding: '1rem' }}>
+      <Link to={`/cluster/${cluster.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', flex: 1 }}>
         <div style={{
-          marginBottom: '0.75rem',
           aspectRatio: '1',
           width: '100%',
-          background: '#f9f9f9',
-          border: '2px solid #000',
+          background: '#F1F5F9',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
-          position: 'relative'
+          position: 'relative',
+          borderBottom: '1px solid #E2E8F0'
         }}>
           {representativeFace ? (
             <FaceThumbnail key={representativeFace.id} face={representativeFace} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
-            <div style={{ color: '#ccc', fontFamily: 'Space Mono', fontSize: '0.7rem' }}>NO_IMAGE</div>
+            <div style={{ color: '#94A3B8', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+              <User size={32} />
+            </div>
           )}
 
           <div style={{
             position: 'absolute',
-            bottom: 0,
-            right: 0,
-            background: '#000',
+            bottom: '0.5rem',
+            right: '0.5rem',
+            background: 'rgba(0, 0, 0, 0.6)',
             color: '#fff',
-            padding: '0.1rem 0.4rem',
-            fontFamily: 'Space Mono, monospace',
-            fontSize: '0.7rem',
-            fontWeight: 'bold'
+            padding: '0.2rem 0.6rem',
+            borderRadius: '20px',
+            fontSize: '0.75rem',
+            fontWeight: '600',
+            backdropFilter: 'blur(4px)'
           }}>
-            {cluster.total_faces}
+            {cluster.total_faces} photos
           </div>
         </div>
 
-        <div style={{ marginTop: 'auto' }}>
+        <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
           {isEditing ? (
             <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <input
@@ -139,58 +143,67 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
                 disabled={isSaving}
                 style={{
                   width: '100%',
-                  padding: '0.25rem',
-                  border: '2px solid #000',
+                  padding: '0.4rem',
+                  border: '1px solid #6366F1',
+                  borderRadius: '6px',
                   fontFamily: 'inherit',
-                  fontWeight: 'bold',
-                  fontSize: '0.9rem',
-                  outline: 'none'
+                  fontWeight: '500',
+                  fontSize: '0.8rem',
+                  outline: 'none',
+                  boxShadow: '0 0 0 2px rgba(99, 102, 241, 0.2)'
                 }}
               />
-              <div style={{ display: 'flex', gap: '0.25rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
                   onClick={saveClusterName}
                   disabled={isSaving}
                   style={{
                     flex: 1,
-                    background: '#000',
+                    background: '#6366F1',
                     color: '#fff',
                     border: 'none',
-                    padding: '0.1rem',
+                    padding: '0.3rem',
                     cursor: 'pointer',
+                    borderRadius: '6px',
                     display: 'flex',
                     justifyContent: 'center',
-                    alignItems: 'center'
+                    alignItems: 'center',
+                    fontSize: '0.75rem',
+                    fontWeight: '500'
                   }}
                 >
-                  <Check size={14} />
+                  <Check size={12} style={{ marginRight: '4px' }} /> Save
                 </button>
                 <button
                   onClick={cancelEditing}
                   disabled={isSaving}
                   style={{
                     flex: 1,
-                    background: '#fff',
-                    color: '#000',
-                    border: '2px solid #000',
-                    padding: '0.1rem',
+                    background: '#F1F5F9',
+                    color: '#475569',
+                    border: '1px solid #E2E8F0',
+                    padding: '0.3rem',
                     cursor: 'pointer',
+                    borderRadius: '6px',
                     display: 'flex',
                     justifyContent: 'center',
-                    alignItems: 'center'
+                    alignItems: 'center',
+                    fontSize: '0.75rem',
+                    fontWeight: '500'
                   }}
                 >
-                  <X size={14} />
+                  <X size={12} style={{ marginRight: '4px' }} /> Cancel
                 </button>
               </div>
             </div>
           ) : (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
               <h3 style={{
                 margin: 0,
-                fontSize: '1rem',
-                fontWeight: '800',
-                lineHeight: 1.2,
+                fontSize: '0.9rem',
+                fontWeight: '600',
+                color: '#1E293B',
+                lineHeight: 1.3,
                 wordBreak: 'break-word',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -208,13 +221,15 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',
-                  padding: '0.1rem',
-                  opacity: 0.5,
-                  transition: 'opacity 0.2s',
-                  minWidth: '20px'
+                  padding: '0.15rem',
+                  color: '#94A3B8',
+                  transition: 'color 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.opacity = 1}
-                onMouseLeave={(e) => e.currentTarget.style.opacity = 0.5}
+                onMouseEnter={(e) => e.currentTarget.style.color = '#6366F1'}
+                onMouseLeave={(e) => e.currentTarget.style.color = '#94A3B8'}
               >
                 <Edit2 size={14} />
               </button>
@@ -222,13 +237,15 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
           )}
 
           <div style={{
-            fontSize: '0.65rem',
-            color: '#666',
-            fontFamily: 'Space Mono, monospace',
-            marginTop: '0.25rem',
-            textAlign: 'right'
+            fontSize: '0.7rem',
+            color: '#94A3B8',
+            marginTop: 'auto',
+            paddingTop: '0.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
           }}>
-            #{cluster.id}
+            <span>ID: {cluster.id}</span>
           </div>
         </div>
       </Link>

@@ -4,13 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import {
     Calendar, MapPin, Plus, ChevronRight,
     Image as ImageIcon, Users, Clock, Settings,
-    Search, Filter, UserPlus
+    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List
 } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
 import { organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import AILoader from '../components/ui/AILoader';
 
 const OrganizerEventsPage = () => {
     const navigate = useNavigate();
@@ -18,6 +16,8 @@ const OrganizerEventsPage = () => {
     const [loading, setLoading] = useState(true);
     const [events, setEvents] = useState([]);
     const [filter, setFilter] = useState('all'); // all, active, past
+    const [viewMode, setViewMode] = useState('grid'); // grid, list
+    const [hoverFilter, setHoverFilter] = useState(null);
 
     useEffect(() => {
         const loadEvents = async () => {
@@ -51,14 +51,13 @@ const OrganizerEventsPage = () => {
                     }));
                     setEvents(mappedEvents);
                 } else {
-                    // No events found, show empty state
                     setEvents([]);
                 }
                 setLoading(false);
             } catch (err) {
                 console.error("Failed to load events", err);
                 addToast("Failed to load event data", "error");
-                setEvents([]); // Show empty state on error
+                setEvents([]);
                 setLoading(false);
             }
         };
@@ -72,313 +71,314 @@ const OrganizerEventsPage = () => {
     });
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
+        <div style={{
+            height: '100vh',
+            width: '100%',
+            backgroundColor: '#F8FAFC', /* Slate 50 */
+            /* Standardized Dot Grid Pattern */
+            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+            backgroundSize: '24px 24px',
+            color: '#1E293B',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
+            position: 'relative'
+        }}>
+            {/* Ambient Indigo Glow (Top Center) */}
+            <div style={{
+                position: 'absolute',
+                top: '-10%',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: '120%',
+                height: '600px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
 
-            {/* Loader removed for instant access */}
+            {/* Secondary Bottom-Right Glow (Soft Violet) */}
+            <div style={{
+                position: 'absolute',
+                bottom: '-10%',
+                right: '-10%',
+                width: '800px',
+                height: '800px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
+            <div style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                padding: '1.5rem 2rem',
+                overflowY: 'auto', /* Scroll internally */
+                maxWidth: '100%',
+                position: 'relative',
+                zIndex: 1
+            }}>
 
-            <div className="container" style={{ position: 'relative', zIndex: 10, paddingTop: '6rem', minHeight: '100vh' }}>
-
-                {/* Header */}
-                <div style={{ marginBottom: '4rem' }}>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="hero-badge"
-                        style={{
-                            width: '100%',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            letterSpacing: '0.2em',
-                            textTransform: 'uppercase',
-                            background: 'hsl(var(--secondary))',
-                            color: '#fff',
-                            marginBottom: '2rem'
-                        }}
-                    >
-                        Dashboard
-                    </motion.div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2rem' }}>
-                        <motion.h1
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.1 }}
-                            style={{
-                                fontSize: '4rem',
+                {/* 1. Sticky Header Bar */}
+                <header style={{
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 10,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1.5rem',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    backdropFilter: 'blur(8px)',
+                    padding: '0.75rem 1.25rem',
+                    borderRadius: '12px',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)'
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                        <div>
+                            <h1 style={{
+                                fontSize: '1.25rem',
                                 fontWeight: '700',
-                                marginTop: '1rem',
-                                letterSpacing: '-0.04em',
-                                color: 'hsl(var(--foreground))',
-                                lineHeight: '1.1'
-                            }}
-                        >
-                            My Events
-                        </motion.h1>
-                        <motion.button
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.2 }}
-                            whileHover={{ scale: 1.05, boxShadow: '0 0 25px hsl(var(--primary) / 0.5)' }}
-                            whileTap={{ scale: 0.95 }}
+                                color: '#06bb15ff',
+                                lineHeight: 1.2,
+                                margin: 0
+                            }}>
+                                My Events
+                            </h1>
+                            <p style={{ color: '#64748B', fontSize: '0.8rem', margin: 0 }}>
+                                {events.length} total • {events.filter(e => e.status === 'active').length} active
+                            </p>
+                        </div>
+
+                        <div style={{ width: '1px', height: '24px', backgroundColor: '#E2E8F0' }}></div>
+
+                        <div style={{ display: 'flex', gap: '0.25rem', background: '#F8FAFC', padding: '4px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                            {['all', 'active', 'past'].map((f) => (
+                                <button
+                                    key={f}
+                                    onClick={() => setFilter(f)}
+                                    onMouseEnter={() => setHoverFilter(f)}
+                                    onMouseLeave={() => setHoverFilter(null)}
+                                    style={{
+                                        padding: '0.35rem 1rem',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        // Active: Blue 50; Hover: Slate 100; Default: Transparent
+                                        backgroundColor: filter === f ? '#EFF6FF' : (hoverFilter === f ? '#F1F5F9' : 'transparent'),
+                                        // Active: Blue 600; Hover: Slate 900; Default: Slate 500
+                                        color: filter === f ? '#2563EB' : (hoverFilter === f ? '#0F172A' : '#64748B'),
+                                        fontWeight: filter === f ? '600' : '500',
+                                        fontSize: '0.8rem',
+                                        cursor: 'pointer',
+                                        textTransform: 'capitalize',
+                                        boxShadow: filter === f ? '0 1px 2px rgba(37, 99, 235, 0.1)' : 'none',
+                                        transition: 'all 0.2s ease',
+                                        transform: filter === f || hoverFilter === f ? 'scale(1.02)' : 'scale(1)'
+                                    }}
+                                >
+                                    {f}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                        <button
                             onClick={() => navigate('/organizer/add-photographer')}
                             style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                background: 'hsl(var(--primary))',
-                                color: 'hsl(var(--primary-foreground))',
-                                border: 'none',
-                                padding: '0.8rem 1.5rem',
+                                display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                padding: '0.5rem 1rem',
+                                backgroundColor: 'white',
+                                border: '1px solid #E2E8F0',
                                 borderRadius: '8px',
-                                fontWeight: '700',
-                                fontSize: '0.9rem',
+                                color: '#475569',
+                                fontWeight: '600',
+                                fontSize: '0.85rem',
                                 cursor: 'pointer',
-                                letterSpacing: '0.05em',
-                                textTransform: 'uppercase',
-                                fontFamily: 'Space Mono, monospace',
-                                boxShadow: '0 0 15px hsl(var(--primary) / 0.3)',
-                                marginBottom: '0.5rem'
+                                transition: 'all 0.2s'
                             }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; e.currentTarget.style.borderColor = '#E2E8F0'; }}
                         >
-                            <UserPlus size={18} strokeWidth={2.5} />
-                            Add Photographer
-                        </motion.button>
-                    </div>
-                </div>
-
-                {/* Filters */}
-                <div style={{ display: 'flex', gap: '1rem', marginBottom: '3rem' }}>
-                    {['all', 'active', 'past'].map((f, i) => (
-                        <motion.button
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.2 + (i * 0.1) }}
-                            key={f}
-                            onClick={() => setFilter(f)}
+                            <UserPlus size={16} />
+                            <span>Invite Staff</span>
+                        </button>
+                        <button
+                            onClick={() => navigate('/event-registration')}
                             style={{
-                                padding: '0.6rem 2rem',
-                                border: filter === f ? '2px solid #000' : '2px solid transparent',
-                                background: filter === f ? '#000' : 'hsl(var(--secondary))',
-                                color: filter === f ? '#fff' : 'hsl(var(--foreground))',
+                                display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                padding: '0.5rem 1rem',
+                                backgroundColor: '#0F172A',
+                                border: 'none',
+                                borderRadius: '8px',
+                                color: 'white',
+                                fontWeight: '600',
+                                fontSize: '0.85rem',
                                 cursor: 'pointer',
-                                transition: 'all 0.2s',
-                                fontSize: '0.875rem',
-                                fontWeight: '700',
-                                textTransform: 'uppercase',
-                                fontFamily: 'Space Mono, monospace'
+                                boxShadow: '0 2px 4px rgba(15, 23, 42, 0.15)',
+                                transition: 'all 0.2s'
                             }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#334155'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#0F172A'; e.currentTarget.style.transform = 'translateY(0)'; }}
                         >
-                            {f}
-                        </motion.button>
-                    ))}
-                </div>
+                            <Plus size={16} />
+                            <span>New Event</span>
+                        </button>
+                    </div>
+                </header>
 
-                {/* Events Grid */}
+                {/* 2. Responsive Grid */}
                 <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                    gap: '2.5rem',
-                    paddingBottom: '4rem',
-                    alignItems: 'stretch',
-                    width: '100%'
+                    /* Auto-fit with a slightly adjusted min-width for perfect filling */
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                    gap: '1.25rem',
+                    paddingBottom: '2rem'
                 }}>
-                    {/* Primary Create Event Card */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.1 }}
+                    {/* Create New Card */}
+                    <div
                         onClick={() => navigate('/event-registration')}
                         style={{
-                            background: 'rgba(255, 255, 255, 0.03)',
-                            backdropFilter: 'blur(12px)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            border: '1px dashed #A5B4FC', /* Indigo-300 Border */
                             borderRadius: '16px',
-                            padding: '1.5rem',
-                            cursor: 'pointer',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            textAlign: 'center',
-                            gap: '0.75rem',
-                            minHeight: '200px',
-                            transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                            cursor: 'pointer',
+                            minHeight: '260px',
+                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            /* Professional Indigo/Slate Gradient (No Green) */
+                            background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)',
                             position: 'relative',
                             overflow: 'hidden'
                         }}
-                        whileHover={{
-                            transform: 'translateY(-5px)',
-                            background: 'rgba(255, 255, 255, 0.06)',
-                            borderColor: 'hsl(var(--primary) / 0.5)',
-                            boxShadow: '0 0 30px hsl(var(--primary) / 0.1)'
+                        onMouseOver={(e) => {
+                            e.currentTarget.style.transform = 'translateY(-2px)';
+                            e.currentTarget.style.borderColor = '#6366F1';
+                            e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(99, 102, 241, 0.1)';
+                        }}
+                        onMouseOut={(e) => {
+                            e.currentTarget.style.transform = 'translateY(0)';
+                            e.currentTarget.style.borderColor = '#A5B4FC';
+                            e.currentTarget.style.boxShadow = 'none';
                         }}
                     >
                         <div style={{
-                            width: '60px',
-                            height: '60px',
-                            background: 'hsl(var(--background))',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'hsl(var(--foreground))',
-                            border: '1px solid hsl(var(--border))'
+                            width: '40px', height: '40px',
+                            borderRadius: '50%',
+                            backgroundColor: 'white',
+                            border: '1px solid #E0E7FF',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            marginBottom: '1rem',
+                            color: '#6366F1', /* Indigo-500 */
+                            boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.1)'
                         }}>
-                            <Plus size={32} />
+                            <Plus size={24} strokeWidth={2} />
                         </div>
-                        <div>
-                            <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.5rem', color: 'hsl(var(--foreground))' }}>Create New Event</h3>
-                            <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '1rem', maxWidth: '240px' }}>
-                                Start capturing and processing photos with AI.
-                            </p>
-                        </div>
-                        {/* <div style={{
-                            padding: '0.5rem 1rem',
-                            background: 'black',
-                            color: 'hsl(var(--primary-foreground))',
-                            border: '1px solid hsl(var(--border))',
-                            fontWeight: '800',
-                            fontSize: '0.75rem',
-                            fontFamily: 'Space Mono, monospace'
-                        }}>
-                            CREATE EVENT
-                        </div> */}
-                    </motion.div>
+                        <span style={{ fontWeight: '600', color: '#475569', fontSize: '1rem', letterSpacing: '-0.01em' }}>Create Event</span>
+                        <span style={{ fontSize: '0.85rem', color: '#64748B', opacity: 0.8, marginTop: '0.25rem' }}>Start a new collection</span>
+                    </div>
 
                     <AnimatePresence>
-                        {filteredEvents.map((event, index) => (
+                        {filteredEvents.map((event) => (
                             <motion.div
                                 key={event.id}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
                                 layout
-                                transition={{ delay: index * 0.1, duration: 0.4 }}
+                                initial={{ opacity: 0, scale: 0.98 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                whileHover={{ y: -2, boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.1)' }}
                                 onClick={() => navigate(`/organizer/event/${event.id}/dashboard`)}
-                                className="cyber-card"
                                 style={{
-                                    padding: '1.25rem',
+                                    backgroundColor: 'white',
+                                    borderRadius: '12px',
+                                    overflow: 'hidden',
                                     cursor: 'pointer',
-                                    minHeight: '260px',
-                                    display: 'flex',
-                                    flexDirection: 'column'
-                                }}
-                            >
-                                <div className="neural-aura" />
-                                <div className="cyber-corner-tr" />
-                                <div className="cyber-corner-bl" />
-
-                                {/* Event Cover Image */}
-                                <div className="cyber-image-container">
-                                    <div className="cyber-image-mask" />
-                                    <div className="cyber-image-overlay" />
-                                    <img src={event.cover_image} alt={event.name} />
-                                </div>
-
-                                {/* Status Pulse */}
-                                <div style={{
-                                    position: 'absolute', top: '1rem', right: '1rem',
-                                    display: 'flex', alignItems: 'center', gap: '8px',
-                                    zIndex: 10
-                                }}>
-                                    {event.status === 'active' && <div className="cyber-status-pulse" />}
-                                    <span style={{
-                                        fontSize: '0.6rem', fontWeight: '900',
-                                        fontFamily: 'Space Mono, monospace',
-                                        color: event.status === 'active' ? '#38bdf8' : 'rgba(255,255,255,0.3)',
-                                        letterSpacing: '0.2em'
-                                    }}>
-                                        {event.status.toUpperCase()}
-                                    </span>
-                                </div>
-
-                                <h3 style={{
-                                    fontSize: '1.5rem',
-                                    fontWeight: '900',
-                                    marginBottom: '0.75rem',
-                                    color: '#fff',
-                                    fontFamily: 'Space Mono, monospace',
-                                    letterSpacing: '-0.02em',
-                                    textShadow: '0 0 10px rgba(56, 189, 248, 0.3)'
-                                }}>
-                                    {event.name.toUpperCase()}
-                                </h3>
-
-                                <div style={{
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    gap: '0.75rem',
-                                    color: 'hsl(var(--muted-foreground))',
-                                    fontSize: '0.9rem',
-                                    marginBottom: '0.5rem' /* Aggressively reduced */
-                                }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <Calendar size={16} /> {event.date}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <MapPin size={16} /> {event.location}
+                                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                                    border: '1px solid #E2E8F0',
+                                    transition: 'all 0.2s ease',
+                                    height: '100%'
+                                }}
+                            >
+                                <div style={{ height: '130px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
+                                    <img
+                                        src={event.cover_image}
+                                        alt={event.name}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    />
+                                    <div style={{
+                                        position: 'absolute', top: '0.5rem', right: '0.5rem',
+                                        backgroundColor: 'rgba(0,0,0,0.6)',
+                                        backdropFilter: 'blur(4px)',
+                                        padding: '2px 8px', borderRadius: '4px',
+                                        fontSize: '0.65rem', fontWeight: '700', color: 'white',
+                                        textTransform: 'uppercase'
+                                    }}>
+                                        {event.status}
                                     </div>
                                 </div>
 
-                                {/* Link Action */}
-                                {/* Stats Footer - Neumorphic Accents */}
-                                <div style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: '1fr 1fr',
-                                    gap: '0.75rem',
-                                    borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-                                    paddingTop: '1rem',
-                                    marginTop: 'auto'
-                                }}>
-                                    <div style={{
-                                        display: 'flex', alignItems: 'center', gap: '10px',
-                                        background: 'rgba(255, 255, 255, 0.02)',
-                                        padding: '0.6rem', borderRadius: '12px',
-                                        border: '1px solid rgba(255, 255, 255, 0.03)'
-                                    }}>
-                                        <ImageIcon size={18} color="hsl(var(--primary) / 0.8)" />
-                                        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-                                            <span style={{ color: 'hsl(var(--foreground))', fontSize: '1.1rem', fontWeight: '800', fontFamily: 'Space Mono, monospace' }}>{event.total_photos}</span>
-                                            <span style={{ fontSize: '0.55rem', color: 'hsl(var(--muted-foreground) / 0.6)', fontWeight: '700' }}>PHOTOS</span>
+                                <div style={{ padding: '0.85rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                                    <div style={{ marginBottom: 'auto' }}>
+                                        <h3 style={{
+                                            margin: '0 0 0.25rem 0',
+                                            fontSize: '1rem',
+                                            fontWeight: '700',
+                                            color: '#0F172A',
+                                            lineHeight: 1.3,
+                                            overflow: 'hidden',
+                                            display: '-webkit-box',
+                                            WebkitLineClamp: 1,
+                                            WebkitBoxOrient: 'vertical'
+                                        }}>
+                                            {event.name}
+                                        </h3>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', color: '#64748B', fontSize: '0.8rem' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                <Calendar size={12} />
+                                                <span>{event.date}</span>
+                                            </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                                <MapPin size={12} />
+                                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.location}</span>
+                                            </div>
                                         </div>
                                     </div>
+
                                     <div style={{
-                                        display: 'flex', alignItems: 'center', gap: '10px',
-                                        background: 'rgba(255, 255, 255, 0.02)',
-                                        padding: '0.6rem', borderRadius: '12px',
-                                        border: '1px solid rgba(255, 255, 255, 0.03)'
+                                        marginTop: '0.75rem',
+                                        paddingTop: '0.75rem',
+                                        borderTop: '1px solid #F1F5F9',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        fontSize: '0.75rem'
                                     }}>
-                                        <Users size={18} color="hsl(var(--primary) / 0.8)" />
-                                        <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-                                            <span style={{ color: 'hsl(var(--foreground))', fontSize: '1.1rem', fontWeight: '800', fontFamily: 'Space Mono, monospace' }}>{event.processed_photos}</span>
-                                            <span style={{ fontSize: '0.55rem', color: 'hsl(var(--muted-foreground) / 0.6)', fontWeight: '700' }}>FACES</span>
+                                        <div style={{ display: 'flex', gap: '0.8rem' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                <ImageIcon size={14} color="#64748B" />
+                                                <span style={{ fontWeight: '700', color: '#334155' }}>{event.total_photos}</span>
+                                            </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                                                <Users size={14} color="#64748B" />
+                                                <span style={{ fontWeight: '700', color: '#334155' }}>{event.attendees}</span>
+                                            </div>
+                                        </div>
+                                        <div style={{ color: '#3B82F6', fontWeight: '600', fontSize: '0.7rem' }}>
+                                            View
                                         </div>
                                     </div>
                                 </div>
-
-                                {/* Scan Line Hover Effect Override (matches feature-card sweep) */}
-                                < style dangerouslySetInnerHTML={{
-                                    __html: `
-                                    .event-card-sweep::after {
-                                        content: '';
-                                        position: absolute;
-                                        top: 0;
-                                        left: -100%;
-                                        width: 50%;
-                                        height: 100%;
-                                        background: linear-gradient(to right, transparent 0%, rgba(6, 182, 212, 0.1) 50%, transparent 100%);
-                                        transform: skewX(-25deg);
-                                        pointer-events: none;
-                                        transition: left 0.75s ease-in-out;
-                                    }
-                                    .event-card-sweep:hover::after {
-                                        left: 200%;
-                                    }
-                                `}} />
                             </motion.div>
                         ))}
                     </AnimatePresence>
                 </div>
             </div>
-        </div >
+        </div>
     );
 };
 

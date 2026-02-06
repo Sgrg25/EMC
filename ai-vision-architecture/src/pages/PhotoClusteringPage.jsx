@@ -1,31 +1,35 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Brain, Play, CheckCircle, Database, Server,
   RefreshCw, Camera, Users, Image as ImageIcon,
-  ChevronRight, MapPin, Calendar, User, Zap
+  ChevronRight, MapPin, Calendar, User, Zap, ArrowLeft
 } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
 import { trainingAPI, organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { getEventCover } from '../utils/eventConstants';
 
+<<<<<<< HEAD
 // --- Constants ---
+=======
 
-const GlassCard = ({ children, className = "", style = {}, onClick }) => (
+// --- Reusable "Mature SaaS" Components (Locally Defined for now) ---
+>>>>>>> 6cd8ddb (Feature : Collage)
+
+const StandardCard = ({ children, className = "", style = {}, onClick }) => (
   <motion.div
-    initial={{ opacity: 0, y: 20 }}
+    initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
-    className={`glass-card ${className}`}
+    className={`standard-card ${className}`}
     onClick={onClick}
     style={{
-      background: 'rgba(255, 255, 255, 0.03)',
-      backdropFilter: 'blur(10px)',
-      border: '1px solid rgba(255, 255, 255, 0.05)',
-      boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.2)',
-      borderRadius: '24px',
+      background: 'white',
+      border: '1px solid #E2E8F0',
+      borderRadius: '16px',
+      padding: '2rem',
+      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
       overflow: 'hidden',
       ...style
     }}
@@ -34,24 +38,26 @@ const GlassCard = ({ children, className = "", style = {}, onClick }) => (
   </motion.div>
 );
 
-const StatBadge = ({ icon: Icon, label, value, color = "#38bdf8" }) => (
+const MetricItem = ({ icon: Icon, label, value, color = "#6366F1" }) => (
   <div style={{
     display: 'flex', alignItems: 'center', gap: '1rem',
-    background: 'rgba(255,255,255,0.03)',
-    padding: '1.25rem',
-    borderRadius: '16px',
-    border: '1px solid rgba(255,255,255,0.05)'
+    background: '#F8FAFC',
+    padding: '1rem',
+    borderRadius: '12px',
+    border: '1px solid #E2E8F0'
   }}>
     <div style={{
-      width: '40px', height: '40px', borderRadius: '10px',
-      background: `rgba(${color === '#38bdf8' ? '56, 189, 248' : '16, 185, 129'}, 0.1)`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center'
+      width: '36px', height: '36px', borderRadius: '8px',
+      background: 'white',
+      border: '1px solid #E2E8F0',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      color: color
     }}>
-      <Icon size={20} color={color} />
+      <Icon size={18} />
     </div>
     <div>
-      <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#fff', lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.25rem' }}>{label}</div>
+      <div style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', lineHeight: 1.1 }}>{value}</div>
+      <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.1rem', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.02em' }}>{label}</div>
     </div>
   </div>
 );
@@ -94,7 +100,7 @@ const PhotoClusteringPage = () => {
       setSelectedEvent(event);
       checkEventStatus(selectedEventId);
     }
-  }, [selectedEventId, events]); // Added 'events' to dependency array for robustness
+  }, [selectedEventId, events]);
 
   const checkEventStatus = async (eventId) => {
     if (!eventId || status === 'processing') return;
@@ -168,84 +174,125 @@ const PhotoClusteringPage = () => {
     }
   };
 
-  const eventCover = selectedEvent ? getEventCover(selectedEvent.id) : null;
 
   return (
-    <div className="landing-page" style={{ minHeight: '100vh', padding: 0, position: 'relative' }}>
-      {/* Background Layer */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 0 }}>
-        <HeroBackground />
-        {eventCover && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.4 }}
-            transition={{ duration: 1.5 }}
-            style={{
-              position: 'absolute', inset: 0,
-              backgroundImage: `url(${eventCover})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              mixBlendMode: 'overlay',
-            }}
-          />
-        )}
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(15, 23, 42, 0.6)' }} />
-      </div>
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      overflowY: 'auto',
+      backgroundColor: '#F8FAFC',
+      backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+      backgroundSize: '24px 24px',
+      color: '#1E293B',
+      fontFamily: '"Inter", -apple-system, sans-serif',
+      position: 'relative'
+    }}>
 
-      {/* AILoader removed for localized progress bar */}
+      {/* Ambient Glows */}
+      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '500px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
-      <div className="container" style={{ paddingTop: '120px', paddingBottom: '4rem', position: 'relative', zIndex: 10, maxWidth: '1200px' }}>
+      {/* Header */}
+      <header style={{
+        padding: '1rem 2rem',
+        borderBottom: '1px solid #E2E8F0',
+        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+        backdropFilter: 'blur(12px)',
+        position: 'sticky', top: 0, zIndex: 50,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          {/* Back button logic might need adjustment if Sidebar provides navigation, but keeping for now */}
+          <Link to="/organizer/dashboard" style={{ padding: '0.5rem', borderRadius: '8px', color: '#64748B', display: 'flex' }}>
+            <ArrowLeft size={20} />
+          </Link>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Processing & Clustering</h1>
+        </div>
+        <div style={{ fontSize: '0.9rem', color: '#64748B' }}>
+          AI Vision Engine v2.0
+        </div>
+      </header>
 
-        {/* Header */}
-        <div style={{ marginBottom: '3rem', textAlign: 'center' }}>
-          <h1 style={{ fontSize: '3rem', fontWeight: '800', lineHeight: 1.1, marginBottom: '1rem', background: 'linear-gradient(to right, #fff, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            Photo Clustering
-          </h1>
-          <p style={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.6)', maxWidth: '600px', margin: '0 auto' }}>
-            Organize your event photos into smart albums using face recognition.
+      {/* Main Content */}
+      <div style={{ flex: 1, padding: '3rem 2rem', maxWidth: '1000px', margin: '0 auto', width: '100%', position: 'relative', zIndex: 1 }}>
+
+        {/* ... (existing content: Icon, Title, StandardCard, etc.) ... */}
+        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+          <div style={{ width: '64px', height: '64px', background: 'white', borderRadius: '16px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
+            <Brain size={32} color="#6366F1" />
+          </div>
+          <h2 style={{ fontSize: '2rem', fontWeight: '800', color: '#1E293B', marginBottom: '1rem', letterSpacing: '-0.02em' }}>Identify & Group Guests</h2>
+          <p style={{ fontSize: '1.1rem', color: '#64748B', maxWidth: '500px', margin: '0 auto', lineHeight: 1.6 }}>
+            Run our advanced facial recognition model to automatically sort event photos into personalized albums.
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '2rem' }}>
+        <StandardCard>
+          {/* ... (rest of the card content) ... */}
+          {/* Event Selector */}
+          <div style={{ marginBottom: '2.5rem' }}>
+            {/* ... */}
+            <label style={{ display: 'block', color: '#475569', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.75rem' }}>Select Event to Process</label>
+            <div style={{ position: 'relative' }}>
+              <select
+                value={selectedEventId}
+                onChange={(e) => setSelectedEventId(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '1rem',
+                  paddingRight: '2.5rem',
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  color: '#1E293B',
+                  fontSize: '1rem',
+                  outline: 'none',
+                  appearance: 'none',
+                  cursor: 'pointer',
+                  fontWeight: '500'
+                }}
+              >
+                <option value="">Choose an event...</option>
+                {events.map(e => (
+                  <option key={e.id} value={e.id}>{e.name}</option>
+                ))}
+              </select>
+              <ChevronRight size={20} color="#64748B" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%) rotate(90deg)', pointerEvents: 'none' }} />
+            </div>
+          </div>
 
-          {/* Left Column: Controls & Stats */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-            <GlassCard style={{ padding: '2rem' }}>
-              <div style={{ marginBottom: '2rem' }}>
-                <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', marginBottom: '0.75rem', fontSize: '0.9rem' }}>Select Event</label>
-                <select
-                  value={selectedEventId}
-                  onChange={(e) => setSelectedEventId(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '1rem',
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: '12px',
-                    color: '#fff',
-                    fontSize: '1rem',
-                    outline: 'none'
-                  }}
-                >
-                  <option value="" style={{ color: '#000' }}>Choose Event...</option>
-                  {events.map(e => (
-                    <option key={e.id} value={e.id} style={{ color: '#000' }}>{e.name}</option>
-                  ))}
-                </select>
-              </div>
+          {/* Stats Grid */}
+          {selectedEvent && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem', marginBottom: '2.5rem' }}>
+              <MetricItem label="Total Photos" value={selectedEvent.photo_count || 0} icon={ImageIcon} color="#3B82F6" />
+              <MetricItem label="Faces Found" value={selectedEvent.face_count || 0} icon={Users} color="#8B5CF6" />
+              <MetricItem label="Albums" value={selectedEvent.cluster_count || 0} icon={Database} color="#EC4899" />
+              <MetricItem
+                label="Status"
+                value={status === 'complete' ? 'Ready' : status === 'processing' ? 'Running' : 'Idle'}
+                icon={status === 'complete' ? CheckCircle : Server}
+                color={status === 'complete' ? '#10B981' : '#64748B'}
+              />
+            </div>
+          )}
 
-              {selectedEvent && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
-                  <StatBadge label="Total Photos" value={selectedEvent.photo_count || 0} icon={ImageIcon} />
-                  <StatBadge label="Faces Found" value={selectedEvent.face_count || 0} icon={Users} />
-                  <StatBadge label="Albums Created" value={selectedEvent.cluster_count || 0} icon={Brain} color="#a855f7" />
-                  <StatBadge
-                    label="Status"
-                    value={status === 'complete' ? 'Ready' : status === 'processing' ? 'Processing' : 'Idle'}
-                    icon={status === 'complete' ? CheckCircle : status === 'processing' ? RefreshCw : Server}
-                    color={status === 'complete' ? '#10b981' : status === 'processing' ? '#f59e0b' : '#94a3b8'}
+          {/* Action Area */}
+          <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '2rem', border: '1px dashed #E2E8F0', textAlign: 'center' }}>
+            {isClustering ? (
+              <div style={{ maxWidth: '400px', margin: '0 auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', fontSize: '0.9rem', fontWeight: '500', color: '#475569' }}>
+                  <span>Processing Biometrics...</span>
+                  <span style={{ color: '#6366F1' }}>{progress.percentage}</span>
+                </div>
+                <div style={{ height: '8px', width: '100%', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: progress.percentage }}
+                    transition={{ duration: 0.5 }}
+                    style={{ height: '100%', background: '#6366F1', borderRadius: '4px' }}
                   />
                 </div>
+<<<<<<< HEAD
               )}
               <button
                 className="btn-primary"
@@ -346,24 +393,66 @@ const PhotoClusteringPage = () => {
                       <Calendar size={16} color="#38bdf8" /> {selectedEvent.date || 'N/A'}
                     </div>
                   </div>
+=======
+                <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: '#94A3B8' }}>
+                  Analyzing {progress.processed} of {progress.total} items
+>>>>>>> 6cd8ddb (Feature : Collage)
                 </div>
-              </GlassCard>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+                <button
+                  onClick={startClusteringProtocol}
+                  disabled={!selectedEventId}
+                  style={{
+                    background: selectedEventId ? 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)' : '#E2E8F0',
+                    color: selectedEventId ? 'white' : '#94A3B8',
+                    border: 'none',
+                    padding: '1rem 2.5rem',
+                    borderRadius: '12px',
+                    fontSize: '1rem',
+                    fontWeight: '600',
+                    cursor: selectedEventId ? 'pointer' : 'not-allowed',
+                    boxShadow: selectedEventId ? '0 10px 15px -3px rgba(79, 70, 229, 0.3)' : 'none',
+                    display: 'flex', alignItems: 'center', gap: '0.75rem',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <Play size={20} fill="currentColor" /> Start Processing Chain
+                </button>
+                <p style={{ fontSize: '0.85rem', color: '#94A3B8' }}>Estimated time: ~2 mins depending on load.</p>
+              </div>
             )}
 
-            <GlassCard style={{ padding: '1.5rem', background: 'rgba(56, 189, 248, 0.05)', border: '1px solid rgba(56, 189, 248, 0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-                <Zap size={20} color="#38bdf8" />
-                <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#fff' }}>How it works</h3>
-              </div>
-              <p style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 }}>
-                Our system analyzes all uploaded photos, detects faces, and groups them into unique identities. This allows you to privately share specific albums with attendees.
-              </p>
-            </GlassCard>
+            {status === 'complete' && !isClustering && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                style={{ marginTop: '2rem', paddingTop: '2rem', borderTop: '1px solid #E2E8F0' }}
+              >
+                <button
+                  onClick={() => navigate(`/clusters/${selectedEventId}`)}
+                  style={{
+                    background: 'white',
+                    border: '1px solid #CBD5E1',
+                    padding: '0.75rem 1.5rem',
+                    borderRadius: '8px',
+                    color: '#334155',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'inline-flex', alignItems: 'center', gap: '0.5rem'
+                  }}
+                >
+                  View Generated Albums <ChevronRight size={16} />
+                </button>
+              </motion.div>
+            )}
           </div>
+        </StandardCard>
 
-        </div>
       </div>
     </div>
+
   );
 };
 
