@@ -237,7 +237,7 @@ const ClusterViewer = () => {
           </div>
         </header>
 
-        <div style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+        <div style={{ padding: '2rem', paddingBottom: '400px', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
           {/* Photos Grid */}
           <div style={{
             display: 'grid',
@@ -338,7 +338,7 @@ const ClusterViewer = () => {
         </div>
 
         {/* Footer */}
-        <Footer style={{ position: 'sticky', bottom: 0, zIndex: 40 }} />
+        <Footer style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 40 }} />
 
       </div>
 

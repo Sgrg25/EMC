@@ -9,6 +9,7 @@ import {
 import '../landing.css';
 import { organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { getEventCover } from '../utils/eventConstants';
 
 const OrganizerEventsPage = () => {
     const navigate = useNavigate();
@@ -40,14 +41,7 @@ const OrganizerEventsPage = () => {
                         total_photos: event.photo_count || 0,
                         processed_photos: event.face_count || 0, // faces detected = processed
                         attendees: event.attendee_count || 0,
-                        cover_image: `https://images.unsplash.com/photo-${[
-                            '1492684223066-81342ee5ff30', // Event
-                            '1501281668745-f7f57925c3b4', // Festival
-                            '1540575861501-7ad058138a0a', // Conference
-                            '1511578314322-379afb476865', // Tech
-                            '1505373877841-8d25f7d46678', // Concert
-                            '1475721027187-40247339488c'  // Gala
-                        ][idx % 6]}?auto=format&fit=crop&q=80&w=800`
+                        cover_image: event.cover_image || getEventCover(event.id)
                     }));
                     setEvents(mappedEvents);
                 } else {
@@ -55,9 +49,6 @@ const OrganizerEventsPage = () => {
                 }
                 setLoading(false);
             } catch (err) {
-                console.error("Failed to load events", err);
-                addToast("Failed to load event data", "error");
-                setEvents([]);
                 setLoading(false);
             }
         };
@@ -203,7 +194,7 @@ const OrganizerEventsPage = () => {
                             onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; e.currentTarget.style.borderColor = '#E2E8F0'; }}
                         >
                             <UserPlus size={16} />
-                            <span>Invite Staff</span>
+                            <span>Add Photographer</span>
                         </button>
                         <button
                             onClick={() => navigate('/event-registration')}
@@ -306,8 +297,12 @@ const OrganizerEventsPage = () => {
                             >
                                 <div style={{ height: '130px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
                                     <img
-                                        src={event.cover_image}
-                                        alt={event.name}
+                                        src={event?.cover_image || getEventCover(event?.id)}
+                                        onError={(e) => {
+                                            e.target.onerror = null; // Prevent infinite loops
+                                            e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';
+                                        }}
+                                        alt={event?.name}
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
                                     <div style={{

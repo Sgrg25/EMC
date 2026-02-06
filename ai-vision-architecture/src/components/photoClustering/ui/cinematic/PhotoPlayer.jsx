@@ -33,7 +33,7 @@ const CINEMATIC_TRANSITIONS = [
 ];
 
 const getTransitionVariants = (type, direction = 1) => {
-    const duration = 1.2;
+    const duration = 0.6;
     const cinematic = [0.43, 0.13, 0.23, 0.96];
 
     const variants = {

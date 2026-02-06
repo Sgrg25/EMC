@@ -5,85 +5,87 @@ import {
     Upload, Calendar, MapPin, ArrowLeft, CheckCircle,
     FolderOpen, Image as ImageIcon, Clock, FileText,
     UploadCloud, HardDrive, Trash2, Eye, Layout, ChevronRight,
-    MoreHorizontal
+    MoreHorizontal, Camera, LogOut, Home, Bell, AlertCircle
 } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
+import AILoader from '../components/ui/AILoader';
 import { eventAPI, photoAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import AILoader from '../components/ui/AILoader';
 
-// --- Components ---
+// --- Shared Components (Mature SaaS) ---
 
-const GlassCard = ({ children, className = "", style = {} }) => (
-    <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className={`glass-card ${className}`}
-        style={{
-            background: 'rgba(255, 255, 255, 0.03)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255, 255, 255, 0.05)',
-            boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.2)',
-            borderRadius: '24px',
-            overflow: 'hidden',
-            ...style
-        }}
-    >
+const StandardCard = ({ children, style = {} }) => (
+    <div style={{
+        background: 'white',
+        border: '1px solid #E2E8F0',
+        borderRadius: '16px',
+        padding: '1.5rem',
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+        ...style
+    }}>
         {children}
-    </motion.div>
+    </div>
 );
 
-const ActionCard = ({ title, description, icon: Icon, onClick, gradient = "from-blue-500 to-cyan-500" }) => (
-    <motion.button
-        whileHover={{ scale: 1.02, translateY: -5 }}
-        whileTap={{ scale: 0.98 }}
-        onClick={onClick}
-        style={{
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            borderRadius: '20px',
-            padding: '2rem',
-            textAlign: 'left',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.5rem',
-            position: 'relative',
-            overflow: 'hidden',
-            width: '100%',
-            height: '100%'
-        }}
-    >
-        <div style={{
-            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'radial-gradient(circle at top right, rgba(255,255,255,0.03), transparent 70%)',
-            pointerEvents: 'none'
-        }} />
+const UploadActionCard = ({ title, description, icon: Icon, onClick, color = 'indigo' }) => {
+    const colorMap = {
+        indigo: { bg: '#EEF2FF', text: '#4F46E5', border: '#C7D2FE' },
+        blue: { bg: '#EFF6FF', text: '#2563EB', border: '#BFDBFE' }
+    };
+    const theme = colorMap[color];
 
-        <div style={{
-            width: '56px', height: '56px',
-            borderRadius: '16px',
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            border: '1px solid rgba(255,255,255,0.1)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-        }}>
-            <Icon size={28} color="#fff" style={{ opacity: 0.9 }} />
-        </div>
+    return (
+        <motion.button
+            whileHover={{ y: -2, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05)' }}
+            whileTap={{ scale: 0.99 }}
+            onClick={onClick}
+            style={{
+                background: 'white',
+                border: '1px solid #E2E8F0',
+                borderRadius: '16px',
+                padding: '2rem',
+                textAlign: 'left',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1.25rem',
+                width: '100%',
+                transition: 'all 0.2s',
+                position: 'relative',
+                overflow: 'hidden'
+            }}
+        >
+            <div style={{
+                position: 'absolute', top: 0, left: 0, width: '100%', height: '4px',
+                background: theme.text
+            }} />
 
+            <div style={{
+                width: '56px', height: '56px',
+                borderRadius: '12px',
+                background: theme.bg,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: theme.text,
+                border: `1px solid ${theme.border}`
+            }}>
+                <Icon size={28} />
+            </div>
+
+            <div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>{title}</h3>
+                <p style={{ fontSize: '0.9rem', color: '#64748B', lineHeight: 1.5 }}>{description}</p>
+            </div>
+        </motion.button>
+    );
+};
+
+const StatItem = ({ label, value, icon: Icon }) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #F1F5F9' }}>
+        <div style={{ color: '#64748B' }}><Icon size={18} /></div>
         <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#fff', marginBottom: '0.5rem' }}>{title}</h3>
-            <p style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.5 }}>{description}</p>
+            <div style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', lineHeight: 1 }}>{value}</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#94A3B8', marginTop: '0.25rem' }}>{label}</div>
         </div>
-    </motion.button>
-);
-
-const StatBadge = ({ icon: Icon, label, value }) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', background: 'rgba(255,255,255,0.05)', padding: '0.5rem 1rem', borderRadius: '100px', border: '1px solid rgba(255,255,255,0.1)' }}>
-        <Icon size={14} style={{ color: '#38bdf8' }} />
-        <span style={{ fontSize: '0.9rem', color: '#fff', fontWeight: '500' }}>{value}</span>
-        <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', marginLeft: '-0.25rem' }}>{label}</span>
     </div>
 );
 
@@ -91,6 +93,7 @@ const PhotographerEventPage = () => {
     const navigate = useNavigate();
     const { eventId } = useParams();
     const { addToast } = useToast();
+    const [user, setUser] = useState(null);
 
     const [loading, setLoading] = useState(true);
     const [event, setEvent] = useState(null);
@@ -101,15 +104,36 @@ const PhotographerEventPage = () => {
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadStats, setUploadStats] = useState({
         totalFiles: 0,
-        uploadedFiles: 0,
-        currentFolder: ''
+        uploadedFiles: 0
     });
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
 
     useEffect(() => {
+        const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
+        if (storedUser) {
+            setUser(JSON.parse(storedUser));
+        }
         loadEventData();
     }, [eventId]);
+
+    // Polling for active uploads to show live stats
+    useEffect(() => {
+        let interval;
+        const hasActiveJobs = uploadJobs.some(job =>
+            ['uploading', 'processing', 'in_progress', 'queued'].includes(job.status?.toLowerCase())
+        );
+
+        if (isUploading || hasActiveJobs) {
+            interval = setInterval(() => {
+                loadUploadHistory();
+            }, 3000); // Poll every 3 seconds
+        }
+
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [isUploading, uploadJobs]);
 
     const loadEventData = async () => {
         try {
@@ -130,10 +154,21 @@ const PhotographerEventPage = () => {
 
     const loadUploadHistory = async () => {
         try {
+            // Using a mock fetch wrapper if API not explicit, assuming equivalent to previous code
             const response = await fetch(`http://localhost:8000/face/events/${eventId}/uploads`);
             if (response.ok) {
                 const data = await response.json();
-                setUploadJobs(data.uploads || []);
+                const serverJobs = data.uploads || [];
+
+                setUploadJobs(prev => {
+                    // Keep virtual jobs that haven't been picked up by the server yet
+                    // (Match by folder_name as a heuristic, or just clear if newer server jobs exist)
+                    const virtualJobs = prev.filter(j =>
+                        String(j.id).startsWith('virtual-') &&
+                        !serverJobs.some(sj => sj.folder_name === j.folder_name)
+                    );
+                    return [...virtualJobs, ...serverJobs];
+                });
             }
         } catch (error) {
             setUploadJobs([]);
@@ -144,7 +179,6 @@ const PhotographerEventPage = () => {
         const rawFiles = e.target.files;
         if (!rawFiles?.length) return;
 
-        // Strict file type validation
         const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
         const validFiles = Array.from(rawFiles).filter(file => {
             const lowerName = file.name.toLowerCase();
@@ -152,53 +186,64 @@ const PhotographerEventPage = () => {
         });
 
         if (validFiles.length === 0) {
-            addToast("No valid files selected. Allowed: .jpg, .jpeg, .png, .webp", "error");
-            // Clear inputs
+            // Reverting to basic alert for validation errors since toasts were rejected
+            alert("No valid files selected. Allowed: .jpg, .jpeg, .png, .webp");
             if (fileInputRef.current) fileInputRef.current.value = '';
-            if (folderInputRef.current) folderInputRef.current.value = '';
             return;
         }
 
-        if (validFiles.length < rawFiles.length) {
-            addToast(`Skipped ${rawFiles.length - validFiles.length} invalid files.`, "warning");
-        }
-
-        const user = JSON.parse(localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user') || '{"id": 1}');
-
+        const currentUser = user || { id: 1 };
         setIsUploading(true);
         setUploadProgress(0);
-        setUploadStats({
-            totalFiles: validFiles.length,
-            uploadedFiles: 0,
-            currentFolder: isFolder ? validFiles[0]?.webkitRelativePath?.split('/')[0] || 'Folder' : 'Files'
-        });
+        setUploadStats({ totalFiles: validFiles.length, uploadedFiles: 0 });
 
         try {
             const folderName = isFolder
                 ? validFiles[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
-                : `Batch Upload ${new Date().toLocaleTimeString()}`;
+                : `Batch Upload ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).replace(/:/g, '-')}`;
+
+            // Real-time: Add a "Virtual Job" to the history list immediately
+            const virtualJob = {
+                id: 'virtual-' + Date.now(),
+                folder_name: folderName,
+                photos_uploaded: 0,
+                total_photos: validFiles.length,
+                created_at: new Date().toISOString(),
+                status: 'uploading'
+            };
+            setUploadJobs(prev => [virtualJob, ...prev]);
 
             await photoAPI.uploadFolder(
                 validFiles,
                 folderName,
                 eventId,
-                user.id,
+                currentUser.id,
                 (percent) => {
                     setUploadProgress(percent);
+                    const uploadedCount = Math.floor((percent / 100) * validFiles.length);
                     setUploadStats(prev => ({
                         ...prev,
-                        uploadedFiles: Math.floor((percent / 100) * validFiles.length)
+                        uploadedFiles: uploadedCount
                     }));
+
+                    // Update the virtual job in the list for real-time feel
+                    setUploadJobs(prev => prev.map(job =>
+                        job.id === virtualJob.id
+                            ? { ...job, photos_uploaded: uploadedCount, progress: percent }
+                            : job
+                    ));
                 }
             );
 
-            addToast(`Successfully uploaded ${validFiles.length} files`, "success");
+            // Once request returns, the job might still be 'processing' on backend
+            // loadUploadHistory will handle the update
             await loadUploadHistory();
             await loadEventData();
 
         } catch (error) {
             console.error('Upload error:', error);
-            addToast("Upload failed: " + error.message, "error");
+            // Remove the virtual job if failed
+            await loadUploadHistory();
         } finally {
             setIsUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -206,246 +251,249 @@ const PhotographerEventPage = () => {
         }
     };
 
-    const formatDate = (dateStr) => {
-        if (!dateStr) return 'Pending Date';
-        return new Date(dateStr).toLocaleDateString('en-US', {
-            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-        });
+    const handleLogout = () => {
+        localStorage.removeItem('photographer_user');
+        navigate('/photographer/login');
     };
 
     const formatTime = (timestamp) => {
         if (!timestamp) return '--';
-        return new Date(timestamp).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit'
+        return new Date(timestamp).toLocaleDateString('en-US', {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
         });
     };
 
     if (loading) {
         return (
-            <div className="landing-page">
-                <HeroBackground />
-                <AILoader active={true} text="SYNCING EVENT DATA" />
+            <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
+                <AILoader active={true} text="SYNCING EVENT" />
             </div>
         );
     }
 
     return (
-        <div className="landing-page" style={{ minHeight: '100vh', padding: 0 }}>
-            <HeroBackground />
+        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
 
-            <div className="container" style={{
-                marginTop: '2rem', padding: '0 2rem 4rem',
-                maxWidth: '1400px', position: 'relative', zIndex: 10
+            {/* Top Navigation Header - Matches Dashboard */}
+            <header style={{
+                background: 'white',
+                borderBottom: '1px solid #E2E8F0',
+                padding: '0.75rem 2rem',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                position: 'sticky', top: 0, zIndex: 50
             }}>
-                <div style={{ marginBottom: '2rem' }}>
-                    <Link to="/photographer/dashboard" style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                        textDecoration: 'none', color: 'rgba(255,255,255,0.6)',
-                        fontSize: '0.9rem', fontWeight: '500',
-                        transition: 'color 0.2s'
-                    }}>
-                        <ArrowLeft size={16} /> Back to Dashboard
-                    </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                        <Camera size={18} />
+                    </div>
+                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
                 </div>
 
-                {/* Hero Section */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    style={{ marginBottom: '4rem', textAlign: 'center' }}
-                >
-                    <div style={{
-                        display: 'inline-block', padding: '0.5rem 1rem',
-                        background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.2)',
-                        borderRadius: '100px', fontSize: '0.8rem', color: '#38bdf8', fontWeight: '600', marginBottom: '1.5rem'
-                    }}>
-                        PHOTOGRAPHY MISSION
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: '#F8FAFC', border: '1px solid #F1F5F9' }}>
+                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: '600' }}>
+                            {user?.full_name?.charAt(0) || 'U'}
+                        </div>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#334155', paddingRight: '0.5rem' }}>
+                            {user?.full_name?.split(' ')[0] || 'User'}
+                        </span>
                     </div>
-                    <h1 style={{
-                        fontSize: '3.5rem', fontWeight: '800', letterSpacing: '-0.02em',
-                        background: 'linear-gradient(to right, #fff, rgba(255,255,255,0.5))',
-                        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-                        marginBottom: '1.5rem'
-                    }}>
-                        {event?.name}
-                    </h1>
+                    <button
+                        onClick={handleLogout}
+                        style={{ background: 'white', border: '1px solid #E2E8F0', padding: '0.5rem', borderRadius: '8px', color: '#64748B', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                        <LogOut size={16} />
+                    </button>
+                </div>
+            </header>
 
-                    <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                        <StatBadge icon={Calendar} value={formatDate(event?.date)} label="" />
-                        <StatBadge icon={Clock} value={event?.event_time || 'All Day'} label="" />
-                        <StatBadge icon={MapPin} value={event?.location || 'Location Pending'} label="" />
-                        <StatBadge icon={ImageIcon} value={event?.photo_count || 0} label="PHOTOS" />
+            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+
+                {/* Header Section */}
+                <div style={{ marginBottom: '2.5rem' }}>
+                    <Link to="/photographer/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#64748B', textDecoration: 'none', marginBottom: '1rem', fontWeight: '500' }}>
+                        <ArrowLeft size={16} /> Back to Dashboard
+                    </Link>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                        <div>
+                            <div style={{ display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px', background: '#EEF2FF', color: '#4F46E5', fontSize: '0.75rem', fontWeight: '700', marginBottom: '0.75rem', letterSpacing: '0.05em' }}>
+                                ASSIGNMENT # {event?.id}
+                            </div>
+                            <h1 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
+                                {event?.name}
+                            </h1>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginTop: '1rem', color: '#64748B', fontSize: '0.95rem' }}>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><MapPin size={16} /> {event?.location || 'TBD'}</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Calendar size={16} /> {new Date(event?.date).toLocaleDateString()}</span>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Clock size={16} /> {event?.event_time || 'All Day'}</span>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '1rem' }}>
+                            <StatItem icon={ImageIcon} value={event?.photo_count || 0} label="Total Photos" />
+                        </div>
                     </div>
-                </motion.div>
+                </div>
 
-                {/* Upload Status Overlay */}
-                <AnimatePresence>
-                    {isUploading && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            style={{
-                                position: 'fixed', bottom: '2rem', right: '2rem', width: '400px',
-                                background: 'rgba(15, 23, 42, 0.95)', border: '1px solid rgba(56, 189, 248, 0.2)',
-                                backdropFilter: 'blur(20px)', borderRadius: '16px', padding: '1.5rem',
-                                boxShadow: '0 20px 50px rgba(0,0,0,0.5)', zIndex: 100
-                            }}
-                        >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                                <div style={{ fontWeight: '600', color: '#fff', fontSize: '1rem' }}>Uploading Media...</div>
-                                <div style={{ fontSize: '0.8rem', color: '#38bdf8' }}>{uploadProgress}%</div>
-                            </div>
-                            <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', overflow: 'hidden', marginBottom: '0.75rem' }}>
-                                <motion.div animate={{ width: `${uploadProgress}%` }} style={{ height: '100%', background: '#38bdf8' }} />
-                            </div>
-                            <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>
-                                {uploadStats.uploadedFiles} of {uploadStats.totalFiles} files synced securely.
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
-                {/* Main Grid Layout */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(350px, 1fr) 2fr', gap: '2.5rem' }}>
+                {/* Main Content Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 2fr', gap: '2rem', alignItems: 'start' }}>
 
                     {/* Left Column: Actions */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                        <div style={{ fontSize: '1.2rem', fontWeight: '600', color: '#fff', paddingLeft: '0.5rem' }}>
-                            Upload Media
-                            <div style={{ fontSize: '0.75rem', fontWeight: '400', color: 'rgba(255,255,255,0.5)', marginTop: '0.25rem' }}>
-                                Allowed: .jpg, .jpeg, .png, .webp (Max 50MB)
-                            </div>
-                        </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        <h3 style={{ fontSize: '0.95rem', fontWeight: '700', color: '#64748B', letterSpacing: '0.05em' }}>ACTIONS</h3>
+                        <UploadActionCard
+                            title="Upload Folder"
+                            description="Bulk upload an entire directory structure at once."
+                            icon={FolderOpen}
+                            color="blue"
+                            onClick={() => !isUploading && folderInputRef.current?.click()}
+                        />
 
-                        <div style={{ display: 'grid', gap: '1.25rem' }}>
-                            <ActionCard
-                                title="Upload Photos"
-                                description="Select and upload high-resolution individual images."
-                                icon={ImageIcon}
-                                onClick={() => !isUploading && fileInputRef.current?.click()}
-                            />
+                        <UploadActionCard
+                            title="Upload Photos"
+                            description="Select generic image files (JPG, PNG) from your device."
+                            icon={ImageIcon}
+                            color="indigo"
+                            onClick={() => !isUploading && fileInputRef.current?.click()}
+                        />
 
-                            <ActionCard
-                                title="Upload Folder"
-                                description="Batch upload an entire comprehensive directory."
-                                icon={FolderOpen}
-                                onClick={() => !isUploading && folderInputRef.current?.click()}
-                            />
-                        </div>
 
-                        <GlassCard style={{ padding: '2rem', marginTop: '1rem' }}>
-                            <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#fff', marginBottom: '1rem' }}>Quick Stats</h3>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                                <div>
-                                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#fff' }}>{event?.photo_count || 0}</div>
-                                    <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>Total Photos</div>
-                                </div>
-                                <div>
-                                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#fff' }}>{event?.attendee_count || 0}</div>
-                                    <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>Attendees Found</div>
+                        <StandardCard style={{ marginTop: '1rem', background: '#F8FAFC', border: '1px dashed #E2E8F0' }}>
+                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                                <div style={{ minWidth: '24px', color: '#64748B' }}><AlertCircle size={24} /></div>
+                                <div style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: 1.5 }}>
+                                    <strong style={{ display: 'block', color: '#334155', marginBottom: '0.25rem' }}>File Requirements</strong>
+                                    Ensure all photos are high-resolution. RAW formats should be converted to JPEG/PNG for optimal processing speed.
                                 </div>
                             </div>
-                        </GlassCard>
+                        </StandardCard>
                     </div>
 
                     {/* Right Column: History */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                        <div style={{ fontSize: '1.2rem', fontWeight: '600', color: '#fff', paddingLeft: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span>Transfer History</span>
-                            <span style={{ fontSize: '0.8rem', fontWeight: '500', color: 'rgba(255,255,255,0.5)' }}>{uploadJobs.length} Sessions</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <h3 style={{ fontSize: '0.95rem', fontWeight: '700', color: '#64748B', letterSpacing: '0.05em' }}>UPLOAD HISTORY</h3>
+                            <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94A3B8' }}>{uploadJobs.length} Sessions</span>
                         </div>
 
-                        <GlassCard style={{ height: '100%' }}>
-                            <div style={{ overflowX: 'auto' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.95rem' }}>
-                                    <thead>
-                                        <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                            <th style={{ textAlign: 'left', padding: '1.5rem', fontWeight: '600', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', letterSpacing: '0.05em' }}>SOURCE</th>
-                                            <th style={{ textAlign: 'left', padding: '1.5rem', fontWeight: '600', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', letterSpacing: '0.05em' }}>COUNT</th>
-                                            <th style={{ textAlign: 'left', padding: '1.5rem', fontWeight: '600', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', letterSpacing: '0.05em' }}>TIME</th>
-                                            <th style={{ textAlign: 'right', padding: '1.5rem', fontWeight: '600', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem', letterSpacing: '0.05em' }}>STATUS</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {uploadJobs.length > 0 ? (
-                                            uploadJobs.map((job, index) => (
-                                                <tr key={job.id || index} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s' }} className="hover-row">
-                                                    <td style={{ padding: '1.5rem', fontWeight: '500', color: '#fff' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                                            <div style={{ padding: '8px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)' }}>
-                                                                <HardDrive size={16} color="rgba(255,255,255,0.7)" />
-                                                            </div>
-                                                            {job.folder_name || 'Manual Upload'}
-                                                        </div>
-                                                    </td>
-                                                    <td style={{ padding: '1.5rem', color: 'rgba(255,255,255,0.7)' }}>
-                                                        {job.photos_uploaded || job.total_photos || 0}
-                                                    </td>
-                                                    <td style={{ padding: '1.5rem', color: 'rgba(255,255,255,0.5)', fontSize: '0.9rem' }}>
-                                                        {formatTime(job.completed_at || job.created_at)}
-                                                    </td>
-                                                    <td style={{ padding: '1.5rem', textAlign: 'right' }}>
-                                                        <span style={{
-                                                            display: 'inline-block',
-                                                            padding: '0.4rem 0.8rem',
-                                                            borderRadius: '100px',
-                                                            fontSize: '0.75rem',
-                                                            fontWeight: '600',
-                                                            background: job.status === 'completed' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
-                                                            color: job.status === 'completed' ? '#34d399' : '#fbbf24',
-                                                            border: `1px solid ${job.status === 'completed' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)'}`
-                                                        }}>
-                                                            {job.status === 'completed' ? 'COMPLETED' : 'PROCESSING'}
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        ) : (
-                                            <tr>
-                                                <td colSpan={4} style={{ padding: '4rem', textAlign: 'center', color: 'rgba(255,255,255,0.3)' }}>
-                                                    No transfers recorded for this event yet.
+                        <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                                <thead style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                                    <tr>
+                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>SOURCE</th>
+                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>COUNT</th>
+                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
+                                        <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {uploadJobs.length > 0 ? (
+                                        uploadJobs.map((job, index) => (
+                                            <tr key={index} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                <td style={{ padding: '1rem 1.5rem', color: '#1E293B', fontWeight: '500' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                                        <FolderOpen size={16} color="#94A3B8" />
+                                                        {job.folder_name || 'Manual Upload'}
+                                                    </div>
+                                                </td>
+                                                <td style={{ padding: '1rem 1.5rem', color: '#475569' }}>
+                                                    {job.photos_uploaded || job.total_photos || 0}
+                                                </td>
+                                                <td style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
+                                                    {formatTime(job.created_at)}
+                                                </td>
+                                                <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
+                                                    {(() => {
+                                                        const status = job.status?.toLowerCase() || '';
+                                                        const isDone = status === 'completed' || status === 'success' || status === 'done';
+                                                        const isFailed = status === 'failed' || status === 'error';
+                                                        const isUploading = status === 'uploading';
+
+                                                        return (
+                                                            <span style={{
+                                                                display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px',
+                                                                fontSize: '0.75rem', fontWeight: '700',
+                                                                background: isDone ? '#ECFDF5' : isFailed ? '#FEF2F2' : isUploading ? '#EEF2FF' : '#FFFBEB',
+                                                                color: isDone ? '#059669' : isFailed ? '#DC2626' : isUploading ? '#4F46E5' : '#B45309',
+                                                                border: `1px solid ${isDone ? '#D1FAE5' : isFailed ? '#FCA5A5' : isUploading ? '#C7D2FE' : '#FDE68A'}`
+                                                            }}>
+                                                                {isDone ? 'DONE' : isFailed ? 'FAILED' : isUploading ? 'UPLOADING...' : 'PROCESSING'}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </td>
                                             </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </GlassCard>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan={4} style={{ padding: '3rem', textAlign: 'center', color: '#94A3B8' }}>
+                                                No uploads recorded yet.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </StandardCard>
                     </div>
-
                 </div>
             </div>
 
-            {/* Hidden Inputs */}
-            <input
-                type="file"
-                ref={fileInputRef}
-                multiple
-                accept="image/*"
-                style={{ display: 'none' }}
-                onChange={(e) => handleFileSelect(e, false)}
-            />
-            <input
-                type="file"
-                ref={folderInputRef}
-                webkitdirectory=""
-                directory=""
-                multiple
-                style={{ display: 'none' }}
-                onChange={(e) => handleFileSelect(e, true)}
-            />
+            {/* Upload Progress Modal */}
+            <AnimatePresence>
+                {isUploading && (
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        style={{
+                            position: 'fixed', bottom: '2rem', right: '2rem', width: '380px',
+                            background: 'white', borderRadius: '16px',
+                            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                            border: '1px solid #E2E8F0', padding: '1.5rem', zIndex: 100
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <div style={{
+                                    width: '32px', height: '32px', borderRadius: '8px',
+                                    background: '#EEF2FF', color: '#4F46E5',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                }}>
+                                    {uploadProgress < 100 ? <Upload size={18} /> : <Cpu size={18} className="animate-pulse" />}
+                                </div>
+                                <div>
+                                    <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.95rem' }}>
+                                        {uploadProgress < 100 ? 'Transferring Media...' : 'AI Processing...'}
+                                    </div>
+                                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                                        {uploadProgress < 100 ? 'Securely moving files' : 'Generating FaceNet Embeddings'}
+                                    </div>
+                                </div>
+                            </div>
+                            <div style={{ fontSize: '0.875rem', fontWeight: '800', color: '#4F46E5' }}>{uploadProgress}%</div>
+                        </div>
 
-            <style>{`
-                .glass-card:hover {
-                    border-color: rgba(255, 255, 255, 0.1);
-                    transform: translateY(-2px);
-                    transition: all 0.3s ease;
-                }
-                .hover-row:hover {
-                    background: rgba(255, 255, 255, 0.02);
-                }
-            `}</style>
+                        <div style={{ width: '100%', height: '8px', background: '#F1F5F9', borderRadius: '4px', overflow: 'hidden', marginBottom: '1rem' }}>
+                            <motion.div animate={{ width: `${uploadProgress}%` }} style={{ height: '100%', background: 'linear-gradient(90deg, #4F46E5, #6366F1)', borderRadius: '4px' }} />
+                        </div>
+
+                        <div style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                                <span style={{ color: '#64748B', fontWeight: '500' }}>Progress</span>
+                                <span style={{ color: '#1E293B', fontWeight: '700' }}>{uploadStats.uploadedFiles} / {uploadStats.totalFiles}</span>
+                            </div>
+                            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+                                Status: <span style={{ color: '#059669', fontWeight: '600' }}>{uploadProgress < 100 ? 'Uploading' : 'Live Syncing'}</span>
+                            </div>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Inputs */}
+            <input type="file" ref={fileInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, false)} />
+            <input type="file" ref={folderInputRef} webkitdirectory="" directory="" multiple style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, true)} />
         </div>
     );
 };

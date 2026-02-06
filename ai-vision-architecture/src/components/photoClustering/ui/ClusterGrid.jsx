@@ -158,6 +158,8 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
       display: 'flex',
       flexDirection: 'column'
     }}>
+      {/* Ambient Background Glow */}
+      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(244, 63, 94, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
       {/* Sidebar is provided by AppLayout - assuming user context uses layout wrapper, but we keep container clean */}
 
       <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -213,7 +215,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
           {/* Loading / Training State */}
           {loading ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6rem' }}>
-              <div className="loading-spinner" style={{ borderTopColor: '#6366F1', borderLeftColor: '#E0E7FF' }}></div>
+              <div className="loading-spinner" style={{ borderTopColor: '#F43F5E', borderLeftColor: '#FEE2E2' }}></div>
             </div>
           ) : trainingState.inProgress ? (
             <div style={{
@@ -231,8 +233,8 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
               margin: '3rem auto'
             }}>
               <div style={{ position: 'relative', marginBottom: '2rem' }}>
-                <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '4px solid #E0E7FF' }}></div>
-                <Loader2 className="animate-spin" size={64} color="#6366F1" style={{ position: 'relative' }} />
+                <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '4px solid #FEE2E2' }}></div>
+                <Loader2 className="animate-spin" size={64} color="#F43F5E" style={{ position: 'relative' }} />
               </div>
 
               <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.75rem', color: '#1E293B' }}>
@@ -247,12 +249,12 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 <div style={{
                   width: `${trainingState.progress}%`,
                   height: '100%',
-                  background: '#6366F1',
+                  background: 'linear-gradient(90deg, #F43F5E, #E11D48)',
                   transition: 'width 0.5s ease-out',
                   borderRadius: '10px'
                 }} />
               </div>
-              <div style={{ fontWeight: '600', color: '#6366F1', fontSize: '0.9rem' }}>
+              <div style={{ fontWeight: '700', color: '#F43F5E', fontSize: '0.9rem' }}>
                 {trainingState.progress}% Complete
               </div>
             </div>
@@ -291,7 +293,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                       fontSize: '0.9rem',
                       transition: 'border-color 0.2s',
                     }}
-                    onFocus={(e) => e.target.style.borderColor = '#6366F1'}
+                    onFocus={(e) => e.target.style.borderColor = '#F43F5E'}
                     onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
                   />
                 </div>
@@ -342,12 +344,13 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                     alignItems: 'center',
                     gap: '0.5rem',
                     padding: '0.75rem 1.5rem',
-                    background: '#1E293B',
+                    background: 'linear-gradient(135deg, #E11D48 0%, #F43F5E 100%)',
                     color: 'white',
                     textDecoration: 'none',
-                    fontWeight: '500',
+                    fontWeight: '600',
                     borderRadius: '8px',
-                    fontSize: '0.9rem'
+                    fontSize: '0.9rem',
+                    boxShadow: '0 4px 12px rgba(225, 29, 72, 0.2)'
                   }}>
                     Start Processing
                   </Link>

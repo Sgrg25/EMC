@@ -1,9 +1,71 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, Mail, User, Building, ArrowRight, Camera } from 'lucide-react';
-import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
+import { Lock, Mail, User, Building, ArrowRight, Camera, BadgeCheck } from 'lucide-react';
+
+// --- Shared Components (Mature SaaS) ---
+
+const StandardCard = ({ children, style = {} }) => (
+    <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        style={{
+            background: 'white',
+            border: '1px solid #E2E8F0',
+            borderRadius: '16px',
+            padding: '2.5rem',
+            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025)',
+            width: '100%',
+            maxWidth: '500px',
+            position: 'relative',
+            zIndex: 10,
+            ...style
+        }}
+    >
+        {children}
+    </motion.div>
+);
+
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, name }) => (
+    <div style={{ marginBottom: '1.25rem' }}>
+        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>
+            {label}
+        </label>
+        <div style={{ position: 'relative' }}>
+            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', display: 'flex' }}>
+                <Icon size={18} />
+            </div>
+            <input
+                type={type}
+                name={name}
+                value={value}
+                onChange={onChange}
+                placeholder={placeholder}
+                style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem 0.75rem 2.75rem',
+                    borderRadius: '10px',
+                    border: '1px solid #E2E8F0',
+                    fontSize: '0.95rem',
+                    color: '#1E293B',
+                    outline: 'none',
+                    transition: 'all 0.2s',
+                    background: '#F8FAFC'
+                }}
+                onFocus={(e) => {
+                    e.target.style.borderColor = '#6366F1';
+                    e.target.style.background = 'white';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.1)';
+                }}
+                onBlur={(e) => {
+                    e.target.style.borderColor = '#E2E8F0';
+                    e.target.style.background = '#F8FAFC';
+                    e.target.style.boxShadow = 'none';
+                }}
+            />
+        </div>
+    </div>
+);
 
 const PhotographerRegister = () => {
     const navigate = useNavigate();
@@ -26,7 +88,7 @@ const PhotographerRegister = () => {
         try {
             const { organizerAPI } = await import('../services/api.js');
             // Reusing organizer registration for generic user creation
-            const result = await organizerAPI.register(formData);
+            const result = await organizerAPI.register({ ...formData, role: 'photographer' });
 
             if (result.status === 'success') {
                 alert('Profile Created! Please login.');
@@ -43,123 +105,134 @@ const PhotographerRegister = () => {
     };
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
-            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 0', position: 'relative', zIndex: 10 }}>
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="registration-card"
-                    style={{ maxWidth: '500px', width: '100%' }}
-                >
-                    <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                        <div style={{
-                            display: 'inline-flex',
-                            padding: '1rem',
-                            borderRadius: '50%',
-                            background: 'hsl(var(--secondary))',
-                            marginBottom: '1.5rem',
-                            border: '1px solid hsl(var(--border))'
-                        }}>
-                            <Camera size={32} className="text-primary" />
-                        </div>
-                        <h2 className="section-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>
-                            Join the Network
-                        </h2>
-                        <p className="hero-description" style={{ fontSize: '0.9rem' }}>
-                            Register as a specialized media contributor
-                        </p>
-                    </div>
+        <div style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#F8FAFC',
+            fontFamily: '"Inter", -apple-system, sans-serif',
+            position: 'relative',
+            overflow: 'hidden',
+            padding: '2rem 1rem'
+        }}>
+            {/* Ambient Background */}
+            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)', backgroundSize: '24px 24px', opacity: 0.5, pointerEvents: 'none', zIndex: 0 }}></div>
+            <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
-                    <form onSubmit={handleSubmit} className="form">
-                        <div className="form-group">
-                            <label className="form-label">Full Name</label>
-                            <div style={{ position: 'relative' }}>
-                                <User size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="text"
-                                    name="name"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="Jane Lens"
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
+            <StandardCard>
+                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                    <motion.div
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 200, damping: 15 }}
+                        style={{
+                            width: '64px', height: '64px',
+                            background: 'white',
+                            borderRadius: '16px',
+                            border: '1px solid #E2E8F0',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            margin: '0 auto 1.5rem',
+                            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                        }}
+                    >
+                        <Camera size={32} color="#4F46E5" />
+                    </motion.div>
+                    <h2 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.75rem', letterSpacing: '-0.025em' }}>
+                        Join the Network
+                    </h2>
+                    <p style={{ color: '#64748B', fontSize: '1rem', lineHeight: 1.5 }}>
+                        Create a professional profile to manage event assets.
+                    </p>
+                </div>
 
-                        <div className="form-group">
-                            <label className="form-label">Studio / Agency</label>
-                            <div style={{ position: 'relative' }}>
-                                <Building size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="text"
-                                    name="organization"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="Freelance / Studio X"
-                                    value={formData.organization}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
+                <form onSubmit={handleSubmit}>
+                    <InputField
+                        label="Full Name"
+                        icon={User}
+                        name="name"
+                        placeholder="Jane Lens"
+                        value={formData.name}
+                        onChange={handleChange}
+                    />
 
-                        <div className="form-group">
-                            <label className="form-label">Email Address</label>
-                            <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="email"
-                                    name="email"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="jane@photos.com"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
+                    <InputField
+                        label="Studio / Agency"
+                        icon={Building}
+                        name="organization"
+                        placeholder="Freelance / Studio X"
+                        value={formData.organization}
+                        onChange={handleChange}
+                    />
 
-                        <div className="form-group">
-                            <label className="form-label">Password</label>
-                            <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="password"
-                                    name="password"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="Create a strong password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
+                    <InputField
+                        label="Email Address"
+                        icon={Mail}
+                        name="email"
+                        type="email"
+                        placeholder="jane@photos.com"
+                        value={formData.email}
+                        onChange={handleChange}
+                    />
 
-                        <button
-                            type="submit"
-                            className="btn-primary"
-                            style={{ width: '100%', justifyContent: 'center' }}
-                            disabled={loading}
+                    <InputField
+                        label="Password"
+                        icon={Lock}
+                        name="password"
+                        type="password"
+                        placeholder="Create a strong password"
+                        value={formData.password}
+                        onChange={handleChange}
+                    />
+
+                    <motion.button
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.99 }}
+                        type="submit"
+                        disabled={loading}
+                        style={{
+                            width: '100%',
+                            background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                            color: 'white',
+                            border: 'none',
+                            padding: '0.875rem',
+                            borderRadius: '12px',
+                            fontSize: '1rem',
+                            fontWeight: '600',
+                            cursor: loading ? 'wait' : 'pointer',
+                            marginTop: '1rem',
+                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.2)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                            opacity: loading ? 0.7 : 1
+                        }}
+                    >
+                        {loading ? 'Registering Profile...' : (
+                            <>Create Account <ArrowRight size={18} /></>
+                        )}
+                    </motion.button>
+                </form>
+
+                <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                    <p style={{ color: '#64748B', fontSize: '0.9rem' }}>
+                        Already have an account?{' '}
+                        <Link
+                            to="/photographer/login"
+                            style={{ color: '#4F46E5', fontWeight: '600', textDecoration: 'none' }}
                         >
-                            {loading ? 'Processing...' : 'Register Profile'}
-                        </button>
-                    </form>
+                            Sign In
+                        </Link>
+                    </p>
+                </div>
+            </StandardCard>
 
-                    <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid hsl(var(--border))', paddingTop: '1.5rem' }}>
-                        <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>
-                            Already have an account?{' '}
-                            <Link to="/photographer/login" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}>
-                                Login Here
-                            </Link>
-                        </p>
-                    </div>
-                </motion.div>
+            <div style={{
+                position: 'absolute', bottom: '1rem',
+                display: 'flex', gap: '2rem',
+                color: '#94A3B8', fontSize: '0.875rem'
+            }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><BadgeCheck size={14} /> Photographer Network</span>
             </div>
+
         </div>
     );
 };

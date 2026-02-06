@@ -199,6 +199,13 @@ export const photoAPI = {
         }
         return apiCall(url);
     },
+
+    /**
+     * Get upload history for an event
+     */
+    getUploadHistory: async (eventId) => {
+        return apiCall(`/face/events/${eventId}/uploads`);
+    },
 };
 
 // ==========================================

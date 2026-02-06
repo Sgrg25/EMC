@@ -1,14 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, MapPin, Mail, ArrowRight, Lock, CheckCircle, AlertCircle, QrCode, Download, Camera } from 'lucide-react';
+import { Calendar, MapPin, Mail, ArrowRight, Lock, CheckCircle, AlertCircle, QrCode, Download, Camera, Clock } from 'lucide-react';
 import QRCode from 'qrcode';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
-import TypingText from '../components/TypingText';
 import { getEventCover } from '../utils/eventConstants';
 import { eventAPI, authAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import AILoader from '../components/ui/AILoader';
+
+// --- Shared Components (Mature SaaS) ---
+
+const StandardCard = ({ children, style = {} }) => (
+    <div style={{
+        background: 'white',
+        border: '1px solid #E2E8F0',
+        borderRadius: '24px',
+        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+        overflow: 'hidden',
+        ...style
+    }}>
+        {children}
+    </div>
+);
+
+const DetailBadge = ({ icon: Icon, text }) => (
+    <div style={{
+        display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+        padding: '0.5rem 1rem', borderRadius: '100px',
+        background: '#F8FAFC', border: '1px solid #E2E8F0',
+        color: '#64748B', fontSize: '0.9rem', fontWeight: '500'
+    }}>
+        <Icon size={16} />
+        {text}
+    </div>
+);
 
 function SingleEventLanding() {
     const { eventId } = useParams();
@@ -23,6 +49,7 @@ function SingleEventLanding() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
     const [qrCodeUrl, setQrCodeUrl] = useState(null);
+    const [showAuth, setShowAuth] = useState(false);
 
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8001';
 
@@ -31,9 +58,7 @@ function SingleEventLanding() {
         try {
             const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${evtId}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
-                width: 256,
-                margin: 2,
-                color: { dark: '#000000', light: '#ffffff' }
+                width: 256, margin: 2, color: { dark: '#1E293B', light: '#ffffff' }
             });
             setQrCodeUrl(qrDataUrl);
         } catch (err) {
@@ -48,7 +73,6 @@ function SingleEventLanding() {
                 const result = await eventAPI.getById(eventId);
                 if (result.status === 'success') {
                     setEvent(result.event);
-                    // Use stored QR code if available, otherwise generate
                     if (result.event.qr_code_path) {
                         setQrCodeUrl(`${apiUrl}${result.event.qr_code_path}`);
                     } else {
@@ -65,33 +89,8 @@ function SingleEventLanding() {
             }
         };
 
-        if (eventId) {
-            fetchEvent();
-        }
+        if (eventId) fetchEvent();
     }, [eventId]);
-
-    // Download QR Code
-    const downloadQRCode = async () => {
-        if (qrCodeUrl) {
-            try {
-                const response = await fetch(qrCodeUrl);
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `event-${eventId}-qr.png`;
-                link.click();
-                window.URL.revokeObjectURL(url);
-                addToast('QR Code downloaded!', 'success');
-            } catch (err) {
-                // Fallback for cross-origin
-                const link = document.createElement('a');
-                link.href = qrCodeUrl;
-                link.download = `event-${eventId}-qr.png`;
-                link.click();
-            }
-        }
-    };
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -104,7 +103,6 @@ function SingleEventLanding() {
             const result = await authAPI.sendOtp(email, eventId);
             if (result.status === 'success') {
                 addToast(`OTP sent to ${email}`, 'success');
-                // For demo/dev purposes, showing OTP in toast if returned
                 if (result.debug_otp) {
                     console.log("DEBUG OTP:", result.debug_otp);
                     addToast(`Dev OTP: ${result.debug_otp}`, 'info');
@@ -131,17 +129,10 @@ function SingleEventLanding() {
             const result = await authAPI.verifyOtp(email, otp);
             if (result.status === 'success') {
                 addToast('Secure access verified', 'success');
-
-                // If user is already registered, skip registration and go to dashboard
                 if (result.attendee_id) {
-                    setTimeout(() => {
-                        navigate(`/attendee/dashboard/attendee-${result.attendee_id}?eventId=${eventId}`);
-                    }, 500);
+                    setTimeout(() => navigate(`/attendee/dashboard/attendee-${result.attendee_id}?eventId=${eventId}`), 500);
                 } else {
-                    // Otherwise go to registration - skip details form for faster flow
-                    setTimeout(() => {
-                        navigate(`/attendee-registration?eventId=${eventId}&email=${encodeURIComponent(email)}&directScan=true`);
-                    }, 500);
+                    setTimeout(() => navigate(`/attendee-registration?eventId=${eventId}&email=${encodeURIComponent(email)}&directScan=true`), 500);
                 }
             } else {
                 setError('Invalid OTP. Please check your code.');
@@ -154,208 +145,173 @@ function SingleEventLanding() {
         }
     };
 
-    const [showAuth, setShowAuth] = useState(false);
-
-    if (loading) {
-        return (
-            <div style={{ minHeight: '100vh', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div className="loading-spinner" style={{ borderColor: '#eee', borderTopColor: '#000' }} />
-            </div>
-        );
-    }
+    if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}><AILoader active={true} text="LOADING EVENT" /></div>;
 
     if (error && !event) {
         return (
-            <div style={{ minHeight: '100vh', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-                <AlertCircle size={48} color="#ef4444" style={{ marginBottom: '1rem' }} />
-                <h2 style={{ fontSize: '1.5rem', fontWeight: '800' }}>Event Unavailable</h2>
-                <p style={{ color: '#666' }}>{error}</p>
+            <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: '#64748B' }}>
+                <AlertCircle size={48} style={{ marginBottom: '1rem', color: '#EF4444' }} />
+                <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B' }}>Event Unavailable</h2>
+                <p>{error}</p>
             </div>
         );
     }
 
     return (
-        <div className="landing-page" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <HeroBackground />
+        <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', position: 'relative', overflow: 'hidden' }}>
 
-            <div className="container" style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                zIndex: 10,
-                padding: '2rem 1rem'
-            }}>
+            {/* Background Decoration */}
+            <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+                {/* Dot Pattern */}
                 <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(300px, 1.2fr) minmax(300px, 1fr)',
-                    gap: '4rem',
-                    alignItems: 'center',
-                    width: '100%',
-                    maxWidth: '1200px'
-                }}>
-                    <motion.div
-                        initial={{ opacity: 0, x: -30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.6 }}
-                    >
-                        <h1 style={{
-                            fontSize: 'clamp(2.5rem, 5vw, 4rem)',
-                            fontWeight: '800',
-                            lineHeight: 1.1,
-                            marginBottom: '1.5rem',
-                            color: '#fff'
-                        }}>
-                            {event.name}
-                        </h1>
+                    position: 'absolute', width: '100%', height: '100%',
+                    backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+                    backgroundSize: '32px 32px', opacity: 0.4
+                }} />
 
-                        <div style={{
-                            display: 'flex',
-                            gap: '1.5rem',
-                            color: 'rgba(255,255,255,0.6)',
-                            fontSize: '1rem',
-                            marginBottom: '3rem',
-                            fontFamily: 'Space Mono, monospace'
-                        }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <Calendar size={18} color="hsl(var(--primary))" />
-                                {new Date(event.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <MapPin size={18} color="hsl(var(--primary))" />
-                                {event.location}
-                            </div>
-                        </div>
+                {/* Ambient Gradients */}
+                <div style={{
+                    position: 'absolute', top: '-10%', left: '-5%', width: '500px', height: '500px',
+                    background: 'radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%)',
+                    filter: 'blur(60px)', borderRadius: '50%'
+                }} />
+                <div style={{
+                    position: 'absolute', bottom: '-5%', right: '-5%', width: '600px', height: '600px',
+                    background: 'radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%)',
+                    filter: 'blur(80px)', borderRadius: '50%'
+                }} />
+            </div>
 
-                        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                            <button className="btn-primary" onClick={() => setShowAuth(true)} style={{ padding: '1rem 2.5rem', fontSize: '1.1rem' }}>
-                                <Mail size={20} style={{ marginRight: '0.75rem' }} />
-                                Continue with email
-                            </button>
-                            <button
-                                className="btn-secondary"
-                                onClick={() => navigate('/photo-upload')}
-                                style={{
-                                    padding: '0.875rem 2rem',
-                                    background: 'rgba(255,255,255,0.05)',
-                                    border: '1px solid rgba(255,255,255,0.1)',
-                                    color: '#fff'
-                                }}
-                            >
-                                <Download size={20} style={{ marginRight: '0.5rem', transform: 'rotate(180deg)' }} />
-                                Upload Image
-                            </button>
-                        </div>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
-                        style={{ position: 'relative' }}
-                    >
-                        <div style={{
-                            borderRadius: '32px',
-                            overflow: 'hidden',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            boxShadow: '0 30px 60px -12px rgba(0,0,0,0.5)',
-                            aspectRatio: '4/3'
-                        }}>
-                            <img
-                                src={getEventCover(event.id)}
-                                onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&q=80' }}
-                                alt={event.name}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                        </div>
-                        {/* Red banner removed */}
-                    </motion.div>
+            {/* Header / Brand */}
+            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', padding: '1.5rem 2rem', zIndex: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                        <Camera size={18} />
+                    </div>
+                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
                 </div>
             </div>
 
+            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', maxWidth: '1200px' }}>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '4rem', alignItems: 'center', width: '100%' }}>
+
+                    {/* Left: Content */}
+                    <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }}>
+                        <div style={{ display: 'inline-block', padding: '0.5rem 1rem', background: '#EFF6FF', color: '#2563EB', borderRadius: '100px', fontSize: '0.85rem', fontWeight: '700', marginBottom: '1.5rem', letterSpacing: '0.05em' }}>
+                            EVENT GALLERY ACCESS
+                        </div>
+
+                        <h1 style={{ fontSize: '3.5rem', fontWeight: '800', lineHeight: 1.1, color: '#1E293B', marginBottom: '1.5rem', letterSpacing: '-0.03em' }}>
+                            {event?.name}
+                        </h1>
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
+                            <DetailBadge icon={Calendar} text={new Date(event?.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })} />
+                            <DetailBadge icon={Clock} text={event?.event_time || 'All Day'} />
+                            <DetailBadge icon={MapPin} text={event?.location} />
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                            <motion.button
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={() => setShowAuth(true)}
+                                style={{
+                                    padding: '1rem 3rem',
+                                    borderRadius: '12px',
+                                    background: '#1E293B',
+                                    color: 'white',
+                                    border: 'none',
+                                    fontSize: '1.1rem',
+                                    fontWeight: '600',
+                                    cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                    boxShadow: '0 4px 6px -1px rgba(30, 41, 59, 0.3)',
+                                    minWidth: '436px',
+                                    justifyContent: 'center'
+                                }}
+                            >
+                                <Mail size={20} />
+                                Access Your Gallery
+                            </motion.button>
+                        </div>
+                    </motion.div>
+
+                    {/* Right: Image */}
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.2 }}>
+                        <StandardCard style={{ padding: '0.75rem', transform: 'rotate(-2deg)' }}>
+                            <div style={{ borderRadius: '16px', overflow: 'hidden', aspectRatio: '4/3', position: 'relative' }}>
+                                <img
+                                    src={event?.cover_image || getEventCover(event?.id)}
+                                    onError={(e) => {
+                                        e.target.onerror = null; // Prevent infinite loops
+                                        e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';
+                                    }}
+                                    alt={event?.name}
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.3), transparent)' }} />
+                            </div>
+                        </StandardCard>
+                    </motion.div>
+
+                </div>
+            </div>
+
+            {/* Auth Modal */}
             <AnimatePresence>
                 {showAuth && (
-                    <div style={{
-                        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100
-                    }} onClick={() => setShowAuth(false)}>
+                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.3)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }} onClick={() => setShowAuth(false)}>
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            style={{
-                                background: 'linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.9))',
-                                padding: '3rem', borderRadius: '32px', width: '100%', maxWidth: '450px',
-                                border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)'
-                            }}
+                            exit={{ opacity: 0, scale: 0.95 }}
                             onClick={e => e.stopPropagation()}
+                            style={{ width: '100%', maxWidth: '420px', background: 'white', borderRadius: '24px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', padding: '2.5rem' }}
                         >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                                <h3 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#fff' }}>Attendee Access</h3>
-                                <button onClick={() => setShowAuth(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.5)', fontSize: '1.5rem' }}>✕</button>
+                                <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B' }}>Attendee Access</h3>
+                                <button onClick={() => setShowAuth(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><AlertCircle size={24} style={{ transform: 'rotate(45deg)' }} /></button>
                             </div>
 
                             {authStep === 'email' ? (
                                 <form onSubmit={handleSendOtp}>
-                                    <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '2rem' }}>Verify your identity to locate your event photos.</p>
-                                    <div style={{ marginBottom: '2rem' }}>
-                                        <label style={{ display: 'block', fontWeight: '600', marginBottom: '0.75rem', fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)' }}>Email Address</label>
+                                    <p style={{ color: '#64748B', marginBottom: '1.5rem' }}>Enter your email to verify your identity and access your personal gallery.</p>
+                                    <div style={{ marginBottom: '1.5rem' }}>
+                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>Email Address</label>
                                         <input
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             required
                                             placeholder="you@example.com"
-                                            style={{
-                                                width: '100%', padding: '1rem', borderRadius: '12px',
-                                                background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)',
-                                                color: '#fff', outline: 'none', fontSize: '1rem'
-                                            }}
+                                            style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '1rem', color: '#1E293B', outline: 'none', background: '#F8FAFC' }}
                                         />
                                     </div>
-                                    <button
-                                        type="submit"
-                                        className="btn-primary"
-                                        style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}
-                                        disabled={isSubmitting}
-                                    >
+                                    <button type="submit" disabled={isSubmitting} style={{ width: '100%', padding: '0.875rem', borderRadius: '12px', background: '#4F46E5', color: 'white', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' }}>
                                         {isSubmitting ? 'Sending...' : 'Get Secure Code'}
                                     </button>
                                 </form>
                             ) : (
                                 <form onSubmit={handleVerifyOtp}>
-                                    <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '2rem' }}>Enter the code sent to <strong>{email}</strong></p>
-                                    <div style={{ marginBottom: '2rem' }}>
-                                        <label style={{ display: 'block', fontWeight: '600', marginBottom: '0.75rem', fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)' }}>6-Digit Code</label>
+                                    <p style={{ color: '#64748B', marginBottom: '1.5rem' }}>Enter the 6-digit code sent to <strong>{email}</strong></p>
+                                    <div style={{ marginBottom: '1.5rem' }}>
+                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>Verification Code</label>
                                         <input
                                             type="text"
                                             value={otp}
                                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                             required
                                             maxLength={6}
-                                            style={{
-                                                width: '100%', padding: '1rem', borderRadius: '12px',
-                                                background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)',
-                                                color: '#fff', outline: 'none', fontSize: '1.75rem',
-                                                letterSpacing: '0.3em', textAlign: 'center', fontFamily: 'Space Mono, monospace'
-                                            }}
+                                            style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '1.5rem', letterSpacing: '0.2em', textAlign: 'center', outline: 'none', background: '#F8FAFC' }}
                                         />
                                     </div>
-                                    {error && <p style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1.5rem' }}>{error}</p>}
-                                    <button
-                                        type="submit"
-                                        className="btn-primary"
-                                        style={{ width: '100%', justifyContent: 'center', padding: '1rem' }}
-                                        disabled={isSubmitting}
-                                    >
+                                    {error && <p style={{ color: '#EF4444', fontSize: '0.875rem', marginBottom: '1rem' }}>{error}</p>}
+                                    <button type="submit" disabled={isSubmitting} style={{ width: '100%', padding: '0.875rem', borderRadius: '12px', background: '#4F46E5', color: 'white', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' }}>
                                         {isSubmitting ? 'Verifying...' : 'Confirm Access'}
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setAuthStep('email')}
-                                        style={{ width: '100%', marginTop: '1.5rem', background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', fontSize: '0.9rem', cursor: 'pointer', textDecoration: 'underline' }}
-                                    >
+                                    <button type="button" onClick={() => setAuthStep('email')} style={{ width: '100%', marginTop: '1rem', background: 'none', border: 'none', color: '#64748B', fontSize: '0.875rem', cursor: 'pointer', textDecoration: 'underline' }}>
                                         Change Email
                                     </button>
                                 </form>

@@ -1,12 +1,72 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, Camera } from 'lucide-react';
-import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
-import TypingText from '../components/TypingText';
+import { Lock, Mail, ArrowRight, Camera, User, BadgeCheck } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import AILoader from '../components/ui/AILoader';
+
+// --- Shared Components ---
+
+const StandardCard = ({ children, style = {} }) => (
+    <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        style={{
+            background: 'white',
+            border: '1px solid #E2E8F0',
+            borderRadius: '16px',
+            padding: '2.5rem',
+            boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025)',
+            width: '100%',
+            maxWidth: '440px',
+            position: 'relative',
+            zIndex: 10,
+            ...style
+        }}
+    >
+        {children}
+    </motion.div>
+);
+
+const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, name }) => (
+    <div style={{ marginBottom: '1.25rem' }}>
+        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>
+            {label}
+        </label>
+        <div style={{ position: 'relative' }}>
+            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', display: 'flex' }}>
+                <Icon size={18} />
+            </div>
+            <input
+                type={type}
+                name={name}
+                value={value}
+                onChange={onChange}
+                placeholder={placeholder}
+                style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem 0.75rem 2.75rem',
+                    borderRadius: '10px',
+                    border: '1px solid #E2E8F0',
+                    fontSize: '0.95rem',
+                    color: '#1E293B',
+                    outline: 'none',
+                    transition: 'all 0.2s',
+                    background: '#F8FAFC'
+                }}
+                onFocus={(e) => {
+                    e.target.style.borderColor = '#6366F1';
+                    e.target.style.background = 'white';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.1)';
+                }}
+                onBlur={(e) => {
+                    e.target.style.borderColor = '#E2E8F0';
+                    e.target.style.background = '#F8FAFC';
+                    e.target.style.boxShadow = 'none';
+                }}
+            />
+        </div>
+    </div>
+);
 
 const PhotographerLogin = () => {
     const navigate = useNavigate();
@@ -24,7 +84,6 @@ const PhotographerLogin = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        // addToast("Verifying media credentials...", "processing");
 
         try {
             const { photographerAPI } = await import('../services/api.js');
@@ -46,107 +105,117 @@ const PhotographerLogin = () => {
     };
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
+        <div style={{
+            minHeight: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: '#F8FAFC',
+            fontFamily: '"Inter", -apple-system, sans-serif',
+            position: 'relative',
+            overflow: 'hidden',
+            padding: '1rem'
+        }}>
+            {/* Ambient Background */}
+            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)', backgroundSize: '24px 24px', opacity: 0.5, pointerEvents: 'none', zIndex: 0 }}></div>
+            <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
-            <AILoader
-                active={loading}
-                text="VERIFYING CREDENTIALS"
-                subtext="Checking media database authorization..."
-            />
+            <StandardCard>
+                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                    <motion.div
+                        initial={{ scale: 0.8, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: "spring", stiffness: 200, damping: 15 }}
+                        style={{
+                            width: '64px', height: '64px',
+                            background: 'white',
+                            borderRadius: '16px',
+                            border: '1px solid #E2E8F0',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            margin: '0 auto 1.5rem',
+                            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                        }}
+                    >
+                        <Camera size={32} color="#4F46E5" />
+                    </motion.div>
+                    <h2 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.75rem', letterSpacing: '-0.025em' }}>
+                        Photographer Access
+                    </h2>
+                    <p style={{ color: '#64748B', fontSize: '1rem', lineHeight: 1.5 }}>
+                        Secure gateway for media professionals to upload and manage event assets.
+                    </p>
+                </div>
 
-            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 10 }}>
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="registration-card"
-                    style={{ maxWidth: '450px', width: '100%' }}
-                >
-                    <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                        <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                            style={{
-                                display: 'inline-flex',
-                                padding: '1rem',
-                                borderRadius: '50%',
-                                background: 'hsl(var(--secondary))',
-                                marginBottom: '1.5rem',
-                                border: '1px solid hsl(var(--border))'
-                            }}
+                <form onSubmit={handleSubmit}>
+                    <InputField
+                        label="Work Email or Username"
+                        icon={Mail}
+                        name="email"
+                        type="text"
+                        placeholder="photographer@agency.com"
+                        value={formData.email}
+                        onChange={handleChange}
+                    />
+
+                    <InputField
+                        label="Password"
+                        icon={Lock}
+                        name="password"
+                        type="password"
+                        placeholder="••••••••"
+                        value={formData.password}
+                        onChange={handleChange}
+                    />
+
+                    <motion.button
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.99 }}
+                        type="submit"
+                        disabled={loading}
+                        style={{
+                            width: '100%',
+                            background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                            color: 'white',
+                            border: 'none',
+                            padding: '0.875rem',
+                            borderRadius: '12px',
+                            fontSize: '1rem',
+                            fontWeight: '600',
+                            cursor: loading ? 'wait' : 'pointer',
+                            marginTop: '1rem',
+                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.2)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                            opacity: loading ? 0.7 : 1
+                        }}
+                    >
+                        {loading ? 'Verifying Credentials...' : (
+                            <>Sign In to Dashboard <ArrowRight size={18} /></>
+                        )}
+                    </motion.button>
+                </form>
+
+                <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                    <p style={{ color: '#64748B', fontSize: '0.9rem' }}>
+                        New to the platform?{' '}
+                        <Link
+                            to="/photographer/register"
+                            style={{ color: '#4F46E5', fontWeight: '600', textDecoration: 'none' }}
                         >
-                            <Camera size={32} className="text-primary" />
-                        </motion.div>
-                        <h2 className="section-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>
-                            Photographer Access
-                        </h2>
-                        <p className="hero-description" style={{ fontSize: '0.9rem' }}>
-                            Upload high-res assets to the event cloud
-                        </p>
-                    </div>
+                            Register account
+                        </Link>
+                    </p>
+                </div>
+            </StandardCard>
 
-                    <form onSubmit={handleSubmit} className="form">
-                        <div className="form-group">
-                            <label className="form-label">Email or Username</label>
-                            <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="text"
-                                    name="email"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="Enter email or username"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div className="form-group">
-                            <label className="form-label">Password</label>
-                            <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
-                                <input
-                                    type="password"
-                                    name="password"
-                                    className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
-                                    placeholder="••••••••"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            className="btn-primary"
-                            style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}
-                            disabled={loading}
-                        >
-                            {loading ? (
-                                'Authenticating...'
-                            ) : (
-                                <>
-                                    Open Upload Interface <ArrowRight size={18} style={{ marginLeft: '0.5rem' }} />
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid hsl(var(--border))', paddingTop: '1.5rem' }}>
-                        <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>
-                            First time here?{' '}
-                            <Link to="/photographer/register" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}>
-                                Create Photographer Profile
-                            </Link>
-                        </p>
-                    </div>
-                </motion.div>
+            <div style={{
+                position: 'absolute', bottom: '2rem',
+                display: 'flex', gap: '2rem',
+                color: '#94A3B8', fontSize: '0.875rem'
+            }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><BadgeCheck size={14} /> Encrypted Session</span>
+                <span>v2.4.0-stable</span>
             </div>
+
         </div>
     );
 };

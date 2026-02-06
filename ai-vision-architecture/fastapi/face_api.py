@@ -2619,109 +2619,130 @@ async def upload_folder(
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
     
-    # Create event-specific directory
-    event_upload_path = os.path.join(UPLOAD_DIR, f"event_{event_id}", folder_name)
-    os.makedirs(event_upload_path, exist_ok=True)
-    
     uploaded_files = []
     failed_files = []
     photos_processed = 0
-    
-    for file in files:
-        try:
-            # Validate file type
-            original_filename = file.filename or "unnamed_file"
-            file_ext = os.path.splitext(original_filename)[1].lower()
-            
-            allowed_extensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
-            if file_ext not in allowed_extensions:
-                failed_files.append({
-                    "filename": original_filename,
-                    "error": f"File extension {file_ext} not allowed"
-                })
-                continue
-            
-            # Generate unique filename
-            unique_filename = f"{uuid.uuid4()}{file_ext}"
-            file_path = os.path.join(event_upload_path, unique_filename)
-            relative_path = os.path.relpath(file_path, BASE_DIR)
-            
-            # Save the file
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-            
-            file_size = os.path.getsize(file_path)
-            
-            # Store in database if available
-            if execute_insert:
-                try:
-                    photo_id = execute_insert(
-                        """INSERT INTO photos 
-                        (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date) 
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-                        (
-                            int(event_id),
-                            int(photographer_id),
-                            relative_path,
-                            original_filename,
-                            file.content_type or 'image/jpeg',
-                            file_size,
-                            datetime.now()
+
+    try:
+        # Create event-specific directory
+        event_upload_path = os.path.join(UPLOAD_DIR, f"event_{event_id}", folder_name)
+        os.makedirs(event_upload_path, exist_ok=True)
+    except Exception as e:
+        logger.error(f"Failed to create upload directory: {e}")
+        if upload_job_id and execute_update:
+            execute_update(
+                "UPDATE upload_jobs SET status = %s, error_message = %s, completed_at = %s WHERE id = %s",
+                ('failed', f"Directory creation failed: {str(e)}", datetime.now(), upload_job_id)
+            )
+        raise HTTPException(status_code=500, detail=f"Failed to create upload directory: {str(e)}")
+
+    try:
+        for file in files:
+            try:
+                # Validate file type
+                original_filename = file.filename or "unnamed_file"
+                file_ext = os.path.splitext(original_filename)[1].lower()
+                
+                allowed_extensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
+                if file_ext not in allowed_extensions:
+                    failed_files.append({
+                        "filename": original_filename,
+                        "error": f"File extension {file_ext} not allowed"
+                    })
+                    continue
+                
+                # Generate unique filename
+                unique_filename = f"{uuid.uuid4()}{file_ext}"
+                file_path = os.path.join(event_upload_path, unique_filename)
+                relative_path = os.path.relpath(file_path, BASE_DIR)
+                
+                # Save the file
+                with open(file_path, "wb") as buffer:
+                    shutil.copyfileobj(file.file, buffer)
+                
+                file_size = os.path.getsize(file_path)
+                
+                # Store in database if available
+                if execute_insert:
+                    try:
+                        photo_id = execute_insert(
+                            """INSERT INTO photos 
+                            (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date) 
+                            VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                            (
+                                int(event_id),
+                                int(photographer_id),
+                                relative_path,
+                                original_filename,
+                                file.content_type or 'image/jpeg',
+                                file_size,
+                                datetime.now()
+                            )
                         )
+                        logger.info(f"Photo stored in database with ID: {photo_id}")
+                    except Exception as db_error:
+                        logger.error(f"Database error for {original_filename}: {db_error}")
+                        # DEBUG: Raise error to frontend
+                        raise HTTPException(status_code=500, detail=f"Database Insert Error: {str(db_error)}")
+                        # File saved but not in DB - still count as uploaded
+                
+                uploaded_files.append({
+                    "filename": original_filename,
+                    "stored_filename": unique_filename,
+                    "path": relative_path,
+                    "size": file_size
+                })
+                
+            except Exception as e:
+                logger.error(f"Error uploading file {file.filename}: {str(e)}", exc_info=True)
+                failed_files.append({
+                    "filename": file.filename,
+                    "error": str(e)
+                })
+            finally:
+                await file.close()
+                
+            # Update progress every file (for live tracking)
+            photos_processed += 1
+            if upload_job_id and execute_update:
+                try:
+                    progress = int((photos_processed / len(files)) * 100)
+                    execute_update(
+                        """UPDATE upload_jobs 
+                        SET photos_processed = %s, photos_uploaded = %s, photos_failed = %s, progress = %s
+                        WHERE id = %s""",
+                        (photos_processed, len(uploaded_files), len(failed_files), progress, upload_job_id)
                     )
-                    logger.info(f"Photo stored in database with ID: {photo_id}")
-                except Exception as db_error:
-                    logger.error(f"Database error for {original_filename}: {db_error}")
-                    # DEBUG: Raise error to frontend
-                    raise HTTPException(status_code=500, detail=f"Database Insert Error: {str(db_error)}")
-                    # File saved but not in DB - still count as uploaded
+                    logger.info(f"Upload progress: {photos_processed}/{len(files)} photos, {len(uploaded_files)} uploaded, {len(failed_files)} failed")
+                except Exception as e:
+                    logger.error(f"Failed to update upload progress: {e}")
             
-            uploaded_files.append({
-                "filename": original_filename,
-                "stored_filename": unique_filename,
-                "path": relative_path,
-                "size": file_size
-            })
-            
-        except Exception as e:
-            logger.error(f"Error uploading file {file.filename}: {str(e)}", exc_info=True)
-            failed_files.append({
-                "filename": file.filename,
-                "error": str(e)
-            })
-        finally:
-            await file.close()
-            
-        # Update progress every file (for live tracking)
-        photos_processed += 1
+            # Add a small delay to make progress visible (500ms per file)
+            await asyncio.sleep(0.5)
+        
+        # Complete the upload job
         if upload_job_id and execute_update:
             try:
-                progress = int((photos_processed / len(files)) * 100)
+                final_status = 'completed' if len(failed_files) == 0 else 'completed'  # Still completed even with some failures
                 execute_update(
                     """UPDATE upload_jobs 
-                    SET photos_processed = %s, photos_uploaded = %s, photos_failed = %s, progress = %s
+                    SET status = %s, completed_at = %s 
                     WHERE id = %s""",
-                    (photos_processed, len(uploaded_files), len(failed_files), progress, upload_job_id)
+                    (final_status, datetime.now(), upload_job_id)
                 )
-                logger.info(f"Upload progress: {photos_processed}/{len(files)} photos, {len(uploaded_files)} uploaded, {len(failed_files)} failed")
             except Exception as e:
-                logger.error(f"Failed to update upload progress: {e}")
-        
-        # Add a small delay to make progress visible (500ms per file)
-        await asyncio.sleep(0.5)
-    
-    # Complete the upload job
-    if upload_job_id and execute_update:
-        try:
-            final_status = 'completed' if len(failed_files) == 0 else 'completed'  # Still completed even with some failures
-            execute_update(
-                """UPDATE upload_jobs 
-                SET status = %s, completed_at = %s 
-                WHERE id = %s""",
-                (final_status, datetime.now(), upload_job_id)
-            )
-        except Exception as e:
-            logger.error(f"Failed to complete upload job: {e}")
+                logger.error(f"Failed to complete upload job: {e}")
+    except Exception as e:
+        logger.error(f"Critical error during upload: {e}", exc_info=True)
+        if upload_job_id and execute_update:
+            try:
+                execute_update(
+                    "UPDATE upload_jobs SET status = %s, error_message = %s, completed_at = %s WHERE id = %s",
+                    ('failed', str(e), datetime.now(), upload_job_id)
+                )
+            except:
+                pass
+        raise HTTPException(status_code=500, detail=str(e))
     
     # Update training metrics if database available
     if execute_query:
@@ -3144,10 +3165,10 @@ async def send_otp(email: str = Form(...), event_id: str = Form(...)):
         otp_store[email] = otp
         
         # Email Configuration (Load from environment variables)
-        smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+        smtp_server = os.getenv("SMTP_SERVER", "mail.digitalnexusai.com")
         smtp_port = int(os.getenv("SMTP_PORT", "587"))
-        smtp_username = os.getenv("MAIL_USERNAME")
-        smtp_password = os.getenv("MAIL_PASSWORD")
+        smtp_username = os.getenv("MAIL_USERNAME", "admissions@digitalnexusai.com")
+        smtp_password = os.getenv("MAIL_PASSWORD", "Nanite12#")
         
         email_sent = False
         email_error = None

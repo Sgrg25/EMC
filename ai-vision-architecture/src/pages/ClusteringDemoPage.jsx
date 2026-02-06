@@ -63,12 +63,12 @@ const ClusteringDemoPage = () => {
                                 </div>
                                 <span>Real-time FaceNet Vector Embeddings</span>
                             </div>
-                            <div className="demo-feature-item">
+                            {/* <div className="demo-feature-item">
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
                                 </div>
                                 <span>Distributed DBSCAN Clustering</span>
-                            </div>
+                            </div> */}
                             <div className="demo-feature-item">
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
@@ -77,7 +77,7 @@ const ClusteringDemoPage = () => {
                             </div>
                         </div>
 
-                        <div className="demo-status-panel">
+                        {/* <div className="demo-status-panel">
                             <div className="status-item">
                                 <span className="status-label">System Status</span>
                                 <span className="status-value">
@@ -96,7 +96,7 @@ const ClusteringDemoPage = () => {
                                     <Zap size={14} /> &lt;100ms
                                 </span>
                             </div>
-                        </div>
+                        </div> */}
                     </div>
 
                     {/* Right Side: Action Cards */}

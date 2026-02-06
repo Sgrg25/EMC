@@ -22,8 +22,10 @@ export const getEventCover = (id) => {
     const idStr = id.toString();
     let hash = 0;
     for (let i = 0; i < idStr.length; i++) {
-        hash += idStr.charCodeAt(i);
+        hash = ((hash << 5) - hash) + idStr.charCodeAt(i);
+        hash |= 0; // Convert to 32bit integer
     }
 
-    return EVENT_COVERS[hash % EVENT_COVERS.length];
+    const index = Math.abs(hash) % EVENT_COVERS.length;
+    return EVENT_COVERS[index];
 };

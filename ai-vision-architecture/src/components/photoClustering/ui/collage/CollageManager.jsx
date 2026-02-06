@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Layout, Grid, Image as ImageIcon, Download, Share2, Layers, Maximize, ArrowLeft } from 'lucide-react';
+import { X, Layout, Grid, Image as ImageIcon, Download, Share2, Layers, Maximize, ArrowLeft, Loader2 } from 'lucide-react';
+import { toPng } from 'html-to-image';
+import { saveAs } from 'file-saver';
 
 const TOKENS = {
     colors: {
@@ -29,6 +31,7 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
     const [photos, setPhotos] = useState([]);
     const [gap, setGap] = useState(16);
     const [isExporting, setIsExporting] = useState(false);
+    const collageRef = useRef(null);
 
     // Load images
     useEffect(() => {
@@ -38,14 +41,29 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
 
     const activeLayout = LAYOUTS.find(l => l.id === selectedLayoutId) || LAYOUTS[0];
 
-    // Placeholder export function
-    const handleExport = () => {
+    // Real export function using html-to-image
+    const handleExport = async () => {
+        if (!collageRef.current || isExporting) return;
+
         setIsExporting(true);
-        // In a real implementation, we would use html2canvas or similar here
-        setTimeout(() => {
+        try {
+            // Give a tiny bit of time for any animations to settle if needed
+            // although framer-motion might still be problematic if running
+
+            const dataUrl = await toPng(collageRef.current, {
+                quality: 1.0,
+                pixelRatio: 2, // High quality export
+                backgroundColor: '#ffffff',
+                cacheBust: true,
+            });
+
+            saveAs(dataUrl, `collage-${new Date().getTime()}.png`);
+        } catch (error) {
+            console.error('Failed to export collage:', error);
+            alert("Failed to export collage. This might be due to image security restrictions.");
+        } finally {
             setIsExporting(false);
-            alert("Collage export feature would generate an image here.");
-        }, 1000);
+        }
     };
 
     return (
@@ -107,7 +125,7 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                         onMouseDown={e => e.currentTarget.style.transform = 'scale(0.97)'}
                         onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
                     >
-                        <Download size={18} />
+                        {isExporting ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                         {isExporting ? 'Exporting...' : 'Export Image'}
                     </button>
                 </div>
@@ -178,7 +196,7 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                         }}>
                             {photos.slice(0, 15).map((url, i) => (
                                 <div key={i} style={{ aspectRatio: '1', borderRadius: '6px', overflow: 'hidden', border: '1px solid white', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }}>
-                                    <img src={url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                                    <img src={url} crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                                 </div>
                             ))}
                             {photos.length > 15 && (
@@ -201,17 +219,20 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                     overflow: 'auto',
                     position: 'relative'
                 }}>
-                    <div style={{
-                        background: 'white',
-                        padding: '1.5rem',
-                        borderRadius: '2px', // Classic photo border feel
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                        maxWidth: '100%',
-                        maxHeight: '100%',
-                        overflow: 'visible', // Allow shadows
-                        width: 'fit-content',
-                        transition: 'all 0.3s ease'
-                    }}>
+                    <div
+                        ref={collageRef}
+                        style={{
+                            background: 'white',
+                            padding: '1.5rem',
+                            borderRadius: '2px', // Classic photo border feel
+                            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            overflow: 'visible', // Allow shadows
+                            width: 'fit-content',
+                            transition: 'all 0.3s ease'
+                        }}
+                    >
                         <div style={{
                             display: 'grid',
                             gap: `${gap}px`,
@@ -245,7 +266,12 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                                             ...style
                                         }}
                                     >
-                                        <img src={url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                                        <img
+                                            src={url}
+                                            crossOrigin="anonymous"
+                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                            alt=""
+                                        />
                                     </motion.div>
                                 );
                             })}
