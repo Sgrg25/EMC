@@ -104,12 +104,19 @@ logger.info(f"Uploads directory path: {uploads_dir}")
 downloads_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "downloads")
 os.makedirs(downloads_dir, exist_ok=True)
 
+# Custom StaticFiles to ensure CORS headers are present
+class CORSStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return response
+
 try:
-    # Mount using StaticFiles with proper name
-    app.mount("/uploads", StaticFiles(directory=uploads_dir, html=True), name="uploads")
+    # Mount using CORSStaticFiles
+    app.mount("/uploads", CORSStaticFiles(directory=uploads_dir, html=True), name="uploads")
     logger.info(f"Mounted static files at /uploads serving from: {uploads_dir}")
     
-    app.mount("/downloads", StaticFiles(directory=downloads_dir, html=True), name="downloads")
+    app.mount("/downloads", CORSStaticFiles(directory=downloads_dir, html=True), name="downloads")
     logger.info(f"Mounted static files at /downloads serving from: {downloads_dir}")
 except Exception as e:
     logger.error(f"Error mounting static files: {e}")

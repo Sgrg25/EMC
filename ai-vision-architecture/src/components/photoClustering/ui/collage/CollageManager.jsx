@@ -55,6 +55,7 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                 pixelRatio: 2, // High quality export
                 backgroundColor: '#ffffff',
                 cacheBust: true,
+                skipFonts: true, // Fix for font security errors
             });
 
             saveAs(dataUrl, `collage-${new Date().getTime()}.png`);

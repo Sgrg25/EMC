@@ -357,7 +357,7 @@ const PhotoClusteringPage = () => {
                   />
                 </div>
                 <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: '#94A3B8' }}>
-                  Analyzing {progress.processed} of {progress.total} items
+                  Analyzing ....
                 </div>
               </div>
             ) : (

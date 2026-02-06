@@ -5,7 +5,7 @@ import {
     Upload, Calendar, MapPin, ArrowLeft, CheckCircle,
     FolderOpen, Image as ImageIcon, Clock, FileText,
     UploadCloud, HardDrive, Trash2, Eye, Layout, ChevronRight,
-    MoreHorizontal, Camera, LogOut, Home, Bell, AlertCircle
+    MoreHorizontal, Camera, LogOut, Home, Bell, AlertCircle, Cpu
 } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
