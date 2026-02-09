@@ -118,6 +118,14 @@ try:
     
     app.mount("/downloads", CORSStaticFiles(directory=downloads_dir, html=True), name="downloads")
     logger.info(f"Mounted static files at /downloads serving from: {downloads_dir}")
+
+    # Mount banners directory
+    banners_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banners")
+    if os.path.exists(banners_dir):
+        app.mount("/banners", CORSStaticFiles(directory=banners_dir, html=True), name="banners")
+        logger.info(f"Mounted static files at /banners serving from: {banners_dir}")
+    else:
+        logger.warning(f"Banners directory not found at: {banners_dir}")
 except Exception as e:
     logger.error(f"Error mounting static files: {e}")
 

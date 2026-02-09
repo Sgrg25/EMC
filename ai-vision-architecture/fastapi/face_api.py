@@ -20,6 +20,7 @@ import shutil
 import shutil
 import uuid
 import json
+import random
 import zipfile
 import io
 import subprocess
@@ -3121,7 +3122,8 @@ async def create_event(
     photography_service: bool = Form(True),
     data_retention: str = Form('3'),
     photographer_id: Optional[str] = Form(None),
-    registration_url_base: Optional[str] = Form(None)
+    registration_url_base: Optional[str] = Form(None),
+    event_type: str = Form('corporate')
 ):
     """
     Create a new event with full configuration and generate its permanent QR code
@@ -3145,18 +3147,69 @@ async def create_event(
             except ValueError:
                 logger.warning(f"Invalid photographer_id: {photographer_id}, ignoring")
 
+        # Select banner
+        banner_path = None
+        try:
+            # Map event_type to folder name
+            type_map = {
+                'corporate': 'corporate',
+                'wedding': 'wedding',
+                'birthday': 'birthday'
+            }
+            # Normalize input - if type contains these words, use them
+            et_lower = event_type.lower()
+            folder_name = 'corporate'
+            for key in type_map:
+                if key in et_lower:
+                    folder_name = type_map[key]
+                    break
+            
+            banners_root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banners")
+            target_dir = os.path.join(banners_root, folder_name)
+            
+            if os.path.exists(target_dir):
+                files = [f for f in os.listdir(target_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+                if files:
+                    selected_file = random.choice(files)
+                    # Relative path for frontend: /banners/corporate/image.jpg
+                    banner_path = f"/banners/{folder_name}/{selected_file}"
+                    logger.info(f"Selected banner: {banner_path}")
+            else:
+                 logger.warning(f"Banner folder not found: {target_dir}")
+        except Exception as e:
+            logger.error(f"Error selecting banner: {e}")
+
         # 3. Insert into Database
-        query = """
-        INSERT INTO events 
-        (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active')
-        """
-        params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int)
-        
         event_id = None
-        if execute_insert:
-            event_id = execute_insert(query, params)
-        else:
+        
+        # Try inserting with banner_path first
+        try:
+             query = """
+                INSERT INTO events 
+                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
+            """
+             params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, banner_path)
+             
+             if execute_insert:
+                  event_id = execute_insert(query, params)
+                  
+        except Exception as db_err:
+             # If error is about missing column, retry without it
+             if "Unknown column" in str(db_err) or (hasattr(db_err, 'errno') and db_err.errno == 1054):
+                  logger.warning("banner_path column missing in DB, inserting without it")
+                  query = """
+                    INSERT INTO events 
+                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active')
+                    """
+                  params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int)
+                  if execute_insert:
+                        event_id = execute_insert(query, params)
+             else:
+                  raise db_err
+
+        if event_id is None and not execute_insert:
             # Fallback for systems without DB access
             event_id = 1001
             logger.warning("Database not available, using mock ID 1001")
@@ -3199,6 +3252,7 @@ async def create_event(
             "success": True,
             "event_id": event_id,
             "qr_code_path": relative_path,
+            "banner_path": banner_path,
             "message": "Event created successfully with full configuration and QR code"
         }
             

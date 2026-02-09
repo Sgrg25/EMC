@@ -76,6 +76,7 @@ function EventRegistration() {
     const [inviteEmails, setInviteEmails] = useState('');
     const [isSendingInvites, setIsSendingInvites] = useState(false);
     const [showPayment, setShowPayment] = useState(false);
+    const [bannerUrl, setBannerUrl] = useState(null);
 
     useEffect(() => {
         const fetchPhotographers = async () => {
@@ -152,6 +153,11 @@ function EventRegistration() {
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
+            }
+
+            if (result?.banner_path) {
+                const apiUrl = 'http://localhost:8000';
+                setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
             setShowPayment(true);
@@ -341,9 +347,15 @@ function EventRegistration() {
                 <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
                     <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
                         <StandardCard style={{ maxWidth: '640px', width: '100%', padding: '3rem', textAlign: 'center' }}>
-                            <div style={{ display: 'inline-flex', padding: '1rem', borderRadius: '50%', background: '#ECFDF5', color: '#059669', marginBottom: '1.5rem', border: '1px solid #A7F3D0' }}>
-                                <CheckCircle size={48} />
-                            </div>
+                            {bannerUrl ? (
+                                <div style={{ marginBottom: '2rem', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}>
+                                    <img src={bannerUrl} alt="Event Banner" style={{ width: '100%', height: 'auto', display: 'block' }} />
+                                </div>
+                            ) : (
+                                <div style={{ display: 'inline-flex', padding: '1rem', borderRadius: '50%', background: '#ECFDF5', color: '#059669', marginBottom: '1.5rem', border: '1px solid #A7F3D0' }}>
+                                    <CheckCircle size={48} />
+                                </div>
+                            )}
 
                             <h2 style={{ fontSize: '2rem', fontWeight: '800', color: '#1E293B', marginBottom: '1rem' }}>Event Initialized</h2>
                             <p style={{ color: '#64748B', marginBottom: '2.5rem', fontSize: '1.1rem' }}>
