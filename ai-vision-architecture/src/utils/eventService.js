@@ -1,5 +1,5 @@
 /**
- * Event data service for the AI Vision Architecture application
+ * Event data service for the Event Management Company application
  * This module provides functions to fetch and manage event data
  */
 

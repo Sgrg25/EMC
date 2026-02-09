@@ -24,7 +24,7 @@ const sendCompletionNotification = async (to, eventName, dashboardUrl) => {
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 
     const mailOptions = {
-        from: `"AI Vision Architecture" <${SMTP_CONFIG.auth.user}>`,
+        from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject: `Processing Complete: ${eventName}`,
         text: `Great news! The processing for your event "${eventName}" is complete. You can view the results here: ${dashboardUrl}`,
@@ -68,10 +68,10 @@ const sendCompletionNotification = async (to, eventName, dashboardUrl) => {
 
                     <!-- Modern Footer -->
                     <div style="background-color: #0f172a; padding: 40px; text-align: center;">
-                        <p style="margin: 0; font-size: 14px; color: #94a3b8; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;">AI Vision Architecture</p>
+                        <p style="margin: 0; font-size: 14px; color: #94a3b8; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;">Event Management Company</p>
                         <div style="height: 1px; background: rgba(255,255,255,0.1); width: 80px; margin: 0 auto 20px;"></div>
                         <p style="margin: 0; font-size: 12px; color: #475569;">
-                            &copy; ${new Date().getFullYear()} AI Vision Architecture. Professional intelligence for professional events.
+                            &copy; ${new Date().getFullYear()} Event Management Company. Professional intelligence for professional events.
                         </p>
                     </div>
                 </div>

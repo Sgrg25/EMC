@@ -49,7 +49,7 @@ const Footer = ({ style, className }) => {
           <div>
             <div style={{ color: '#F8FAFC', fontWeight: '700', fontSize: '1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <div style={{ width: '8px', height: '8px', background: '#60A5FA', borderRadius: '50%' }}></div>
-              AI Vision Architecture
+              Event Management Company
             </div>
             <p style={{ color: '#BFDBFE', maxWidth: '300px', lineHeight: '1.5', margin: 0 }}>
               Advanced biometric identity resolution and event photo management system. Built for scale and precision.

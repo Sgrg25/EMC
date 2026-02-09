@@ -811,11 +811,12 @@ def pre_clustering_grouping(embeddings, similarity_matrix, similarity_threshold=
     return labels
 
 def trigger_completion_email(event_id: int):
-    """Fetch organizer details and trigger the completion notification email"""
+    """Fetch organizer and attendees details and trigger completion notification emails"""
     try:
         if not execute_query:
             return
 
+        # 1. NOTIFY ORGANIZER
         # Fetch organizer email and event name
         organizer_data = execute_query(
             "SELECT u.email, e.name FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
@@ -824,29 +825,61 @@ def trigger_completion_email(event_id: int):
         
         if not organizer_data or not organizer_data[0].get('email'):
             logger.warning(f"Could not find organizer email for event {event_id}")
-            return
+        else:
+            organizer_email = organizer_data[0]['email']
+            event_name = organizer_data[0]['name']
             
-        organizer_email = organizer_data[0]['email']
-        event_name = organizer_data[0]['name']
+            # Construct organizer dashboard URL
+            organizer_dashboard_url = f"http://localhost:5173/ZAF/organizer/event/{event_id}/dashboard"
+            
+            # Path to organizer node service
+            organizer_service_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "completion_service.js")
+            
+            # Start organizer process in background
+            subprocess.Popen([
+                "node", organizer_service_path,
+                organizer_email,
+                event_name,
+                organizer_dashboard_url
+            ])
+            logger.info(f"✅ Organizer completion notification process started for {organizer_email}")
+
+        # 2. NOTIFY ATTENDEES
+        attendees = execute_query(
+            "SELECT id, name, email FROM attendees WHERE event_id = %s",
+            (event_id,)
+        )
         
-        # Construct dashboard URL
-        # Note: Origin is hardcoded to localhost:3000 as per common development setup
-        dashboard_url = f"http://localhost:5173/ZAF/organizer/event/{event_id}/dashboard"
-        
-        # Path to node service
-        service_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "completion_service.js")
-        
-        # Start process in background
-        subprocess.Popen([
-            "node", service_path,
-            organizer_email,
-            event_name,
-            dashboard_url
-        ])
-        logger.info(f"✅ Completion notification process started for {organizer_email}")
+        if attendees:
+            event_name = organizer_data[0]['name'] if organizer_data else "Your Recent Event"
+            attendee_service_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "attendee_notification.js")
+            
+            for attendee in attendees:
+                if not attendee.get('email'):
+                    continue
+                
+                attendee_name = attendee.get('name', 'Attendee')
+                attendee_email = attendee['email']
+                attendee_id = attendee['id']
+                
+                # Construct attendee dashboard URL
+                attendee_dashboard_url = f"http://localhost:5173/attendee/dashboard/attendee-{attendee_id}?eventId={event_id}"
+                
+                # Start attendee process in background
+                subprocess.Popen([
+                    "node", attendee_service_path,
+                    attendee_email,
+                    attendee_name,
+                    event_name,
+                    attendee_dashboard_url
+                ])
+                logger.info(f"✅ Attendee notification process started for {attendee_email}")
+        else:
+            logger.info(f"No attendees found to notify for event {event_id}")
         
     except Exception as e:
-        logger.error(f"❌ Failed to trigger completion notification: {e}")
+        logger.error(f"❌ Failed to trigger completion notifications: {e}")
+
 
 def process_training_job(training_job_id: int, event_id: int):
     """

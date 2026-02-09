@@ -24,7 +24,7 @@ const sendEmail = async (to, subject, eventName, photographerName) => {
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 
     const mailOptions = {
-        from: `"AI Vision Architecture" <${SMTP_CONFIG.auth.user}>`,
+        from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject,
         text: `The photographer ${photographerName} has completed uploading photos for ${eventName}. You can now review the photos and start face clustering.`,
@@ -98,7 +98,7 @@ const sendEmail = async (to, subject, eventName, photographerName) => {
                     </div>
                     
                     <div class="footer">
-                        <p>© 2026 AI Vision Architecture. All rights reserved.</p>
+                        <p>© 2026 Event Management Company. All rights reserved.</p>
                         <p>This is an automated system message. Please do not reply directly to this email.</p>
                     </div>
                 </div>

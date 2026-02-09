@@ -1,5 +1,5 @@
 """
-Main API entry point for AI Vision Architecture
+Main API entry point for Event Management Company
 This module serves as the primary entrypoint for all API functionality
 """
 
@@ -46,7 +46,7 @@ logger = logging.getLogger("main_api")
 
 # Create the main FastAPI application
 app = FastAPI(
-    title="AI Vision Architecture API",
+    title="Event Management Company API",
     description="API for face recognition and photo upload functionality",
     version="1.0.0"
 )
@@ -73,7 +73,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 async def read_root():
     """Root endpoint with API information"""
     return {
-        "app": "AI Vision Architecture API",
+        "app": "Event Management Company API",
         "version": "1.0.0",
         "status": "running",
         "endpoints": {

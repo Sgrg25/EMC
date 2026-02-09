@@ -29,7 +29,7 @@ const sendEmail = async (to, subject, code) => {
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 
     const mailOptions = {
-        from: `"AI Vision Architecture" <${SMTP_CONFIG.auth.user}>`,
+        from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject,
         text: `Your authentication code is: ${code}`,
@@ -37,7 +37,7 @@ const sendEmail = async (to, subject, code) => {
             <div style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
                 <h2 style="color: #4CAF50;">Authentication Code</h2>
                 <p>Hello,</p>
-                <p>Your authentication code for the AI Vision Architecture portal is:</p>
+                <p>Your authentication code for the Event Management Company portal is:</p>
                 <h1 style="color: #4CAF50; font-size: 32px; letter-spacing: 6px;">
                     ${code}
                 </h1>

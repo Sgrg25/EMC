@@ -44,7 +44,7 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
     }
 
     const mailOptions = {
-        from: `"AI Vision Architecture" <${SMTP_CONFIG.auth.user}>`,
+        from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject,
         text: `Invitation: ${eventName}. Access your portal: ${registrationUrl}`,
@@ -101,9 +101,9 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
                     </div>
 
                     <div style="background-color: #1a202c; padding: 40px 30px; text-align: center;">
-                        <p style="margin: 0 0 15px; font-size: 14px; color: #718096; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;">AI Vision Architecture</p>
+                        <p style="margin: 0 0 15px; font-size: 14px; color: #718096; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;">Event Management Company</p>
                         <p style="margin: 0; font-size: 12px; color: #4a5568;">
-                            &copy; ${new Date().getFullYear()} AI Vision Architecture. Crafted for exclusivity and intelligence.
+                            &copy; ${new Date().getFullYear()} Event Management Company. Crafted for exclusivity and intelligence.
                         </p>
                     </div>
                 </div>
