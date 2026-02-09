@@ -5,7 +5,7 @@ import {
     Upload, Calendar, MapPin, ArrowLeft, CheckCircle,
     FolderOpen, Image as ImageIcon, Clock, FileText,
     UploadCloud, HardDrive, Trash2, Eye, Layout, ChevronRight,
-    MoreHorizontal, Camera, LogOut, Home, Bell, AlertCircle, Cpu
+    MoreHorizontal, Camera, LogOut, Home, Bell, AlertCircle, Cpu, X, AlertTriangle
 } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
@@ -27,7 +27,7 @@ const StandardCard = ({ children, style = {} }) => (
     </div>
 );
 
-const UploadActionCard = ({ title, description, icon: Icon, onClick, color = 'indigo' }) => {
+const UploadActionCard = ({ title, description, icon: Icon, onClick, color = 'indigo', disabled = false, style = {} }) => {
     const colorMap = {
         indigo: { bg: '#EEF2FF', text: '#4F46E5', border: '#C7D2FE' },
         blue: { bg: '#EFF6FF', text: '#2563EB', border: '#BFDBFE' }
@@ -36,23 +36,27 @@ const UploadActionCard = ({ title, description, icon: Icon, onClick, color = 'in
 
     return (
         <motion.button
-            whileHover={{ y: -2, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05)' }}
-            whileTap={{ scale: 0.99 }}
-            onClick={onClick}
+            whileHover={disabled ? {} : { y: -2, boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05)' }}
+            whileTap={disabled ? {} : { scale: 0.99 }}
+            onClick={disabled ? undefined : onClick}
+            disabled={disabled}
             style={{
                 background: 'white',
                 border: '1px solid #E2E8F0',
                 borderRadius: '16px',
                 padding: '2rem',
                 textAlign: 'left',
-                cursor: 'pointer',
+                cursor: disabled ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1.25rem',
                 width: '100%',
                 transition: 'all 0.2s',
                 position: 'relative',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                opacity: disabled ? 0.5 : 1,
+                pointerEvents: disabled ? 'none' : 'auto',
+                ...style
             }}
         >
             <div style={{
@@ -108,6 +112,11 @@ const PhotographerEventPage = () => {
     });
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
+
+    // Upload Complete Modal State
+    const [showCompleteModal, setShowCompleteModal] = useState(false);
+    const [isMarkingComplete, setIsMarkingComplete] = useState(false);
+
 
     useEffect(() => {
         const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
@@ -262,6 +271,30 @@ const PhotographerEventPage = () => {
         });
     };
 
+    const handleMarkComplete = async () => {
+        setIsMarkingComplete(true);
+        try {
+            const response = await fetch(`http://localhost:8000/face/photographer/event/${eventId}/complete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                addToast('Upload marked as complete', 'success');
+                setShowCompleteModal(false);
+                await loadEventData();
+            } else {
+                addToast('Failed to mark upload as complete', 'error');
+            }
+        } catch (error) {
+            console.error('Error marking complete:', error);
+            addToast('Failed to mark upload as complete', 'error');
+        } finally {
+            setIsMarkingComplete(false);
+        }
+    };
+
     if (loading) {
         return (
             <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
@@ -329,8 +362,34 @@ const PhotographerEventPage = () => {
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '1rem' }}>
+                        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                             <StatItem icon={ImageIcon} value={event?.photo_count || 0} label="Total Photos" />
+                            {event?.photos_upload_complete !== 1 && (
+                                <button
+                                    onClick={() => setShowCompleteModal(true)}
+                                    style={{
+                                        padding: '0.75rem 1.5rem',
+                                        borderRadius: '10px',
+                                        background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                                        color: 'white',
+                                        border: 'none',
+                                        fontSize: '0.9rem',
+                                        fontWeight: '600',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.5rem',
+                                        boxShadow: '0 4px 12px rgba(5, 150, 105, 0.3)',
+                                        transition: 'all 0.2s',
+                                        whiteSpace: 'nowrap'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
+                                    onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                                >
+                                    <CheckCircle size={18} />
+                                    Upload Complete
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -341,20 +400,35 @@ const PhotographerEventPage = () => {
                     {/* Left Column: Actions */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                         <h3 style={{ fontSize: '0.95rem', fontWeight: '700', color: '#64748B', letterSpacing: '0.05em' }}>ACTIONS</h3>
+
+                        {event?.photos_upload_complete === 1 && (
+                            <StandardCard style={{ background: '#ecfdf5', border: '1px solid #6ee7b7' }}>
+                                <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                                    <div style={{ minWidth: '24px', color: '#059669' }}><CheckCircle size={24} /></div>
+                                    <div style={{ fontSize: '0.85rem', color: '#047857', lineHeight: 1.5 }}>
+                                        <strong style={{ display: 'block', color: '#065f46', marginBottom: '0.25rem' }}>Upload Finalized</strong>
+                                        This event's upload has been marked as complete. Upload and delete actions are now disabled.
+                                    </div>
+                                </div>
+                            </StandardCard>
+                        )}
+
                         <UploadActionCard
                             title="Upload Folder"
-                            description="Bulk upload an entire directory structure at once."
+                            description={event?.photos_upload_complete === 1 ? "Upload disabled - marked complete" : "Bulk upload an entire directory structure at once."}
                             icon={FolderOpen}
                             color="blue"
-                            onClick={() => !isUploading && folderInputRef.current?.click()}
+                            onClick={() => folderInputRef.current?.click()}
+                            disabled={isUploading || event?.photos_upload_complete === 1}
                         />
 
                         <UploadActionCard
                             title="Upload Photos"
-                            description="Select generic image files (JPG, PNG) from your device."
+                            description={event?.photos_upload_complete === 1 ? "Upload disabled - marked complete" : "Select generic image files (JPG, PNG) from your device."}
                             icon={ImageIcon}
                             color="indigo"
-                            onClick={() => !isUploading && fileInputRef.current?.click()}
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={isUploading || event?.photos_upload_complete === 1}
                         />
 
 
@@ -486,6 +560,149 @@ const PhotographerEventPage = () => {
                                 Status: <span style={{ color: '#059669', fontWeight: '600' }}>{uploadProgress < 100 ? 'Uploading' : 'Live Syncing'}</span>
                             </div>
                         </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Upload Complete Confirmation Modal */}
+            <AnimatePresence>
+                {showCompleteModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            background: 'rgba(0, 0, 0, 0.5)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 200,
+                            padding: '1rem'
+                        }}
+                        onClick={() => !isMarkingComplete && setShowCompleteModal(false)}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                background: 'white',
+                                borderRadius: '16px',
+                                maxWidth: '500px',
+                                width: '100%',
+                                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                                overflow: 'hidden'
+                            }}
+                        >
+                            <div style={{
+                                padding: '1.5rem',
+                                borderBottom: '1px solid #E2E8F0',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        borderRadius: '10px',
+                                        background: '#FEF2F2',
+                                        color: '#DC2626',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}>
+                                        <AlertTriangle size={22} />
+                                    </div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
+                                        Finalize Upload?
+                                    </h3>
+                                </div>
+                                <button
+                                    onClick={() => setShowCompleteModal(false)}
+                                    disabled={isMarkingComplete}
+                                    style={{
+                                        background: 'transparent',
+                                        border: 'none',
+                                        color: '#94A3B8',
+                                        cursor: 'pointer',
+                                        padding: '0.25rem'
+                                    }}
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div style={{ padding: '1.5rem' }}>
+                                <div style={{
+                                    background: '#FEF2F2',
+                                    border: '1px solid #FCA5A5',
+                                    borderRadius: '12px',
+                                    padding: '1rem',
+                                    marginBottom: '1.25rem'
+                                }}>
+                                    <p style={{
+                                        fontSize: '0.9rem',
+                                        color: '#991B1B',
+                                        lineHeight: 1.6,
+                                        margin: 0
+                                    }}>
+                                        <strong>Warning:</strong> Once you mark this upload as complete, you will <strong>no longer be able to upload or delete photos</strong> for this event. This action cannot be undone.
+                                    </p>
+                                </div>
+
+                                <p style={{ fontSize: '0.95rem', color: '#64748B', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+                                    Are you sure you want to finalize the upload for <strong style={{ color: '#1E293B' }}>{event?.name}</strong>? Please confirm that all photos have been uploaded successfully.
+                                </p>
+
+                                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setShowCompleteModal(false)}
+                                        disabled={isMarkingComplete}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            borderRadius: '8px',
+                                            background: 'white',
+                                            border: '1px solid #E2E8F0',
+                                            color: '#64748B',
+                                            fontSize: '0.9rem',
+                                            fontWeight: '600',
+                                            cursor: isMarkingComplete ? 'not-allowed' : 'pointer',
+                                            opacity: isMarkingComplete ? 0.5 : 1
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleMarkComplete}
+                                        disabled={isMarkingComplete}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            borderRadius: '8px',
+                                            background: isMarkingComplete ? '#94A3B8' : 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+                                            border: 'none',
+                                            color: 'white',
+                                            fontSize: '0.9rem',
+                                            fontWeight: '600',
+                                            cursor: isMarkingComplete ? 'not-allowed' : 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.5rem'
+                                        }}
+                                    >
+                                        {isMarkingComplete ? 'Processing...' : (
+                                            <>
+                                                <CheckCircle size={18} />
+                                                Yes, Finalize Upload
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>

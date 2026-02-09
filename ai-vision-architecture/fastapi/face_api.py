@@ -3113,6 +3113,7 @@ async def get_events():
 
 @router.post("/events/create")
 async def create_event(
+    background_tasks: BackgroundTasks,
     name: str = Form(...),
     date: str = Form(...),
     location: str = Form(...),
@@ -3247,6 +3248,21 @@ async def create_event(
         if execute_insert:
             execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (relative_path, event_id))
 
+        # 7. Send notification to photographer if assigned
+        if p_id_int:
+            try:
+                # Fetch photographer email
+                if execute_query_safely:
+                    p_data = execute_query_safely("SELECT email FROM users WHERE id = %s", (p_id_int,))
+                    if p_data and p_data[0].get('email'):
+                        p_email = p_data[0]['email']
+                        # Link to photographer login page
+                        p_link = "http://localhost:5173/ZAF/photographer/login"
+                        background_tasks.add_task(send_photographer_notification, p_email, name, p_link)
+                        logger.info(f"Queued notification for photographer {p_email}")
+            except Exception as e:
+                logger.error(f"Failed to queue photographer notification: {e}")
+
         return {
             "status": "success",
             "success": True,
@@ -3265,6 +3281,124 @@ async def create_event(
     except Exception as e:
         logger.error(f"Error in consolidated create_event: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+
+async def send_photographer_notification(email: str, event_name: str, event_link: str):
+    """Background task to send notification to photographer"""
+    try:
+        script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "photographer_notification.js")
+        subject = f"New Event Assignment: {event_name}"
+        
+        logger.info(f"Sending photographer notification to {email}")
+        
+        args = ["node", script_path, email, subject, event_name, event_link]
+        
+        result = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+        
+        if result.returncode == 0:
+            logger.info(f"Notification successfully sent to {email}")
+        else:
+            error = result.stderr or result.stdout or "Unknown Node.js error"
+            logger.error(f"Node.js notification service failed for {email}: {error}")
+            
+    except Exception as e:
+        logger.error(f"Error in background notification task for {email}: {e}")
+
+@router.post("/photographer/event/{event_id}/complete")
+async def mark_upload_complete(event_id: int, background_tasks: BackgroundTasks):
+    """
+    Mark photographer upload as complete for an event and notify organizer
+    """
+    logger.info(f"Marking upload complete for event {event_id}")
+    
+    try:
+        if not execute_update_safely or not execute_query_safely:
+            raise HTTPException(status_code=500, detail="Database not available")
+        
+        # Update photos_upload_complete flag to 1
+        try:
+            execute_update_safely(
+                "UPDATE events SET photos_upload_complete = 1 WHERE id = %s",
+                (event_id,)
+            )
+        except Exception as db_err:
+            # If column doesn't exist, fall back to status update
+            if "Unknown column" in str(db_err) or (hasattr(db_err, 'errno') and db_err.errno == 1054):
+                logger.warning("photos_upload_complete column missing, using status field")
+                execute_update_safely(
+                    "UPDATE events SET status = %s WHERE id = %s",
+                    ('upload_complete', event_id)
+                )
+            else:
+                raise db_err
+        
+        # Fetch event details and organizer info
+        event_data = execute_query_safely(
+            """
+            SELECT e.name, e.created_by, u.email as organizer_email, u.full_name as organizer_name,
+                   p.full_name as photographer_name
+            FROM events e
+            LEFT JOIN users u ON e.created_by = u.id
+            LEFT JOIN users p ON e.photographer_id = p.id
+            WHERE e.id = %s
+            """,
+            (event_id,)
+        )
+        
+        if event_data and event_data[0].get('organizer_email'):
+            organizer_email = event_data[0]['organizer_email']
+            event_name = event_data[0]['name']
+            photographer_name = event_data[0].get('photographer_name', 'Photographer')
+            
+            # Send notification to organizer
+            background_tasks.add_task(
+                send_organizer_notification,
+                organizer_email,
+                event_name,
+                photographer_name
+            )
+            logger.info(f"Queued organizer notification for {organizer_email}")
+        
+        logger.info(f"Successfully marked upload complete for event {event_id}")
+        
+        return {
+            "status": "success",
+            "message": "Upload marked as complete",
+            "event_id": event_id,
+            "photos_upload_complete": 1
+        }
+        
+    except Exception as e:
+        logger.error(f"Error marking upload complete for event {event_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+async def send_organizer_notification(email: str, event_name: str, photographer_name: str):
+    """Background task to send notification to organizer"""
+    try:
+        script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "organizer_notification.js")
+        subject = f"Upload Complete: {event_name}"
+        
+        logger.info(f"Sending organizer notification to {email}")
+        
+        args = ["node", script_path, email, subject, event_name, photographer_name]
+        
+        result = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+        
+        if result.returncode == 0:
+            logger.info(f"Organizer notification sent successfully to {email}")
+        else:
+            logger.error(f"Failed to send organizer notification: {result.stderr}")
+    except Exception as e:
+        logger.error(f"Error in organizer notification task for {email}: {e}")
 
 # -----------------------------
 # OTP Authentication Endpoints
