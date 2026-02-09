@@ -209,18 +209,6 @@ function AttendeeRegistration() {
                         >
                             Go to Attendee Login
                         </button>
-
-                        <button
-                            onClick={() => {
-                                setSubmitted(false);
-                                setSelfie(null);
-                                setStep(1);
-                                setFormData(prev => ({ ...prev, eventId: '', fullName: '', email: '', phone: '', consent: false }));
-                            }}
-                            style={{ background: 'transparent', border: 'none', color: '#64748B', cursor: 'pointer', fontWeight: '500', fontSize: '0.9rem' }}
-                        >
-                            Register Another Guest
-                        </button>
                     </div>
                 </StandardCard>
             </div>

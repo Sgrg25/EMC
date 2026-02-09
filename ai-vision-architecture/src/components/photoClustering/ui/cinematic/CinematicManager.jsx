@@ -816,7 +816,6 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        justifyContent: 'center',
                         zIndex: 50,
                         paddingTop: 'env(safe-area-inset-top)',
                         paddingBottom: 'env(safe-area-inset-bottom)',
