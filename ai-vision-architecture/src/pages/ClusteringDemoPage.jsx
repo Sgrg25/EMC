@@ -21,7 +21,7 @@ const ClusteringDemoPage = () => {
         } else if (persona === 'photographer') {
             navigate('/photographer/login');
         } else if (persona === 'attendee') {
-            navigate('/event/11');
+            navigate('/attendee/login');
         }
     };
 
@@ -156,12 +156,12 @@ const ClusteringDemoPage = () => {
                             <div className="card-icon-wrapper">
                                 <Users size={32} strokeWidth={1.5} />
                             </div>
-                            <h3 className="card-title">Attendee</h3>
+                            <h3 className="card-title">Attendee Portal</h3>
                             <p className="card-text">
-                                Instant face retrieval and personalized gallery.
+                                Log in to view your personalized gallery.
                             </p>
                             <div className="card-action">
-                                Find Photos <ArrowRight size={18} />
+                                Login / Find Photos <ArrowRight size={18} />
                             </div>
                         </motion.div>
                     </div>

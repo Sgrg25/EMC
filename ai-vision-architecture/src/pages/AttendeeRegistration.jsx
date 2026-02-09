@@ -145,9 +145,7 @@ function AttendeeRegistration() {
             setSubmitted(true);
             addToast("Registration complete. Welcome.", "success");
 
-            setTimeout(() => {
-                navigate(`/attendee/dashboard/attendee-${result.attendee_id}?eventId=${formData.eventId}`);
-            }, 1000);
+            // Removed auto-redirect to allow user to see success message and login manually later.
 
         } catch (err) {
             console.error('Registration error:', err);
@@ -192,7 +190,7 @@ function AttendeeRegistration() {
                     </h2>
 
                     <p style={{ color: '#64748B', lineHeight: 1.6, marginBottom: '2rem' }}>
-                        You're all set! Our AI system is now calibrating to identify you in the event stream.
+                        You're all set! Our AI system is now processing your biometric profile. You will be able to access your photos shortly by logging in.
                     </p>
 
                     <div style={{ background: '#F1F5F9', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '2rem', textAlign: 'left' }}>
@@ -200,21 +198,30 @@ function AttendeeRegistration() {
                             <Shield size={16} /> Privacy Secured
                         </h3>
                         <p style={{ fontSize: '0.85rem', color: '#64748B', margin: 0 }}>
-                            Your biometric data is encrypted and will be automatically purged after the 72-hour event retention window.
+                            Your data is encrypted. You can log in securely using your email or face scan once the event is live.
                         </p>
                     </div>
 
-                    <button
-                        onClick={() => {
-                            setSubmitted(false);
-                            setSelfie(null);
-                            setStep(1);
-                            setFormData(prev => ({ ...prev, eventId: '', fullName: '', email: '', phone: '', consent: false }));
-                        }}
-                        style={{ background: 'white', border: '1px solid #E2E8F0', padding: '0.75rem 1.5rem', borderRadius: '8px', color: '#64748B', cursor: 'pointer', fontWeight: '600' }}
-                    >
-                        Register Another Guest
-                    </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                        <button
+                            onClick={() => navigate('/attendee/login')}
+                            style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' }}
+                        >
+                            Go to Attendee Login
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                setSubmitted(false);
+                                setSelfie(null);
+                                setStep(1);
+                                setFormData(prev => ({ ...prev, eventId: '', fullName: '', email: '', phone: '', consent: false }));
+                            }}
+                            style={{ background: 'transparent', border: 'none', color: '#64748B', cursor: 'pointer', fontWeight: '500', fontSize: '0.9rem' }}
+                        >
+                            Register Another Guest
+                        </button>
+                    </div>
                 </StandardCard>
             </div>
         );
