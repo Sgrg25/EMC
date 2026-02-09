@@ -309,7 +309,7 @@ const Sidebar = ({ style, className, collapsed: propsCollapsed, setCollapsed: pr
             <div className="sidebar-logo-icon">
               <Camera className="text-primary" size={24} />
             </div>
-            {!collapsed && <h2 className="sidebar-title">AI Vision</h2>}
+            {!collapsed && <h2 className="sidebar-title">EMC Portal</h2>}
           </motion.div>
 
           <button

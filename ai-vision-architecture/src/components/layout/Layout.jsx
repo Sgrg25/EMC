@@ -27,7 +27,7 @@ const Layout = () => {
         <header className="top-header">
           <div className="header-container">
             <div className="header-title">
-              <h1>AI Vision Architecture</h1>
+              <h1>Event Management Company</h1>
             </div>
           </div>
         </header>
@@ -38,7 +38,7 @@ const Layout = () => {
 
         <footer>
           <div className="container">
-            <p className="copyright">AI Vision Architecture Reference</p>
+            <p className="copyright">Event Management Company Reference</p>
             <p className="attribution">© 2026 • Zummit DNA Group</p>
           </div>
         </footer>
