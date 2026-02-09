@@ -118,7 +118,7 @@ const OrganizerEventsPage = () => {
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
-                padding: '1.5rem 2rem',
+                padding: '0 2rem 2rem',
                 overflowY: 'auto', /* Scroll internally */
                 maxWidth: '100%',
                 position: 'relative',
