@@ -524,9 +524,9 @@ function EventRegistration() {
                                                 </div>
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                                     {[
-                                                        { id: 'enableFaceDistribution', label: 'Face Recognition Distribution' },
-                                                        { id: 'enableSelfieRegistration', label: 'Selfie Registration' },
-                                                        { id: 'photographyService', label: 'Photography service' }
+                                                        { id: 'enableFaceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
+                                                        { id: 'enableSelfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
+                                                        { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
                                                     ].map((item) => (
                                                         <div key={item.id} onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderRadius: '12px', border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0', backgroundColor: formData[item.id] ? '#F5F7FF' : 'white', cursor: 'pointer' }}>
                                                             <div style={{ width: '20px', height: '20px', borderRadius: '6px', border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1', backgroundColor: formData[item.id] ? '#6366F1' : 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
