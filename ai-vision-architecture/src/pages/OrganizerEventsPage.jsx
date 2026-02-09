@@ -4,10 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import {
     Calendar, MapPin, Plus, ChevronRight,
     Image as ImageIcon, Users, Clock, Settings,
-    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List
+    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List, Trash2
 } from 'lucide-react';
 import '../landing.css';
-import { organizerAPI } from '../services/api';
+import { organizerAPI, eventAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { getEventCover } from '../utils/eventConstants';
 
@@ -55,6 +55,20 @@ const OrganizerEventsPage = () => {
 
         loadEvents();
     }, []);
+
+    const handleDeleteEvent = async (e, eventId) => {
+        e.stopPropagation(); // Prevent card click
+        if (window.confirm('Are you sure you want to delete this event? This action cannot be undone and will delete all photos and data.')) {
+            try {
+                await eventAPI.delete(eventId);
+                setEvents(events.filter(event => event.id !== eventId));
+                addToast('Event deleted successfully', 'success');
+            } catch (err) {
+                console.error("Failed to delete event:", err);
+                addToast('Failed to delete event', 'error');
+            }
+        }
+    };
 
     const filteredEvents = events.filter(e => {
         if (filter === 'all') return true;
@@ -315,6 +329,26 @@ const OrganizerEventsPage = () => {
                                     }}>
                                         {event.status}
                                     </div>
+                                    <button
+                                        onClick={(e) => handleDeleteEvent(e, event.id)}
+                                        style={{
+                                            position: 'absolute', top: '0.5rem', left: '0.5rem',
+                                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                                            backdropFilter: 'blur(4px)',
+                                            padding: '6px', borderRadius: '6px',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            transition: 'all 0.2s',
+                                            color: '#EF4444',
+                                            zIndex: 10
+                                        }}
+                                        title="Delete Event"
+                                        onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FEE2E2'; e.currentTarget.style.transform = 'scale(1.1)'; }}
+                                        onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.9)'; e.currentTarget.style.transform = 'scale(1)'; }}
+                                    >
+                                        <Trash2 size={14} strokeWidth={2.5} />
+                                    </button>
                                 </div>
 
                                 <div style={{ padding: '0.85rem', display: 'flex', flexDirection: 'column', flex: 1 }}>

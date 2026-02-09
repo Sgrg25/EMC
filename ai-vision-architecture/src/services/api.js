@@ -82,6 +82,15 @@ export const eventAPI = {
     getById: async (eventId) => {
         return apiCall(`/face/events/${eventId}`);
     },
+
+    /**
+     * Delete an event
+     */
+    delete: async (eventId) => {
+        return apiCall(`/face/events/${eventId}`, {
+            method: 'DELETE',
+        });
+    },
 };
 
 // ==========================================

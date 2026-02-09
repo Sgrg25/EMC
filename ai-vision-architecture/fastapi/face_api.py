@@ -72,7 +72,74 @@ def ping():
 async def favicon():
     return JSONResponse(status_code=204)
 
-# Base directory - one level up from this file
+@router.delete("/events/{event_id}")
+async def delete_event(event_id: int):
+    """
+    Delete an event and all associated data (photos, embeddings, database records)
+    """
+    if not has_database:
+        raise HTTPException(status_code=503, detail="Database not available")
+    
+    logger.info(f"Deletion requested for event {event_id}")
+    
+    try:
+        # 1. Verify event exists
+        events = execute_query("SELECT * FROM events WHERE id = %s", (event_id,))
+        if not events:
+            raise HTTPException(status_code=404, detail="Event not found")
+            
+        # 2. Delete physical files
+        BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        
+        # Delete photos (uploads/event_{id})
+        uploads_path = os.path.join(BASE_DIR, 'uploads', f'event_{event_id}')
+        if os.path.exists(uploads_path):
+            try:
+                shutil.rmtree(uploads_path)
+                logger.info(f"Deleted uploads directory: {uploads_path}")
+            except Exception as e:
+                logger.error(f"Failed to delete uploads directory: {e}")
+
+        # Delete embeddings (cleanup individual files referenced in DB)
+        old_faces = execute_query(
+            """SELECT f.embedding_path 
+            FROM faces f 
+            JOIN photos p ON f.photo_id = p.id 
+            WHERE p.event_id = %s AND f.embedding_path IS NOT NULL""",
+            (event_id,)
+        )
+        if old_faces:
+             for face in old_faces:
+                path = face.get('embedding_path')
+                if path:
+                    full_path = os.path.join(BASE_DIR, path)
+                    if os.path.exists(full_path):
+                        try:
+                            os.remove(full_path)
+                        except:
+                            pass
+        
+        # Delete downloads (zip files)
+        downloads_path = os.path.join(BASE_DIR, 'downloads', f'event_{event_id}')
+        if os.path.exists(downloads_path):
+             try:
+                shutil.rmtree(downloads_path)
+                logger.info(f"Deleted downloads directory: {downloads_path}")
+             except Exception as e:
+                logger.error(f"Failed to delete downloads directory: {e}")
+        
+        # 3. Delete from Database
+        # Due to ON DELETE CASCADE on foreign keys, deleting the event record 
+        # should automatically delete related photos, faces, clusters, and attendees
+        execute_update("DELETE FROM events WHERE id = %s", (event_id,))
+        logger.info(f"Deleted event {event_id} from database")
+        
+        return {"status": "success", "message": f"Event {event_id} and all data deleted"}
+
+    except Exception as e:
+        logger.error(f"Error deleting event {event_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 svm_model = None
 label_encoder = None
