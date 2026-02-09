@@ -67,7 +67,7 @@ function App() {
   // Check if we are on a landing style page
   const isLanding = path === '/' || path === '/events' ||
     path === '/organizer/login' || path === '/organizer/register' ||
-    path === '/clustering-demo' ||
+
     path === '/event-registration' ||
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
@@ -83,7 +83,8 @@ function App() {
     path.includes('/dashboard') ||
     path.includes('/cluster') ||
     path.includes('/attendance') ||
-    path.includes('/photo-clustering')
+    path.includes('/photo-clustering') ||
+    path === '/clustering-demo'
   );
 
   return (
