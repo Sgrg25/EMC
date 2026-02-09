@@ -255,7 +255,7 @@ body {
 /* Default no-padding rule (Mobile first) */
 .main-content.no-padding {
   padding: 0;
-  padding-top: calc(60px + var(--safe-top));
+  padding-top: 0; /* User requested no separate padding */
   padding-bottom: 0;
 }
 
