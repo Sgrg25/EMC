@@ -83,7 +83,12 @@ function AttendancePage() {
                 </motion.p>
             </div>
 
-            <div className="grid grid-2" style={{ gap: '2rem', marginBottom: '3rem' }}>
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: '1.5rem',
+                marginBottom: '3rem'
+            }}>
                 {/* Demo Camera View */}
                 <motion.div
                     initial={{ x: -20, opacity: 0 }}

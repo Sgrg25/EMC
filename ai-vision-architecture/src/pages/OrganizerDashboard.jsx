@@ -429,7 +429,7 @@ const OrganizerDashboard = () => {
 
     return (
         <div style={{
-            height: '100vh',
+            height: '100dvh',
             width: '100%',
             backgroundColor: '#F8FAFC',
             backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
@@ -438,7 +438,7 @@ const OrganizerDashboard = () => {
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            maxHeight: '100vh',
+            maxHeight: '100dvh',
             fontFamily: '"Inter", -apple-system, sans-serif',
             position: 'relative'
         }}>
@@ -457,10 +457,12 @@ const OrganizerDashboard = () => {
 
             {/* Header */}
             <header style={{
-                padding: '1rem 2rem',
+                padding: '0.75rem 1rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem',
                 borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
                 backgroundColor: 'rgba(255, 255, 255, 0.8)',
                 backdropFilter: 'blur(16px)',
@@ -493,24 +495,20 @@ const OrganizerDashboard = () => {
 
             <div style={{
                 flex: 1,
-                overflow: 'hidden',
                 padding: '1rem',
                 position: 'relative',
-                zIndex: 1
+                zIndex: 1,
+                overflowY: 'auto',
+                overflowX: 'hidden'
             }}>
-                <div style={{
-                    maxWidth: '1600px', /* Increased width to use more screen real estate */
-                    height: '100%',
-                    margin: '0 auto',
+                <div className="dashboard-container" style={{
                     display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 1fr)', /* Adjusted ratio */
-                    gap: '1.25rem',
-                    alignItems: 'stretch',
-                    overflow: 'hidden'
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gap: '1.5rem'
                 }}>
 
                     {/* LEFT COLUMN: Main Workflow */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%', minHeight: 0 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
                         {/* Enhanced Status Banner for Live Ingestion */}
                         {/* {(() => {
@@ -583,7 +581,8 @@ const OrganizerDashboard = () => {
                         })()} */}
 
                         {/* 1. Hero / Metrics Row */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', flexShrink: 0 }}>
+                        {/* 1. Hero / Metrics Row */}
+                        <div className="dashboard-metrics-grid" style={{ flexShrink: 0 }}>
                             <MetricCard
                                 label="Total Photos"
                                 value={trainingMetrics.total_photos || stats.photos || 0}
@@ -606,7 +605,8 @@ const OrganizerDashboard = () => {
                         </div>
 
                         {/* 2. Primary Actions Area */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', flexShrink: 0 }}>
+                        {/* 2. Primary Actions Area */}
+                        <div className="dashboard-actions-grid" style={{ flexShrink: 0 }}>
                             {/* Run AI Processing Card */}
                             <motion.button
                                 whileHover={{ translateY: -2 }}
@@ -713,8 +713,8 @@ const OrganizerDashboard = () => {
 
                     </div>
 
-                    {/* RIGHT COLUMN: Sidebar (Scrollable if content overflows) */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%', overflowY: 'auto', paddingRight: '0.25rem' }}>
+                    {/* RIGHT COLUMN: Sidebar */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
                         {/* QR Code Card */}
                         <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', flexShrink: 0 }}>

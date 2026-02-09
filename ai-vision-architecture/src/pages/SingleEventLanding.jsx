@@ -158,7 +158,7 @@ function SingleEventLanding() {
     }
 
     return (
-        <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ minHeight: '100dvh', backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', position: 'relative', overflow: 'hidden' }}>
 
             {/* Background Decoration */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
@@ -202,7 +202,7 @@ function SingleEventLanding() {
                             EVENT GALLERY ACCESS
                         </div>
 
-                        <h1 style={{ fontSize: '3.5rem', fontWeight: '800', lineHeight: 1.1, color: '#1E293B', marginBottom: '1.5rem', letterSpacing: '-0.03em' }}>
+                        <h1 style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: '800', lineHeight: 1.1, color: '#1E293B', marginBottom: '1.5rem', letterSpacing: '-0.03em' }}>
                             {event?.name}
                         </h1>
 
@@ -228,7 +228,8 @@ function SingleEventLanding() {
                                     cursor: 'pointer',
                                     display: 'flex', alignItems: 'center', gap: '0.75rem',
                                     boxShadow: '0 4px 6px -1px rgba(30, 41, 59, 0.3)',
-                                    minWidth: '436px',
+                                    width: '100%',
+                                    maxWidth: '436px',
                                     justifyContent: 'center'
                                 }}
                             >

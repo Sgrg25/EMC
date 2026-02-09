@@ -816,7 +816,12 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        justifyContent: 'center',
                         zIndex: 50,
+                        paddingTop: 'env(safe-area-inset-top)',
+                        paddingBottom: 'env(safe-area-inset-bottom)',
+                        paddingLeft: 'env(safe-area-inset-left)',
+                        paddingRight: 'env(safe-area-inset-right)',
                     }}
                 >
                     <div style={{
@@ -866,8 +871,8 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
                 whileTap={{ scale: 0.9 }}
                 style={{
                     position: 'absolute',
-                    top: 20,
-                    left: 20,
+                    top: 'calc(20px + env(safe-area-inset-top))',
+                    left: 'calc(20px + env(safe-area-inset-left))',
                     width: 44,
                     height: 44,
                     borderRadius: '50%',

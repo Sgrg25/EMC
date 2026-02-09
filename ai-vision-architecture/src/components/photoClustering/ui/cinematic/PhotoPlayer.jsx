@@ -649,7 +649,7 @@ const PhotoPlayer = ({
                 transition={{ duration: 0.4 }}
                 style={{
                     position: 'absolute',
-                    bottom: 40,
+                    bottom: 'calc(40px + env(safe-area-inset-bottom))',
                     left: 0,
                     right: 0,
                     display: 'flex',
@@ -679,23 +679,30 @@ const PhotoPlayer = ({
                         onClick={onSeek}
                         style={{
                             width: '100%',
+                            height: 20, /* Increased hit area */
+                            display: 'flex',
+                            alignItems: 'center',
+                            cursor: 'pointer',
+                            position: 'relative',
+                        }}
+                    >
+                        <div style={{
+                            width: '100%',
                             height: 6,
                             background: 'rgba(255,255,255,0.15)',
                             borderRadius: 10,
-                            cursor: 'pointer',
-                            position: 'relative',
                             overflow: 'hidden',
-                        }}
-                    >
-                        <motion.div
-                            animate={{ width: `${progress}%` }}
-                            transition={{ duration: 0.1 }}
-                            style={{
-                                height: '100%',
-                                background: TOKENS.gradients.gold,
-                                borderRadius: 10,
-                            }}
-                        />
+                        }}>
+                            <motion.div
+                                animate={{ width: `${progress}%` }}
+                                transition={{ duration: 0.1 }}
+                                style={{
+                                    height: '100%',
+                                    background: TOKENS.gradients.gold,
+                                    borderRadius: 10,
+                                }}
+                            />
+                        </div>
                     </div>
 
                     {/* Buttons Row */}

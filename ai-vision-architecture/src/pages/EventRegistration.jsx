@@ -224,7 +224,7 @@ function EventRegistration() {
 
                 <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                        <StandardCard style={{ maxWidth: '1000px', width: '100%', display: 'grid', gridTemplateColumns: 'minmax(350px, 1fr) 1.5fr', overflow: 'hidden' }}>
+                        <StandardCard className="event-payment-grid" style={{ maxWidth: '1000px', width: '100%', overflow: 'hidden' }}>
                             {/* Left Side: Summary */}
                             <div style={{ background: '#F8FAFC', borderRight: '1px solid #E2E8F0', padding: '2.5rem' }}>
                                 <div style={{ marginBottom: '2rem' }}>
@@ -272,7 +272,7 @@ function EventRegistration() {
                                 </h3>
 
                                 <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                    <div className="billing-name-grid">
                                         <div>
                                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>Organizer Name</label>
                                             <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="John Doe" defaultValue={formData.ownerName} />
@@ -288,7 +288,7 @@ function EventRegistration() {
                                         <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="e.g., 123 Business Way" />
                                     </div>
 
-                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+                                    <div className="billing-address-grid">
                                         <div>
                                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>City</label>
                                             <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="Bangalore" />
@@ -561,11 +561,18 @@ function EventRegistration() {
                                     </motion.div>
                                 </AnimatePresence>
 
-                                <div style={{ display: 'flex', gap: '1rem', marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid #F1F5F9' }}>
+                                <div style={{
+                                    display: 'flex',
+                                    gap: '1rem',
+                                    marginTop: '3rem',
+                                    paddingTop: '1.5rem',
+                                    borderTop: '1px solid #F1F5F9',
+                                    flexWrap: 'wrap' // Allow wrapping on small screens
+                                }}>
                                     {activeTab > 0 && (
-                                        <button type="button" onClick={() => setActiveTab(activeTab - 1)} style={{ padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '600', border: '1px solid #E2E8F0', background: 'white', color: '#64748B', cursor: 'pointer' }}>Back</button>
+                                        <button type="button" onClick={() => setActiveTab(activeTab - 1)} style={{ padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '600', border: '1px solid #E2E8F0', background: 'white', color: '#64748B', cursor: 'pointer', flex: '1 1 auto' }}>Back</button>
                                     )}
-                                    <button type="submit" disabled={isSubmitting} style={{ flex: 1, padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}>
+                                    <button type="submit" disabled={isSubmitting} style={{ flex: '2 1 200px', padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}>
                                         {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Create Event' : 'Continue')}
                                     </button>
                                 </div>

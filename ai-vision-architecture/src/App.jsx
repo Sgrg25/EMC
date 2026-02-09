@@ -33,11 +33,18 @@ import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
 function AppLayout({ children, isLanding }) {
+  const [collapsed, setCollapsed] = React.useState(false);
+
+  // Update CSS variable on :root to ensure it cascades to all elements
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--sidebar-width', collapsed ? '80px' : '280px');
+  }, [collapsed]);
+
   // Sidebar is always visible now.
   // We use isLanding ONLY to adjust the main container's padding/width constrains.
   return (
     <div className="app">
-      <Sidebar />
+      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
       <main className={`main-content ${isLanding ? 'landing-mode' : ''}`}>
         <AnimatePresence>
           {children}

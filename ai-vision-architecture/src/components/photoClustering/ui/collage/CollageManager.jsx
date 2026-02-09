@@ -73,17 +73,20 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
             background: TOKENS.colors.background,
             display: 'flex', flexDirection: 'column',
             fontFamily: '"Inter", -apple-system, sans-serif',
-            color: TOKENS.colors.text
+            color: TOKENS.colors.text,
+            overflow: 'hidden'
         }}>
             {/* Header */}
             <header style={{
-                padding: '1rem 2rem',
+                padding: '1rem',
                 backgroundColor: 'rgba(255, 255, 255, 0.9)',
                 backdropFilter: 'blur(12px)',
                 borderBottom: `1px solid ${TOKENS.colors.border}`,
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center',
+                gap: '0.75rem',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                zIndex: 10
+                zIndex: 10,
+                flexShrink: 0
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     <button
@@ -133,16 +136,16 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
             </header>
 
             {/* Main Content */}
-            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+            <div className="collage-main-content" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
                 {/* Sidebar Controls */}
-                <div style={{
-                    width: '320px',
+                <div className="collage-sidebar" style={{
                     background: TOKENS.colors.surface,
-                    borderRight: `1px solid ${TOKENS.colors.border}`,
                     padding: '1.5rem',
                     overflowY: 'auto',
-                    display: 'flex', flexDirection: 'column', gap: '2rem'
+                    display: 'flex', flexDirection: 'column', gap: '2rem',
+                    zIndex: 20,
+                    flexShrink: 0
                 }}>
                     <div>
                         <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700' }}>Layout Style</h3>
@@ -238,12 +241,12 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                             display: 'grid',
                             gap: `${gap}px`,
                             backgroundColor: 'white', // Ensure gap is white 
-                            // Dynamic grid logic
+                            // Dynamic grid logic - using max-width for responsiveness
                             ...(activeLayout.isMasonry
-                                ? { gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gridAutoRows: '200px', width: '800px' }
+                                ? { gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gridAutoRows: '150px', maxWidth: '100%', width: '100%' }
                                 : activeLayout.isFeatured
-                                    ? { gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(2, 240px)', width: '900px' }
-                                    : { gridTemplateColumns: `repeat(${activeLayout.columns}, 1fr)`, width: '900px' }
+                                    ? { gridTemplateColumns: 'repeat(3, 1fr)', gridTemplateRows: 'repeat(2, minmax(150px, 240px))', maxWidth: '100%', width: '100%' }
+                                    : { gridTemplateColumns: `repeat(${activeLayout.columns}, 1fr)`, maxWidth: '100%', width: '100%' }
                             )
                         }}>
                             {photos.slice(0, 9).map((url, i) => { // Limit to 9 for now for better preview

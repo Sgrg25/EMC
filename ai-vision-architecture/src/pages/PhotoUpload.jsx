@@ -239,6 +239,7 @@ function PhotoUpload() {
 
                 <div
                     className={`upload-zone ${dragActive ? 'drag-over' : ''}`}
+                    style={{ padding: '2rem' }}
                     onDragEnter={handleDrag}
                     onDragLeave={handleDrag}
                     onDragOver={handleDrag}
@@ -270,8 +271,8 @@ function PhotoUpload() {
 
                         <div style={{
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-                            gap: '1rem',
+                            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+                            gap: '0.75rem',
                             marginBottom: '2rem'
                         }}>
                             {uploadedFiles.map(file => (

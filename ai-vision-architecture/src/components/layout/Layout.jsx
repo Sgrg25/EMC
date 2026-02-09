@@ -4,7 +4,7 @@ import Sidebar from './Sidebar';
 
 const Layout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  
+
   // Close mobile menu on wider screens
   useEffect(() => {
     const handleResize = () => {
@@ -21,7 +21,7 @@ const Layout = () => {
     <div className="layout">
       {/* Sidebar component */}
       <Sidebar />
-      
+
       {/* Main content */}
       <div className="main-content">
         <header className="top-header">
@@ -31,11 +31,11 @@ const Layout = () => {
             </div>
           </div>
         </header>
-        
+
         <main>
           <Outlet />
         </main>
-        
+
         <footer>
           <div className="container">
             <p className="copyright">AI Vision Architecture Reference</p>

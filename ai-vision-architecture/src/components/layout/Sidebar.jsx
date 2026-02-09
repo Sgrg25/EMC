@@ -23,9 +23,17 @@ import {
   ChevronsLeft
 } from 'lucide-react';
 
-const Sidebar = ({ style, className }) => {
-  const [collapsed, setCollapsed] = useState(false);
+const Sidebar = ({ style, className, collapsed: propsCollapsed, setCollapsed: propsSetCollapsed }) => {
+  // Support both controlled (via props) and uncontrolled (internal state) modes
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+  const isControlled = propsCollapsed !== undefined && propsSetCollapsed !== undefined;
+  const collapsed = isControlled ? propsCollapsed : internalCollapsed;
+  const setCollapsed = isControlled ? propsSetCollapsed : setInternalCollapsed;
+
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Note: CSS variable is now set by App.jsx when controlled
+
   const [openDropdowns, setOpenDropdowns] = useState({
     eventEmc: true,
     organizer: true,
@@ -259,7 +267,7 @@ const Sidebar = ({ style, className }) => {
         onClick={() => setMobileOpen(!mobileOpen)}
         style={{
           position: 'fixed',
-          top: '20px',
+          top: 'calc(20px + var(--safe-top))',
           left: '20px',
           zIndex: 200,
           background: 'var(--color-surface)',

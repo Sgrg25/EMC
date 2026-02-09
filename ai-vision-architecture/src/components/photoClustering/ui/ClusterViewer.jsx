@@ -114,7 +114,7 @@ const ClusterViewer = () => {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: '100dvh',
       width: '100%',
       backgroundColor: '#F8FAFC',
       backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
@@ -241,7 +241,7 @@ const ClusterViewer = () => {
           {/* Photos Grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
             gap: '1rem',
             width: '100%'
           }}>

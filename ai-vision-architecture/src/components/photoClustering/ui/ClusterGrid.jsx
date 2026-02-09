@@ -148,7 +148,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: '100dvh',
       width: '100%',
       backgroundColor: '#F8FAFC',
       backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',

@@ -228,7 +228,7 @@ function AttendeeRegistration() {
     }
 
     return (
-        <div style={{ minHeight: '100vh', background: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+        <div style={{ minHeight: '100dvh', background: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
 
             {/* Background Decoration */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
@@ -390,7 +390,7 @@ function AttendeeRegistration() {
                                     <h2 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Biometric Scan</h2>
                                 </div>
 
-                                <div style={{ position: 'relative', height: '400px', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div style={{ position: 'relative', height: 'auto', aspectRatio: '3/4', maxHeight: '60vh', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                     {cameraActive ? (
                                         <>
                                             <video
@@ -414,7 +414,7 @@ function AttendeeRegistration() {
                                                 </div>
                                             </div>
 
-                                            <div style={{ position: 'absolute', bottom: '2rem', zIndex: 20 }}>
+                                            <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', zIndex: 20 }}>
                                                 <button
                                                     type="button"
                                                     onClick={captureSelfie}
@@ -439,7 +439,7 @@ function AttendeeRegistration() {
                                                 style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
                                             />
                                             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent 30%)', pointerEvents: 'none' }} />
-                                            <div style={{ position: 'absolute', bottom: '2rem', display: 'flex', gap: '1rem', zIndex: 20 }}>
+                                            <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', display: 'flex', gap: '1rem', zIndex: 20 }}>
                                                 <button
                                                     onClick={retakeSelfie}
                                                     style={{

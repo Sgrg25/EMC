@@ -131,8 +131,10 @@ const OrganizerEventsPage = () => {
                     top: 0,
                     zIndex: 10,
                     display: 'flex',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: '1rem',
                     marginBottom: '1.5rem',
                     backgroundColor: 'rgba(255, 255, 255, 0.9)',
                     backdropFilter: 'blur(8px)',
@@ -159,28 +161,26 @@ const OrganizerEventsPage = () => {
 
                         <div style={{ width: '1px', height: '24px', backgroundColor: '#E2E8F0' }}></div>
 
-                        <div style={{ display: 'flex', gap: '0.25rem', background: '#F8FAFC', padding: '4px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                        <div className="filter-tabs" style={{ display: 'flex', gap: '0.25rem', background: '#F8FAFC', padding: '3px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
                             {['all', 'active', 'past'].map((f) => (
                                 <button
                                     key={f}
                                     onClick={() => setFilter(f)}
                                     onMouseEnter={() => setHoverFilter(f)}
                                     onMouseLeave={() => setHoverFilter(null)}
+                                    className="filter-tab-btn"
                                     style={{
-                                        padding: '0.35rem 1rem',
-                                        borderRadius: '6px',
+                                        borderRadius: '4px',
                                         border: 'none',
                                         // Active: Blue 50; Hover: Slate 100; Default: Transparent
                                         backgroundColor: filter === f ? '#EFF6FF' : (hoverFilter === f ? '#F1F5F9' : 'transparent'),
                                         // Active: Blue 600; Hover: Slate 900; Default: Slate 500
                                         color: filter === f ? '#2563EB' : (hoverFilter === f ? '#0F172A' : '#64748B'),
                                         fontWeight: filter === f ? '600' : '500',
-                                        fontSize: '0.8rem',
                                         cursor: 'pointer',
                                         textTransform: 'capitalize',
                                         boxShadow: filter === f ? '0 1px 2px rgba(37, 99, 235, 0.1)' : 'none',
-                                        transition: 'all 0.2s ease',
-                                        transform: filter === f || hoverFilter === f ? 'scale(1.02)' : 'scale(1)'
+                                        transition: 'all 0.15s ease'
                                     }}
                                 >
                                     {f}
@@ -189,9 +189,10 @@ const OrganizerEventsPage = () => {
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
                         <button
                             onClick={() => navigate('/organizer/add-photographer')}
+                            className="header-action-btn"
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '0.4rem',
                                 padding: '0.5rem 1rem',
@@ -206,12 +207,14 @@ const OrganizerEventsPage = () => {
                             }}
                             onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
                             onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; e.currentTarget.style.borderColor = '#E2E8F0'; }}
+                            title="Add Photographer"
                         >
                             <UserPlus size={16} />
                             <span>Add Photographer</span>
                         </button>
                         <button
                             onClick={() => navigate('/event-registration')}
+                            className="header-action-btn"
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '0.4rem',
                                 padding: '0.5rem 1rem',
@@ -227,6 +230,7 @@ const OrganizerEventsPage = () => {
                             }}
                             onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#334155'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
                             onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#0F172A'; e.currentTarget.style.transform = 'translateY(0)'; }}
+                            title="New Event"
                         >
                             <Plus size={16} />
                             <span>New Event</span>

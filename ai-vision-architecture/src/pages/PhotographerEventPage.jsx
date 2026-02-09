@@ -264,21 +264,22 @@ const PhotographerEventPage = () => {
 
     if (loading) {
         return (
-            <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
+            <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
                 <AILoader active={true} text="SYNCING EVENT" />
             </div>
         );
     }
 
     return (
-        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
+        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100dvh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
 
             {/* Top Navigation Header - Matches Dashboard */}
             <header style={{
                 background: 'white',
                 borderBottom: '1px solid #E2E8F0',
-                padding: '0.75rem 2rem',
+                padding: '0.75rem 1rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                flexWrap: 'wrap', gap: '0.75rem',
                 position: 'sticky', top: 0, zIndex: 50
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -336,7 +337,7 @@ const PhotographerEventPage = () => {
                 </div>
 
                 {/* Main Content Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 2fr', gap: '2rem', alignItems: 'start' }}>
+                <div className="photographer-event-grid">
 
                     {/* Left Column: Actions */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -377,62 +378,64 @@ const PhotographerEventPage = () => {
                         </div>
 
                         <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                                <thead style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                                    <tr>
-                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>SOURCE</th>
-                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>COUNT</th>
-                                        <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
-                                        <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {uploadJobs.length > 0 ? (
-                                        uploadJobs.map((job, index) => (
-                                            <tr key={index} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                                <td style={{ padding: '1rem 1.5rem', color: '#1E293B', fontWeight: '500' }}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                                        <FolderOpen size={16} color="#94A3B8" />
-                                                        {job.folder_name || 'Manual Upload'}
-                                                    </div>
-                                                </td>
-                                                <td style={{ padding: '1rem 1.5rem', color: '#475569' }}>
-                                                    {job.photos_uploaded || job.total_photos || 0}
-                                                </td>
-                                                <td style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
-                                                    {formatTime(job.created_at)}
-                                                </td>
-                                                <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
-                                                    {(() => {
-                                                        const status = job.status?.toLowerCase() || '';
-                                                        const isDone = status === 'completed' || status === 'success' || status === 'done';
-                                                        const isFailed = status === 'failed' || status === 'error';
-                                                        const isUploading = status === 'uploading';
+                            <div style={{ overflowX: 'auto' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: '500px' }}>
+                                    <thead style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                                        <tr>
+                                            <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>SOURCE</th>
+                                            <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>COUNT</th>
+                                            <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
+                                            <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {uploadJobs.length > 0 ? (
+                                            uploadJobs.map((job, index) => (
+                                                <tr key={index} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                    <td style={{ padding: '1rem 1.5rem', color: '#1E293B', fontWeight: '500' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                                            <FolderOpen size={16} color="#94A3B8" />
+                                                            {job.folder_name || 'Manual Upload'}
+                                                        </div>
+                                                    </td>
+                                                    <td style={{ padding: '1rem 1.5rem', color: '#475569' }}>
+                                                        {job.photos_uploaded || job.total_photos || 0}
+                                                    </td>
+                                                    <td style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
+                                                        {formatTime(job.created_at)}
+                                                    </td>
+                                                    <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
+                                                        {(() => {
+                                                            const status = job.status?.toLowerCase() || '';
+                                                            const isDone = status === 'completed' || status === 'success' || status === 'done';
+                                                            const isFailed = status === 'failed' || status === 'error';
+                                                            const isUploading = status === 'uploading';
 
-                                                        return (
-                                                            <span style={{
-                                                                display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px',
-                                                                fontSize: '0.75rem', fontWeight: '700',
-                                                                background: isDone ? '#ECFDF5' : isFailed ? '#FEF2F2' : isUploading ? '#EEF2FF' : '#FFFBEB',
-                                                                color: isDone ? '#059669' : isFailed ? '#DC2626' : isUploading ? '#4F46E5' : '#B45309',
-                                                                border: `1px solid ${isDone ? '#D1FAE5' : isFailed ? '#FCA5A5' : isUploading ? '#C7D2FE' : '#FDE68A'}`
-                                                            }}>
-                                                                {isDone ? 'DONE' : isFailed ? 'FAILED' : isUploading ? 'UPLOADING...' : 'PROCESSING'}
-                                                            </span>
-                                                        );
-                                                    })()}
+                                                            return (
+                                                                <span style={{
+                                                                    display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px',
+                                                                    fontSize: '0.75rem', fontWeight: '700',
+                                                                    background: isDone ? '#ECFDF5' : isFailed ? '#FEF2F2' : isUploading ? '#EEF2FF' : '#FFFBEB',
+                                                                    color: isDone ? '#059669' : isFailed ? '#DC2626' : isUploading ? '#4F46E5' : '#B45309',
+                                                                    border: `1px solid ${isDone ? '#D1FAE5' : isFailed ? '#FCA5A5' : isUploading ? '#C7D2FE' : '#FDE68A'}`
+                                                                }}>
+                                                                    {isDone ? 'DONE' : isFailed ? 'FAILED' : isUploading ? 'UPLOADING...' : 'PROCESSING'}
+                                                                </span>
+                                                            );
+                                                        })()}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan={4} style={{ padding: '3rem', textAlign: 'center', color: '#94A3B8' }}>
+                                                    No uploads recorded yet.
                                                 </td>
                                             </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td colSpan={4} style={{ padding: '3rem', textAlign: 'center', color: '#94A3B8' }}>
-                                                No uploads recorded yet.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </StandardCard>
                     </div>
                 </div>

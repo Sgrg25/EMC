@@ -41,7 +41,7 @@ const Footer = ({ style, className }) => {
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '2fr 1fr 1fr 1fr',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '2rem',
           marginBottom: '2rem'
         }}>

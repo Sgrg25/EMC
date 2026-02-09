@@ -69,7 +69,7 @@ const AttendeeLogin = () => {
 
     return (
         <div style={{
-            minHeight: '100vh',
+            minHeight: '100dvh',
             background: '#F1F5F9',
             display: 'flex',
             alignItems: 'center',

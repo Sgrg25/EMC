@@ -158,10 +158,10 @@ const PhotographerDashboard = () => {
         e.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    if (loading) return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}><AILoader active={true} text="LOADING" /></div>;
+    if (loading) return <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}><AILoader active={true} text="LOADING" /></div>;
 
     return (
-        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
+        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100dvh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
 
             {/* Top Navigation Header */}
             <header style={{

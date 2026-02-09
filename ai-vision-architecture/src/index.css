@@ -48,12 +48,43 @@
   /* Legacy/Mapped Variables for Compatibility */
   --color-background: var(--color-bg);
   --color-white: #FFFFFF;
-  --sidebar-width: 280px;
+  /* --sidebar-width is now dynamically set by App.jsx on .app container */
+  --sidebar-width: 280px; /* Fallback value */
   --header-height: 70px;
+  /* Safe Area Variables (Industry Grade) */
+  --safe-top: env(safe-area-inset-top, 20px);
+  --safe-bottom: env(safe-area-inset-bottom, 20px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Fluid Typography (clamp) */
+  --text-fluid-h1: clamp(2rem, 5vw + 1rem, 3.5rem);
+  --text-fluid-h2: clamp(1.5rem, 3vw + 1rem, 2.5rem);
+  --text-fluid-h3: clamp(1.25rem, 2vw + 1rem, 2rem);
+  --text-fluid-body: clamp(0.9rem, 1vw + 0.75rem, 1rem);
+
+  /* Smooth Transitions */
   --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-fast: 0.15s ease;
   --transition-bounce: cubic-bezier(0.4, 0, 0.2, 1);
-  /* Smoother, less bouncy */
+}
+
+/* Global Utilities */
+.min-h-dvh {
+  min-height: 100dvh;
+}
+
+.h-dvh {
+  height: 100dvh;
+}
+
+.safe-padding-bottom {
+  padding-bottom: var(--safe-bottom);
+}
+
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
 }
 
 * {
@@ -87,17 +118,24 @@ body {
   left: 0;
   bottom: 0;
   width: var(--sidebar-width);
-  height: 100vh;
+  height: 100dvh; /* Dynamic Viewport Height */
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
   /* Light theme background */
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   border-right: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.02);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 100;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Collapsed sidebar state */
+.sidebar.collapsed {
+  width: 80px;
 }
 
 .sidebar-header {
@@ -198,18 +236,27 @@ body {
 
 /* --- Layout --- */
 .app {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
 .main-content {
   flex: 1;
-  margin-left: var(--sidebar-width);
+  /* Sidebar overlays content - no margin or padding offset needed */
+  margin-left: 0;
   padding: 2rem;
-  max-width: 1400px;
-  width: calc(100% - var(--sidebar-width));
-  transition: margin-left var(--transition);
+  padding-top: calc(60px + var(--safe-top)); /* Account for hamburger menu on mobile */
+  padding-bottom: calc(2rem + var(--safe-bottom)); /* Safe area for scrolling */
+  max-width: 100%;
+  width: 100%;
+}
+
+/* On larger screens where sidebar is visible, reduce top padding */
+@media (min-width: 1025px) {
+  .main-content {
+    padding-top: 2rem;
+  }
 }
 
 .main-content.full-width {
@@ -221,14 +268,14 @@ body {
   /* Ensure white background covers dark body */
 }
 
-/* New Landing Mode: Keeps sidebar spacing but removes content constraints */
+/* New Landing Mode: Full width content, sidebar overlays */
 .main-content.landing-mode {
   padding: 0 !important;
   max-width: 100% !important;
-  width: auto !important;
+  width: 100% !important;
   flex: 1 !important;
   background: white !important;
-  margin-left: var(--sidebar-width) !important;
+  margin-left: 0 !important;
 }
 
 @media (max-width: 1024px) {
@@ -920,3 +967,163 @@ tr:hover td {
 /* Sidebar Responsive Toggles */
 .sidebar-toggle { display: none !important; }
 @media (max-width: 1024px) { .sidebar-toggle { display: block !important; } }
+
+/* Photographer Event Page Grid */
+.photographer-event-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .photographer-event-grid {
+    grid-template-columns: minmax(320px, 1fr) 2fr;
+  }
+}
+
+/* Organizer Dashboard Responsive Grids */
+.dashboard-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  max-width: 1600px;
+  margin: 0 auto;
+  height: 100%;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-container {
+    grid-template-columns: 3fr 1fr;
+  }
+}
+
+.dashboard-metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .dashboard-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-metrics-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.dashboard-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .dashboard-actions-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Collage Manager Responsive Styles */
+.collage-main-content {
+  flex-direction: column-reverse;
+}
+
+.collage-sidebar {
+  width: 100%;
+  max-height: 250px;
+  border-top: 1px solid #E2E8F0;
+  border-right: none;
+}
+
+@media (min-width: 768px) {
+  .collage-main-content {
+    flex-direction: row;
+  }
+  
+  .collage-sidebar {
+    width: 320px;
+    max-height: none;
+    border-right: 1px solid #E2E8F0;
+    border-top: none;
+  }
+}
+
+/* Global responsive utilities */
+.overflow-x-auto {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Event Registration Payment Form Responsive Styles */
+.event-payment-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.billing-name-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.billing-address-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .billing-name-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  .billing-address-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .event-payment-grid {
+    grid-template-columns: minmax(300px, 1fr) 1.5fr;
+  }
+}
+
+/* Responsive button text - hide on mobile, show on larger screens */
+.hide-on-mobile {
+  display: none;
+}
+
+.header-action-btn {
+  padding: 0.4rem 0.75rem !important;
+  font-size: 0.75rem !important;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .hide-on-mobile {
+    display: inline;
+  }
+  
+  .header-action-btn {
+    padding: 0.5rem 1rem !important;
+    font-size: 0.85rem !important;
+  }
+}
+
+/* Filter tabs compact styling */
+.filter-tab-btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.7rem;
+}
+
+@media (min-width: 640px) {
+  .filter-tab-btn {
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8rem;
+  }
+}
