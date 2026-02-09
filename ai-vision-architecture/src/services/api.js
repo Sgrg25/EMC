@@ -59,6 +59,7 @@ export const eventAPI = {
         formData.append('photography_service', eventData.photography_service ? 'true' : 'false');
         formData.append('data_retention', eventData.data_retention || '3');
         formData.append('photographer_id', eventData.photographer_id || '');
+        formData.append('event_type', eventData.type || 'corporate');
 
         // Pass the current origin to generate correct QR links
         formData.append('registration_url_base', window.location.origin);
@@ -81,6 +82,15 @@ export const eventAPI = {
      */
     getById: async (eventId) => {
         return apiCall(`/face/events/${eventId}`);
+    },
+
+    /**
+     * Delete an event
+     */
+    delete: async (eventId) => {
+        return apiCall(`/face/events/${eventId}`, {
+            method: 'DELETE',
+        });
     },
 };
 

@@ -161,7 +161,7 @@ function SingleEventLanding() {
         <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', position: 'relative', overflow: 'hidden' }}>
 
             {/* Background Decoration */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
                 {/* Dot Pattern */}
                 <div style={{
                     position: 'absolute', width: '100%', height: '100%',
@@ -192,7 +192,7 @@ function SingleEventLanding() {
                 </div>
             </div>
 
-            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', maxWidth: '1200px' }}>
+            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', maxWidth: '1200px', position: 'relative', zIndex: 1 }}>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '4rem', alignItems: 'center', width: '100%' }}>
 

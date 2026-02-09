@@ -20,6 +20,7 @@ import shutil
 import shutil
 import uuid
 import json
+import random
 import zipfile
 import io
 import subprocess
@@ -72,7 +73,74 @@ def ping():
 async def favicon():
     return JSONResponse(status_code=204)
 
-# Base directory - one level up from this file
+@router.delete("/events/{event_id}")
+async def delete_event(event_id: int):
+    """
+    Delete an event and all associated data (photos, embeddings, database records)
+    """
+    if not has_database:
+        raise HTTPException(status_code=503, detail="Database not available")
+    
+    logger.info(f"Deletion requested for event {event_id}")
+    
+    try:
+        # 1. Verify event exists
+        events = execute_query("SELECT * FROM events WHERE id = %s", (event_id,))
+        if not events:
+            raise HTTPException(status_code=404, detail="Event not found")
+            
+        # 2. Delete physical files
+        BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        
+        # Delete photos (uploads/event_{id})
+        uploads_path = os.path.join(BASE_DIR, 'uploads', f'event_{event_id}')
+        if os.path.exists(uploads_path):
+            try:
+                shutil.rmtree(uploads_path)
+                logger.info(f"Deleted uploads directory: {uploads_path}")
+            except Exception as e:
+                logger.error(f"Failed to delete uploads directory: {e}")
+
+        # Delete embeddings (cleanup individual files referenced in DB)
+        old_faces = execute_query(
+            """SELECT f.embedding_path 
+            FROM faces f 
+            JOIN photos p ON f.photo_id = p.id 
+            WHERE p.event_id = %s AND f.embedding_path IS NOT NULL""",
+            (event_id,)
+        )
+        if old_faces:
+             for face in old_faces:
+                path = face.get('embedding_path')
+                if path:
+                    full_path = os.path.join(BASE_DIR, path)
+                    if os.path.exists(full_path):
+                        try:
+                            os.remove(full_path)
+                        except:
+                            pass
+        
+        # Delete downloads (zip files)
+        downloads_path = os.path.join(BASE_DIR, 'downloads', f'event_{event_id}')
+        if os.path.exists(downloads_path):
+             try:
+                shutil.rmtree(downloads_path)
+                logger.info(f"Deleted downloads directory: {downloads_path}")
+             except Exception as e:
+                logger.error(f"Failed to delete downloads directory: {e}")
+        
+        # 3. Delete from Database
+        # Due to ON DELETE CASCADE on foreign keys, deleting the event record 
+        # should automatically delete related photos, faces, clusters, and attendees
+        execute_update("DELETE FROM events WHERE id = %s", (event_id,))
+        logger.info(f"Deleted event {event_id} from database")
+        
+        return {"status": "success", "message": f"Event {event_id} and all data deleted"}
+
+    except Exception as e:
+        logger.error(f"Error deleting event {event_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 svm_model = None
 label_encoder = None
@@ -3054,7 +3122,8 @@ async def create_event(
     photography_service: bool = Form(True),
     data_retention: str = Form('3'),
     photographer_id: Optional[str] = Form(None),
-    registration_url_base: Optional[str] = Form(None)
+    registration_url_base: Optional[str] = Form(None),
+    event_type: str = Form('corporate')
 ):
     """
     Create a new event with full configuration and generate its permanent QR code
@@ -3078,18 +3147,69 @@ async def create_event(
             except ValueError:
                 logger.warning(f"Invalid photographer_id: {photographer_id}, ignoring")
 
+        # Select banner
+        banner_path = None
+        try:
+            # Map event_type to folder name
+            type_map = {
+                'corporate': 'corporate',
+                'wedding': 'wedding',
+                'birthday': 'birthday'
+            }
+            # Normalize input - if type contains these words, use them
+            et_lower = event_type.lower()
+            folder_name = 'corporate'
+            for key in type_map:
+                if key in et_lower:
+                    folder_name = type_map[key]
+                    break
+            
+            banners_root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banners")
+            target_dir = os.path.join(banners_root, folder_name)
+            
+            if os.path.exists(target_dir):
+                files = [f for f in os.listdir(target_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+                if files:
+                    selected_file = random.choice(files)
+                    # Relative path for frontend: /banners/corporate/image.jpg
+                    banner_path = f"/banners/{folder_name}/{selected_file}"
+                    logger.info(f"Selected banner: {banner_path}")
+            else:
+                 logger.warning(f"Banner folder not found: {target_dir}")
+        except Exception as e:
+            logger.error(f"Error selecting banner: {e}")
+
         # 3. Insert into Database
-        query = """
-        INSERT INTO events 
-        (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active')
-        """
-        params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int)
-        
         event_id = None
-        if execute_insert:
-            event_id = execute_insert(query, params)
-        else:
+        
+        # Try inserting with banner_path first
+        try:
+             query = """
+                INSERT INTO events 
+                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
+            """
+             params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, banner_path)
+             
+             if execute_insert:
+                  event_id = execute_insert(query, params)
+                  
+        except Exception as db_err:
+             # If error is about missing column, retry without it
+             if "Unknown column" in str(db_err) or (hasattr(db_err, 'errno') and db_err.errno == 1054):
+                  logger.warning("banner_path column missing in DB, inserting without it")
+                  query = """
+                    INSERT INTO events 
+                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active')
+                    """
+                  params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int)
+                  if execute_insert:
+                        event_id = execute_insert(query, params)
+             else:
+                  raise db_err
+
+        if event_id is None and not execute_insert:
             # Fallback for systems without DB access
             event_id = 1001
             logger.warning("Database not available, using mock ID 1001")
@@ -3132,6 +3252,7 @@ async def create_event(
             "success": True,
             "event_id": event_id,
             "qr_code_path": relative_path,
+            "banner_path": banner_path,
             "message": "Event created successfully with full configuration and QR code"
         }
             
