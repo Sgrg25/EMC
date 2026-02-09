@@ -21,13 +21,24 @@ const AIToast = ({ id, message, type = 'info', duration = 4000, onClose }) => {
         }
     }, [id, duration, onClose]);
 
+    const getTitle = (t) => {
+        switch (t) {
+            case 'success': return 'Success';
+            case 'error': return 'Error';
+            case 'info': return 'Information';
+            case 'processing': return 'Processing';
+            case 'neural': return 'System';
+            default: return 'Notification';
+        }
+    };
+
     return (
         <motion.div
             layout
-            initial={{ x: 100, opacity: 0, scale: 0.9 }}
-            animate={{ x: 0, opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, x: 100, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
             className={`ai-toast ${type}`}
         >
             <div className="ai-toast-icon">
@@ -36,14 +47,13 @@ const AIToast = ({ id, message, type = 'info', duration = 4000, onClose }) => {
 
             <div className="ai-toast-content">
                 <div className="ai-toast-title">
-                    <span>{type === 'neural' ? 'SYSTEM' : type}</span>
-                    {type === 'processing' && <span style={{ fontSize: '0.7em', opacity: 0.7 }}>PROCESSING...</span>}
+                    {getTitle(type)}
                 </div>
-                <div className="ai-toast-message glitch-effect">{message}</div>
+                <div className="ai-toast-message">{message}</div>
             </div>
 
-            <button className="ai-toast-close" onClick={() => onClose(id)}>
-                <X size={16} />
+            <button className="ai-toast-close" onClick={() => onClose(id)} aria-label="Close">
+                <X size={14} />
             </button>
         </motion.div>
     );

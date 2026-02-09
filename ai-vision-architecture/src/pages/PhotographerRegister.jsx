@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, User, Building, ArrowRight, Camera, BadgeCheck } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -69,6 +70,7 @@ const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeho
 
 const PhotographerRegister = () => {
     const navigate = useNavigate();
+    const { addToast } = useToast();
     const [formData, setFormData] = useState({
         name: '',
         organization: '',
@@ -91,14 +93,14 @@ const PhotographerRegister = () => {
             const result = await organizerAPI.register({ ...formData, role: 'photographer' });
 
             if (result.status === 'success') {
-                alert('Profile Created! Please login.');
+                addToast('Profile Created! Please login.', 'success');
                 navigate('/photographer/login');
             } else {
                 throw new Error(result.message || 'Registration failed');
             }
         } catch (error) {
             console.error(error);
-            alert(error.message || "Registration failed");
+            addToast(error.message || "Registration failed", "error");
         } finally {
             setLoading(false);
         }

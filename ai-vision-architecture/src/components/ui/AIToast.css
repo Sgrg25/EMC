@@ -1,178 +1,151 @@
-/* AI Toast Animations */
-@keyframes glitchEntry {
-    0% { transform: translateX(100%) skewX(0deg); opacity: 0; }
-    40% { transform: translateX(-5%) skewX(-10deg); opacity: 1; }
-    60% { transform: translateX(2%) skewX(5deg); }
-    80% { transform: translateX(-1%) skewX(-2deg); }
-    100% { transform: translateX(0) skewX(0deg); opacity: 1; }
-  }
-  
-  @keyframes scanline {
-    0% { transform: translateY(-100%); }
-    100% { transform: translateY(200%); }
-  }
-  
-  @keyframes borderPulse {
-    0% { border-color: rgba(0, 255, 136, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.2); }
-    50% { border-color: rgba(0, 255, 136, 0.8); box-shadow: 0 0 15px rgba(0, 255, 136, 0.4); }
-    100% { border-color: rgba(0, 255, 136, 0.4); box-shadow: 0 0 5px rgba(0, 255, 136, 0.2); }
-  }
-  
-  @keyframes textGlitch {
-    0% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
-    25% { text-shadow: -2px 0 rgba(255,0,0,0.5), 2px 0 rgba(0,0,255,0.5); }
-    50% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
-    75% { text-shadow: -2px 0 rgba(255,0,0,0.5), 2px 0 rgba(0,0,255,0.5); }
-    100% { text-shadow: 2px 0 rgba(255,0,0,0.5), -2px 0 rgba(0,0,255,0.5); }
-  }
-  
-  .ai-toast-container {
+/* Mature SaaS Toast Animations */
+@keyframes slideIn {
+    from { 
+        transform: translateY(100%) scale(0.9); 
+        opacity: 0; 
+    }
+    to { 
+        transform: translateY(0) scale(1); 
+        opacity: 1; 
+    }
+}
+
+@keyframes fadeOut {
+    to { opacity: 0; transform: translateY(10px); }
+}
+
+.ai-toast-container {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: 24px;
+    right: 24px;
     z-index: 9999;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    pointer-events: none; /* Allow clicks to pass through gaps */
-  }
-  
-  .ai-toast {
+    pointer-events: none;
+    align-items: flex-end;
+}
+
+.ai-toast {
     pointer-events: auto;
-    width: 350px;
-    background: rgba(10, 12, 16, 0.85);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 255, 136, 0.3);
-    border-left: 4px solid #00ff88;
-    color: #e0e0e0;
+    width: 360px;
+    max-width: 90vw;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     padding: 16px;
-    border-radius: 4px;
-    position: relative;
-    overflow: hidden;
-    font-family: 'Space Mono', 'Courier New', monospace;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    animation: glitchEntry 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-    transform-origin: right center;
-  }
-  
-  /* Scanline overlay */
-  .ai-toast::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%; /* Scanline height */
-    background: linear-gradient(to bottom, transparent, rgba(0, 255, 136, 0.1), transparent);
-    animation: scanline 2s linear infinite;
-    pointer-events: none;
-    z-index: 1;
-  }
-  
-  /* Grid background pattern */
-  .ai-toast::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
-    background-size: 20px 20px;
-    z-index: 0;
-    pointer-events: none;
-  }
-  
-  .ai-toast-content {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     position: relative;
-    z-index: 2;
-    flex: 1;
-  }
-  
-  .ai-toast-title {
-    font-weight: 700;
-    font-size: 0.9rem;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    overflow: hidden;
+    transform-origin: bottom center;
+}
+
+/* Toast Dark Mode Support if needed - ensuring contrast */
+@media (prefers-color-scheme: dark) {
+    .ai-toast {
+        background: #1e293b;
+        border-color: #334155;
+        color: #f8fafc;
+    }
+}
+
+.ai-toast-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-  }
-  
-  .ai-toast-message {
-    font-size: 0.85rem;
-    line-height: 1.4;
-    opacity: 0.9;
-  }
-  
-  .ai-toast-close {
-    background: none;
+    justify-content: center;
+}
+
+.ai-toast-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ai-toast-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: capitalize;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ai-toast-title {
+        color: #f1f5f9;
+    }
+}
+
+.ai-toast-message {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #64748b;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ai-toast-message {
+        color: #94a3b8;
+    }
+}
+
+.ai-toast-close {
+    background: transparent;
     border: none;
-    color: rgba(255, 255, 255, 0.4);
+    color: #94a3b8;
     cursor: pointer;
     padding: 4px;
-    transition: color 0.2s;
-    z-index: 10;
-  }
-  
-  .ai-toast-close:hover {
-    color: #fff;
-  }
-  
-  /* Variants */
-  .ai-toast.success {
-    border-left-color: #00ff88;
-    border-color: rgba(0, 255, 136, 0.3);
-  }
-  .ai-toast.success .ai-toast-title {
-    color: #00ff88;
-  }
-  
-  .ai-toast.error {
-    border-left-color: #ff4444;
-    border-color: rgba(255, 68, 68, 0.3);
-  }
-  .ai-toast.error .ai-toast-title {
-    color: #ff4444;
-  }
-  
-  .ai-toast.info {
-    border-left-color: #00ccff;
-    border-color: rgba(0, 204, 255, 0.3);
-  }
-  .ai-toast.info .ai-toast-title {
-    color: #00ccff;
-  }
-  
-  .ai-toast.processing {
-    border-left-color: #ffd700;
-    border-color: rgba(255, 215, 0, 0.3);
-  }
-  .ai-toast.processing .ai-toast-title {
-    color: #ffd700;
-  }
-  
-  /* Icons */
-  .ai-toast-icon {
-    position: relative;
-    z-index: 2;
-    margin-top: 2px;
-  }
-  
-  .ai-toast.processing .ai-toast-icon {
-    animation: spin 3s linear infinite;
-  }
-  
-  @keyframes spin { 
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    margin-top: -4px;
+}
+
+.ai-toast-close:hover {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ai-toast-close:hover {
+        background: #334155;
+        color: #cbd5e1;
+    }
+}
+
+/* Status Variants */
+.ai-toast.success .ai-toast-icon {
+    color: #10b981;
+}
+
+.ai-toast.error .ai-toast-icon {
+    color: #ef4444;
+}
+
+.ai-toast.info .ai-toast-icon {
+    color: #3b82f6;
+}
+
+.ai-toast.processing .ai-toast-icon {
+    color: #f59e0b;
+}
+
+/* Loading Animation */
+.ai-toast.processing .ai-toast-icon svg {
+    animation: spin 2s linear infinite;
+}
+
+@keyframes spin { 
     to { transform: rotate(360deg); }
-  }
-  
-  /* Initial Glitch Effect on enter */
-  .glitch-effect {
-    animation: textGlitch 0.3s ease-in-out;
-  }
+}
+

@@ -186,8 +186,7 @@ const PhotographerEventPage = () => {
         });
 
         if (validFiles.length === 0) {
-            // Reverting to basic alert for validation errors since toasts were rejected
-            alert("No valid files selected. Allowed: .jpg, .jpeg, .png, .webp");
+            addToast("No valid files selected. Allowed: .jpg, .jpeg, .png, .webp", "error");
             if (fileInputRef.current) fileInputRef.current.value = '';
             return;
         }

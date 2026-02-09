@@ -3,12 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity
+    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI } from '../services/api';
+import { organizerAPI, trainingAPI, photoAPI, authAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 
@@ -300,6 +300,8 @@ const OrganizerDashboard = () => {
     // Share Modal State
     const [showShareModal, setShowShareModal] = useState(false);
     const [selectedEventForQR, setSelectedEventForQR] = useState(null);
+    const [inviteEmails, setInviteEmails] = useState('');
+    const [isSendingInvites, setIsSendingInvites] = useState(false);
 
     // Staff Modal State
     const [showStaffModal, setShowStaffModal] = useState(false);
@@ -401,25 +403,25 @@ const OrganizerDashboard = () => {
     );
 
     const SettingsSection = () => (
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.5rem', height: '100%' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#1E293B', marginBottom: '1rem' }}>Quick Actions</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <button onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', padding: '0.75rem', background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: '8px', color: '#4F46E5', cursor: 'pointer', textAlign: 'left' }}>
-                    <Download size={18} /> <span style={{ fontSize: '0.9rem', fontWeight: '600' }}>Download All Photos</span>
+        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <h3 style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', marginBottom: '0.75rem' }}>Quick Actions</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <button onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: '8px', color: '#4F46E5', cursor: 'pointer', textAlign: 'left' }}>
+                    <Download size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>Download All Photos</span>
                 </button>
-                <button onClick={handleQuickUpload} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', padding: '0.75rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <Upload size={18} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>Quick Upload</span>
+                <button onClick={handleQuickUpload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
+                    <Upload size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Quick Upload</span>
                 </button>
-                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.5rem 0' }} />
-                <button onClick={() => { setShowStaffModal(true); fetchPhotographers(); }} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', padding: '0.75rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <UserPlus size={18} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>Manage Team</span>
+                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
+                <button onClick={() => { setShowStaffModal(true); fetchPhotographers(); }} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
+                    <UserPlus size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Manage Team</span>
                 </button>
-                <button onClick={() => setShowSettingsModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', padding: '0.75rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <Settings size={18} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>Event Settings</span>
+                <button onClick={() => setShowSettingsModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
+                    <Settings size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Event Settings</span>
                 </button>
-                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.5rem 0' }} />
-                <button onClick={handleToggleStatus} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', padding: '0.75rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '8px', color: '#EF4444', cursor: 'pointer', textAlign: 'left' }}>
-                    <XCircle size={18} /> <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{trainingMetrics.event_status === 'active' ? "End Event" : "Re-open Event"}</span>
+                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
+                <button onClick={handleToggleStatus} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '8px', color: '#EF4444', cursor: 'pointer', textAlign: 'left' }}>
+                    <XCircle size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>{trainingMetrics.event_status === 'active' ? "End Event" : "Re-open Event"}</span>
                 </button>
             </div>
         </div>
@@ -714,31 +716,31 @@ const OrganizerDashboard = () => {
                     {/* RIGHT COLUMN: Sidebar (Scrollable if content overflows) */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', height: '100%', overflowY: 'auto', paddingRight: '0.25rem' }}>
 
-                        {/* QR Code */}
+                        {/* QR Code Card */}
                         <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', flexShrink: 0 }}>
-                            <div style={{ padding: '1rem', background: 'linear-gradient(to bottom right, #6366F1, #8B5CF6)', color: 'white', textAlign: 'center' }}>
-                                <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '0.25rem' }}>Guest Registration</h3>
-                                <p style={{ fontSize: '0.8rem', opacity: 0.9 }}>Scan to register</p>
+                            <div style={{ padding: '0.75rem', background: 'linear-gradient(to bottom right, #6366F1, #8B5CF6)', color: 'white', textAlign: 'center' }}>
+                                <h3 style={{ fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.2rem' }}>Guest Registration</h3>
+                                <p style={{ fontSize: '0.75rem', opacity: 0.9 }}>Scan to register</p>
                             </div>
-                            <div style={{ padding: '1rem', display: 'flex', justifyContent: 'center', background: 'white' }}>
+                            <div style={{ padding: '0.75rem', display: 'flex', justifyContent: 'center', background: 'white' }}>
                                 {activeEvent && (
                                     <img
                                         src={activeEvent.qr_code_path ? `http://localhost:8000${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
-                                        style={{ width: '150px', height: '150px', mixBlendMode: 'multiply' }}
+                                        style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }}
                                         alt="QR"
                                     />
                                 )}
                             </div>
-                            <div style={{ padding: '0.75rem', borderTop: '1px solid #E2E8F0', background: '#F8FAFC' }}>
-                                <button onClick={() => { setSelectedEventForQR(activeEvent); setShowShareModal(true); }} style={{ width: '100%', padding: '0.5rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '6px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.9rem' }}>
+                            <div style={{ padding: '0.5rem', borderTop: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                                <button onClick={() => { setSelectedEventForQR(activeEvent); setShowShareModal(true); }} style={{ width: '100%', padding: '0.4rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '6px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>
                                     Expand
                                 </button>
                             </div>
                         </div>
 
-                        {/* Details */}
-                        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '0', overflow: 'hidden', flexShrink: 0 }}>
-                            <div style={{ height: '100px', width: '100%', position: 'relative' }}>
+                        {/* Event Details Card */}
+                        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', flexShrink: 0 }}>
+                            <div style={{ height: '80px', width: '100%', position: 'relative' }}>
                                 <img
                                     src={activeEvent?.cover_image || getEventCover(activeEvent?.id)}
                                     onError={(e) => {
@@ -748,30 +750,29 @@ const OrganizerDashboard = () => {
                                     alt="banner"
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
-                                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.2), transparent)' }} />
+                                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.3), transparent)' }} />
                             </div>
-                            <div style={{ padding: '1.25rem' }}>
+                            <div style={{ padding: '1rem' }}>
                                 <h3 style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', marginBottom: '0.75rem' }}>Event Details</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                        <Calendar size={16} color="#64748B" />
+                                        <Calendar size={14} color="#64748B" />
                                         <div>
                                             <div style={{ fontSize: '0.85rem', fontWeight: '500', color: '#1E293B' }}>{activeEvent ? new Date(activeEvent.date).toLocaleDateString() : '...'}</div>
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                        <MapPin size={16} color="#64748B" />
+                                        <MapPin size={14} color="#64748B" />
                                         <div>
                                             <div style={{ fontSize: '0.85rem', fontWeight: '500', color: '#1E293B' }}>{activeEvent?.location || 'Unspecified'}</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Settings & Team List (Fills remaining height) */}
-                            <SettingsSection />
-
                         </div>
+
+                        {/* Settings / Quick Actions (Fills remaining height) */}
+                        <SettingsSection />
                     </div>
                 </div>
             </div>
@@ -799,6 +800,54 @@ const OrganizerDashboard = () => {
                                     <p style={{ color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5 }}>
                                         Scanning this QR code will take guests directly to the secure registration page.
                                     </p>
+
+                                    <div style={{ marginTop: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem', textAlign: 'left' }}>
+                                        <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#1E293B', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                            <Mail size={16} /> Send via Email
+                                        </h3>
+                                        <textarea
+                                            placeholder="Enter email addresses (comma separated)..."
+                                            value={inviteEmails}
+                                            onChange={(e) => setInviteEmails(e.target.value)}
+                                            style={{
+                                                width: '100%', padding: '0.75rem', borderRadius: '8px',
+                                                border: '1px solid #E2E8F0', fontSize: '0.9rem', minHeight: '80px',
+                                                fontFamily: 'inherit', marginBottom: '1rem', outline: 'none',
+                                                background: '#F8FAFC'
+                                            }}
+                                        />
+                                        <button
+                                            onClick={async () => {
+                                                if (!activeEvent) return;
+                                                setIsSendingInvites(true);
+                                                try {
+                                                    const result = await authAPI.sendInvitations(inviteEmails, activeEvent.id);
+                                                    if (result.status === 'success') {
+                                                        addToast('Invitations sent successfully.', 'success');
+                                                        setInviteEmails('');
+                                                        setShowShareModal(false);
+                                                    } else {
+                                                        addToast(result.message || 'Failed to send invitations.', 'error');
+                                                    }
+                                                } catch (err) {
+                                                    console.error(err);
+                                                    addToast('Failed to send invitations.', 'error');
+                                                } finally {
+                                                    setIsSendingInvites(false);
+                                                }
+                                            }}
+                                            disabled={isSendingInvites || !inviteEmails.trim()}
+                                            style={{
+                                                width: '100%', padding: '0.75rem', borderRadius: '8px', border: 'none',
+                                                background: isSendingInvites ? '#94A3B8' : '#4F46E5', color: 'white', fontWeight: '600',
+                                                cursor: isSendingInvites ? 'wait' : 'pointer',
+                                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                                transition: 'background 0.2s'
+                                            }}
+                                        >
+                                            {isSendingInvites ? 'Sending...' : 'Send Invitations'}
+                                        </button>
+                                    </div>
                                     <button onClick={() => setShowShareModal(false)} style={{
                                         marginTop: '1.5rem',
                                         width: '100%',
