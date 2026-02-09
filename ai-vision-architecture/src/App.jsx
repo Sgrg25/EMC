@@ -32,7 +32,7 @@ import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
-function AppLayout({ children, isLanding }) {
+function AppLayout({ children, isLanding, className }) {
   const [collapsed, setCollapsed] = React.useState(false);
 
   // Update CSS variable on :root to ensure it cascades to all elements
@@ -45,7 +45,7 @@ function AppLayout({ children, isLanding }) {
   return (
     <div className="app">
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      <main className={`main-content ${isLanding ? 'landing-mode' : ''}`}>
+      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`}>
         <AnimatePresence>
           {children}
         </AnimatePresence>
@@ -64,21 +64,30 @@ function App() {
     : location.pathname;
 
   // Check if we are on a landing style page
+  // Check if we are on a landing style page
   const isLanding = path === '/' || path === '/events' ||
     path === '/organizer/login' || path === '/organizer/register' ||
     path === '/clustering-demo' ||
     path === '/event-registration' ||
-    path === '/organizer/events' ||
-    path === '/organizer/add-photographer' ||
-    path.includes('/organizer/event') ||
-    path.includes('/organizer/dashboard') ||
-    path.includes('/photographer') ||
-    path.includes('/attendee') ||
-    path.includes('/event/') ||
+    path === '/attendee/login' ||
+    path === '/attendee-registration' ||
+    path === '/photographer/login' ||
+    path === '/photographer/register' ||
     path === '/index.html';
 
+  // Check if we are on a full-width app page (no padding, but sidebar pushes)
+  const isNoPadding = !isLanding && (
+    path.includes('/organizer') ||
+    path.includes('/photographer') ||
+    path.includes('/attendee') ||
+    path.includes('/dashboard') ||
+    path.includes('/cluster') ||
+    path.includes('/attendance') ||
+    path.includes('/photo-clustering')
+  );
+
   return (
-    <AppLayout isLanding={isLanding}>
+    <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''}>
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/events" element={<EventLandingPage />} />

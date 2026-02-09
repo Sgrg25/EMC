@@ -136,8 +136,9 @@ const OrganizerEventsPage = () => {
                     alignItems: 'center',
                     gap: '1rem',
                     marginBottom: '1.5rem',
-                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                    backdropFilter: 'blur(8px)',
+                    backgroundColor: '#F8FAFC', /* Match page bg to avoid transparency issues */
+                    backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)', /* Match pattern */
+                    backgroundSize: '24px 24px',
                     padding: '0.75rem 1.25rem',
                     borderRadius: '12px',
                     border: '1px solid #E2E8F0',

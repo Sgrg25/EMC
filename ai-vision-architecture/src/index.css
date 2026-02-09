@@ -256,7 +256,21 @@ body {
 @media (min-width: 1025px) {
   .main-content {
     padding-top: 2rem;
+    margin-left: var(--sidebar-width);
+    width: auto;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
+
+  .main-content.no-padding {
+    padding-top: 0;
+    padding: 0;
+  }
+}
+
+.main-content.no-padding {
+  padding: 0;
+  padding-top: calc(60px + var(--safe-top));
+  padding-bottom: 0;
 }
 
 .main-content.full-width {
