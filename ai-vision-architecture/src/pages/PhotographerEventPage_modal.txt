@@ -1,0 +1,153 @@
+            </AnimatePresence>
+
+            {/* Upload Complete Confirmation Modal */}
+            <AnimatePresence>
+                {showCompleteModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            background: 'rgba(0, 0, 0, 0.5)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 200,
+                            padding: '1rem'
+                        }}
+                        onClick={() => !isMarkingComplete && setShowCompleteModal(false)}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                background: 'white',
+                                borderRadius: '16px',
+                                maxWidth: '500px',
+                                width: '100%',
+                                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                                overflow: 'hidden'
+                            }}
+                        >
+                            <div style={{
+                                padding: '1.5rem',
+                                borderBottom: '1px solid #E2E8F0',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between'
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                    <div style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        borderRadius: '10px',
+                                        background: '#FEF2F2',
+                                        color: '#DC2626',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}>
+                                        <AlertTriangle size={22} />
+                                    </div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
+                                        Finalize Upload?
+                                    </h3>
+                                </div>
+                                <button
+                                    onClick={() => setShowCompleteModal(false)}
+                                    disabled={isMarkingComplete}
+                                    style={{
+                                        background: 'transparent',
+                                        border: 'none',
+                                        color: '#94A3B8',
+                                        cursor: 'pointer',
+                                        padding: '0.25rem'
+                                    }}
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div style={{ padding: '1.5rem' }}>
+                                <div style={{
+                                    background: '#FEF2F2',
+                                    border: '1px solid #FCA5A5',
+                                    borderRadius: '12px',
+                                    padding: '1rem',
+                                    marginBottom: '1.25rem'
+                                }}>
+                                    <p style={{
+                                        fontSize: '0.9rem',
+                                        color: '#991B1B',
+                                        lineHeight: 1.6,
+                                        margin: 0
+                                    }}>
+                                        <strong>Warning:</strong> Once you mark this upload as complete, you will <strong>no longer be able to upload or delete photos</strong> for this event. This action cannot be undone.
+                                    </p>
+                                </div>
+
+                                <p style={{ fontSize: '0.95rem', color: '#64748B', lineHeight: 1.6, marginBottom: '1.5rem' }}>
+                                    Are you sure you want to finalize the upload for <strong style={{ color: '#1E293B' }}>{event?.name}</strong>? Please confirm that all photos have been uploaded successfully.
+                                </p>
+
+                                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+                                    <button
+                                        onClick={() => setShowCompleteModal(false)}
+                                        disabled={isMarkingComplete}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            borderRadius: '8px',
+                                            background: 'white',
+                                            border: '1px solid #E2E8F0',
+                                            color: '#64748B',
+                                            fontSize: '0.9rem',
+                                            fontWeight: '600',
+                                            cursor: isMarkingComplete ? 'not-allowed' : 'pointer',
+                                            opacity: isMarkingComplete ? 0.5 : 1
+                                        }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleMarkComplete}
+                                        disabled={isMarkingComplete}
+                                        style={{
+                                            padding: '0.75rem 1.5rem',
+                                            borderRadius: '8px',
+                                            background: isMarkingComplete ? '#94A3B8' : 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+                                            border: 'none',
+                                            color: 'white',
+                                            fontSize: '0.9rem',
+                                            fontWeight: '600',
+                                            cursor: isMarkingComplete ? 'not-allowed' : 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.5rem'
+                                        }}
+                                    >
+                                        {isMarkingComplete ? 'Processing...' : (
+                                            <>
+                                                <CheckCircle size={18} />
+                                                Yes, Finalize Upload
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Inputs */}
+            <input type="file" ref={fileInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, false)} />
+            <input type="file" ref={folderInputRef} webkitdirectory="" directory="" multiple style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, true)} />
+        </div>
+    );
+};
+
+export default PhotographerEventPage;
