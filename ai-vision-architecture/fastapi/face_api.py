@@ -863,7 +863,7 @@ def trigger_completion_email(event_id: int):
                 attendee_id = attendee['id']
                 
                 # Construct attendee dashboard URL
-                attendee_dashboard_url = f"http://localhost:5173/attendee/dashboard/attendee-{attendee_id}?eventId={event_id}"
+                attendee_dashboard_url = f"http://localhost:5173/ZAF/attendee/dashboard/attendee-{attendee_id}?eventId={event_id}"
                 
                 # Start attendee process in background
                 subprocess.Popen([
