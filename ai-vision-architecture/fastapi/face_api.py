@@ -11,12 +11,10 @@ import cv2
 import torch
 import torch.nn.functional as F
 import numpy as np
-from facenet_pytorch import MTCNN, InceptionResnetV1
 from PIL import Image
 import pickle
 import os
 import logging
-import shutil
 import shutil
 import uuid
 import json
@@ -28,6 +26,21 @@ import mysql.connector
 from sklearn.cluster import DBSCAN
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
+
+# Industry-grade face recognition: InsightFace (ArcFace + RetinaFace)
+try:
+    from insightface.app import FaceAnalysis
+    HAS_INSIGHTFACE = True
+except ImportError:
+    logging.warning("InsightFace not available - falling back to facenet-pytorch")
+    HAS_INSIGHTFACE = False
+
+# Legacy fallback
+try:
+    from facenet_pytorch import MTCNN, InceptionResnetV1
+    HAS_FACENET = True
+except ImportError:
+    HAS_FACENET = False
 
 # Import database utilities
 try:
@@ -142,6 +155,12 @@ async def delete_event(event_id: int):
         raise HTTPException(status_code=500, detail=str(e))
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# ---- InsightFace (primary, industry-grade) ----
+face_app = None          # InsightFace FaceAnalysis app
+USING_INSIGHTFACE = False
+
+# ---- Legacy facenet-pytorch (fallback only) ----
 svm_model = None
 label_encoder = None
 mtcnn = None
@@ -150,19 +169,52 @@ device = None
 MODELS_LOADED = False
 
 def load_face_models():
-    """Load face recognition models lazily"""
+    """Load face recognition models lazily.
+    
+    Priority: InsightFace (ArcFace 512-dim + RetinaFace) > facenet-pytorch (128-dim)
+    InsightFace is the industry standard used by Google Photos, Apple Photos, etc.
+    """
+    global face_app, USING_INSIGHTFACE
     global svm_model, label_encoder, mtcnn, resnet, device, MODELS_LOADED
     
     if MODELS_LOADED:
         return True
     
+    # ============================================================
+    # TRY 1: InsightFace (ArcFace + RetinaFace) — Industry Grade
+    # ============================================================
+    if HAS_INSIGHTFACE:
+        try:
+            logger.info("Loading InsightFace (ArcFace + RetinaFace)...")
+            use_gpu = torch.cuda.is_available()
+            
+            providers = ['CUDAExecutionProvider', 'CPUExecutionProvider'] if use_gpu else ['CPUExecutionProvider']
+            face_app = FaceAnalysis(
+                name="buffalo_l",
+                providers=providers
+            )
+            # det_size=(640,640) is optimal for event photos
+            face_app.prepare(ctx_id=0 if use_gpu else -1, det_size=(640, 640))
+            
+            USING_INSIGHTFACE = True
+            MODELS_LOADED = True
+            logger.info(f"InsightFace loaded successfully (GPU={use_gpu})")
+            logger.info("Using ArcFace (512-dim embeddings) + RetinaFace detector")
+            return True
+        except Exception as e:
+            logger.warning(f"InsightFace failed to load: {e}. Falling back to facenet-pytorch.")
+            face_app = None
+            USING_INSIGHTFACE = False
+    
+    # ============================================================
+    # TRY 2: facenet-pytorch (MTCNN + InceptionResnetV1) — Legacy
+    # ============================================================
+    if not HAS_FACENET:
+        logger.error("Neither InsightFace nor facenet-pytorch available!")
+        return False
+    
     try:
-        # Ensure models are available using model manager if available
-        if has_model_manager:
-            models_available = ensure_models_available(["mtcnn", "inception_resnet"])
-            if not models_available:
-                logging.error("Failed to ensure models are available")
-                return False
+        logger.info("Loading facenet-pytorch (legacy fallback)...")
         
         # Load SVM model and label encoder if they exist
         svm_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "face_recognition_model.pkl")
@@ -176,51 +228,27 @@ def load_face_models():
             with open(label_path, "rb") as f:
                 label_encoder = pickle.load(f)
         
-        # Get device using model manager if available
+        # Get device
         if has_model_manager:
             device = get_device()
         else:
             device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         
-        # Load MTCNN model with retry logic if available
-        if has_model_manager:
-            mtcnn = load_model_with_retry(
-                lambda: MTCNN(
-                    image_size=160,
-                    margin=20,
-                    min_face_size=20,
-                    thresholds=[0.6, 0.7, 0.7],
-                    factor=0.709,
-                    post_process=True,
-                    device=device
-                )
-            )
-            if mtcnn is None:
-                logging.error("Failed to load MTCNN model")
-                return False
-        else:
-            mtcnn = MTCNN(
-                image_size=160,
-                margin=20,
-                min_face_size=20,
-                thresholds=[0.6, 0.7, 0.7],
-                factor=0.709,
-                post_process=True,
-                device=device
-            )
+        # Load MTCNN
+        mtcnn = MTCNN(
+            image_size=160,
+            margin=20,
+            min_face_size=20,
+            thresholds=[0.6, 0.7, 0.7],
+            factor=0.709,
+            post_process=True,
+            device=device
+        )
         
-        # Load Inception Resnet model with retry logic if available
-        if has_model_manager:
-            resnet = load_model_with_retry(
-                lambda: InceptionResnetV1(pretrained="vggface2").eval().to(device)
-            )
-            if resnet is None:
-                logging.error("Failed to load InceptionResnetV1 model")
-                return False
-        else:
-            resnet = InceptionResnetV1(pretrained="vggface2").eval().to(device)
+        # Load InceptionResnetV1
+        resnet = InceptionResnetV1(pretrained="vggface2").eval().to(device)
         
-        logger.info("Face recognition models loaded successfully")
+        logger.info("facenet-pytorch models loaded (legacy 128-dim embeddings)")
         MODELS_LOADED = True
         return True
     except Exception as e:
@@ -393,6 +421,170 @@ def calculate_inter_cluster_distance(embeddings, labels):
     
     return np.mean(inter_distances) if inter_distances else 0
 
+
+def chinese_whispers_clustering(similarity_matrix, threshold=0.55, iterations=30):
+    """
+    Chinese Whispers graph-based clustering — the algorithm used by 
+    production face clustering systems (dlib, Google Photos).
+    
+    Unlike AgglomerativeClustering, Chinese Whispers:
+    - Automatically discovers the number of clusters
+    - Handles varying cluster sizes naturally
+    - Is O(n) per iteration (very fast)
+    - Doesn't need a distance_threshold parameter (uses edge weights)
+    
+    Algorithm:
+    1. Create a graph where each face is a node
+    2. Add edges between faces with similarity > threshold
+    3. Initialize each node with its own label
+    4. Iteratively: for each node (random order), assign the label  
+       that has the highest total edge weight among its neighbors
+    5. Converge after fixed iterations
+    
+    Args:
+        similarity_matrix: NxN cosine similarity matrix
+        threshold: Minimum similarity to create an edge (default 0.55 for ArcFace)
+        iterations: Number of iterations (default 30, converges quickly)
+    
+    Returns:
+        labels: Array of cluster labels
+    """
+    n = len(similarity_matrix)
+    labels = np.arange(n)  # Each node starts in its own cluster
+    
+    # Build adjacency list with weights (only edges above threshold)
+    neighbors = [[] for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1, n):
+            sim = similarity_matrix[i, j]
+            if sim > threshold:
+                neighbors[i].append((j, sim))
+                neighbors[j].append((i, sim))
+    
+    logger.info(f"Chinese Whispers: {n} nodes, threshold={threshold}")
+    
+    for iteration in range(iterations):
+        # Random order each iteration
+        order = np.random.permutation(n)
+        changes = 0
+        
+        for node in order:
+            if not neighbors[node]:
+                continue
+            
+            # Count weighted votes from neighbors
+            label_weights = {}
+            for neighbor, weight in neighbors[node]:
+                lbl = labels[neighbor]
+                label_weights[lbl] = label_weights.get(lbl, 0) + weight
+            
+            if not label_weights:
+                continue
+            
+            # Assign the label with highest total weight
+            best_label = max(label_weights, key=label_weights.get)
+            if labels[node] != best_label:
+                labels[node] = best_label
+                changes += 1
+        
+        if changes == 0:
+            logger.info(f"Chinese Whispers converged at iteration {iteration + 1}")
+            break
+    
+    # Relabel to sequential
+    unique = np.unique(labels)
+    remap = {old: new for new, old in enumerate(unique)}
+    labels = np.array([remap[l] for l in labels])
+    
+    n_clusters = len(unique)
+    logger.info(f"Chinese Whispers: {n_clusters} clusters from {n} faces")
+    return labels
+
+
+def estimate_face_pose_quality(face_obj):
+    """
+    Estimate face pose quality from InsightFace landmarks.
+    
+    Uses the 5-point facial landmarks (left eye, right eye, nose, 
+    left mouth corner, right mouth corner) to estimate frontality.
+    
+    Returns:
+        pose_score: 0.0 (extreme profile) to 1.0 (perfectly frontal)
+    """
+    try:
+        landmarks = face_obj.kps  # 5x2 array from InsightFace
+        if landmarks is None or len(landmarks) < 5:
+            return 0.5  # Unknown pose, assume moderate
+        
+        left_eye = landmarks[0]
+        right_eye = landmarks[1]
+        nose = landmarks[2]
+        left_mouth = landmarks[3]
+        right_mouth = landmarks[4]
+        
+        # Eye midpoint
+        eye_center = (left_eye + right_eye) / 2
+        
+        # Check nose position relative to eye center
+        # In a frontal face, nose should be close to the midpoint
+        eye_width = np.linalg.norm(right_eye - left_eye)
+        if eye_width < 1:
+            return 0.3
+        
+        nose_offset = abs(nose[0] - eye_center[0]) / eye_width
+        
+        # Mouth symmetry
+        mouth_center = (left_mouth + right_mouth) / 2
+        mouth_offset = abs(mouth_center[0] - eye_center[0]) / eye_width
+        
+        # Combined pose score (lower offset = more frontal)
+        # nose_offset: 0 = frontal, 0.5+ = profile
+        frontal_score = max(0, 1.0 - nose_offset * 2.0)
+        symmetry_score = max(0, 1.0 - mouth_offset * 2.0)
+        
+        pose_score = 0.7 * frontal_score + 0.3 * symmetry_score
+        return float(np.clip(pose_score, 0.0, 1.0))
+        
+    except Exception:
+        return 0.5  # Default moderate score
+
+
+def iterative_refinement(embeddings, labels, similarity_matrix, max_passes=3):
+    """
+    Run multiple passes of verification + cleanup until clusters stabilize.
+    
+    Google Photos-style iterative refinement: keep refining until 
+    no more faces are being moved between clusters.
+    
+    Args:
+        embeddings: Normalized face embeddings
+        labels: Current cluster labels
+        similarity_matrix: Precomputed cosine similarity matrix
+        max_passes: Maximum number of refinement passes
+    
+    Returns:
+        Refined cluster labels
+    """
+    for pass_num in range(max_passes):
+        old_labels = labels.copy()
+        
+        # Verification pass
+        labels = final_verification_pass(embeddings, labels, similarity_matrix)
+        
+        # Singleton cleanup
+        labels = cleanup_single_face_clusters(embeddings, labels, similarity_matrix)
+        
+        # Check convergence
+        changes = np.sum(old_labels != labels)
+        logger.info(f"Refinement pass {pass_num + 1}: {changes} label changes")
+        
+        if changes == 0:
+            logger.info(f"Refinement converged after {pass_num + 1} passes")
+            break
+    
+    return labels
+
+
 def gpu_cosine_similarity_matrix(embeddings, batch_size=1000):
     """
     Compute cosine similarity matrix using GPU if available
@@ -520,9 +712,14 @@ def validate_clusters_with_similarity(embeddings, labels, similarity_matrix):
         min_sim = np.min(upper_triangle)
         median_sim = np.median(upper_triangle)
         
-        # VERY STRICT thresholds - only split if cluster is REALLY problematic
-        # Both mean AND median must be very low
-        if mean_sim < 0.45 and median_sim < 0.50:
+        # Adaptive thresholds based on embedding model
+        # ArcFace (512-dim) has different similarity distributions than facenet (128-dim)
+        if USING_INSIGHTFACE:
+            mean_thresh, median_thresh = 0.35, 0.40
+        else:
+            mean_thresh, median_thresh = 0.45, 0.50
+        
+        if mean_sim < mean_thresh and median_sim < median_thresh:
             # Cluster has very low cohesion - needs splitting
             logger.info(f"Cluster {label} has very low cohesion (mean={mean_sim:.3f}, median={median_sim:.3f}, min={min_sim:.3f}), splitting...")
             validated_labels = split_low_cohesion_cluster(
@@ -594,16 +791,20 @@ def merge_oversplit_clusters(embeddings, labels, similarity_matrix, similarity_t
                 min_cross_sim = np.min(cross_sims)
                 std_cross_sim = np.std(cross_sims)
                 
-                # EXTREMELY STRICT criteria to prevent ANY false merges:
-                # ALL of these must be true:
-                # 1. Average cross-similarity > 0.78 (very high)
-                # 2. Median cross-similarity > 0.76 (very high)
-                # 3. Minimum cross-similarity > 0.70 (high - no outliers)
-                # 4. Standard deviation < 0.10 (consistent similarities)
-                if (avg_cross_sim > 0.78 and 
-                    median_cross_sim > 0.76 and 
-                    min_cross_sim > 0.70 and 
-                    std_cross_sim < 0.10):
+                # Adaptive thresholds based on embedding model
+                if USING_INSIGHTFACE:
+                    # ArcFace cross-validation thresholds (more spread similarity)
+                    avg_thresh, median_thresh = 0.62, 0.58
+                    min_thresh, std_thresh = 0.50, 0.15
+                else:
+                    # facenet cross-validation thresholds (original)
+                    avg_thresh, median_thresh = 0.78, 0.76
+                    min_thresh, std_thresh = 0.70, 0.10
+                
+                if (avg_cross_sim > avg_thresh and 
+                    median_cross_sim > median_thresh and 
+                    min_cross_sim > min_thresh and 
+                    std_cross_sim < std_thresh):
                     merge_pairs.append((label_i, label_j, sim))
                     logger.info(f"Will merge cluster {label_j} into {label_i} (centroid={sim:.3f}, "
                               f"avg={avg_cross_sim:.3f}, median={median_cross_sim:.3f}, "
@@ -681,12 +882,20 @@ def final_verification_pass(embeddings, labels, similarity_matrix):
             
             should_reassign = False
             
+            # Adaptive reassignment criteria based on embedding model
+            if USING_INSIGHTFACE:
+                score_delta, median_delta = 0.08, 0.04
+                max_sim_thresh, median_sim_thresh = 0.80, 0.60
+            else:
+                score_delta, median_delta = 0.10, 0.05
+                max_sim_thresh, median_sim_thresh = 0.90, 0.75
+            
             # Only reassign if there's very strong evidence:
-            # 1. Significantly better top-5 score (>0.10 improvement) AND better median
-            if score > best_score + 0.10 and median_sim > current_median + 0.05:
+            # 1. Significantly better top-5 score AND better median
+            if score > best_score + score_delta and median_sim > current_median + median_delta:
                 should_reassign = True
-            # 2. OR extremely high maximum similarity (>0.90) with strong median (>0.75)
-            elif max_sim > 0.90 and median_sim > 0.75 and score >= current_score:
+            # 2. OR extremely high maximum similarity with strong median
+            elif max_sim > max_sim_thresh and median_sim > median_sim_thresh and score >= current_score:
                 should_reassign = True
             
             if should_reassign:
@@ -733,9 +942,13 @@ def cleanup_single_face_clusters(embeddings, labels, similarity_matrix):
             max_similarity = np.max(similarities)
             median_similarity = np.median(similarities)
             
-            # STRICTER thresholds to prevent false merges:
-            # Require both good average AND good median
-            if avg_similarity > best_similarity and avg_similarity > 0.65 and median_similarity > 0.60:
+            # Adaptive thresholds based on embedding model
+            if USING_INSIGHTFACE:
+                avg_thresh, median_thresh = 0.50, 0.45
+            else:
+                avg_thresh, median_thresh = 0.65, 0.60
+            
+            if avg_similarity > best_similarity and avg_similarity > avg_thresh and median_similarity > median_thresh:
                 best_similarity = avg_similarity
                 best_max_similarity = max_similarity
                 best_median_similarity = median_similarity
@@ -1014,57 +1227,77 @@ def process_training_job(training_job_id: int, event_id: int):
                 if idx == 0 or (idx > 0 and folder_name != file_path_parts[2]):
                     logger.info(f"Processing folder: {folder_name}")
                 
-                img = Image.open(photo_path)
-                
-                # Detect faces
-                boxes, probs = mtcnn.detect(img)
-                
-                if boxes is not None and probs is not None:
-                    # Process each detected face
-                    for box, prob in zip(boxes, probs):
-                        # Lower threshold but add quality check
-                        if prob < 0.9:
+                # ====================================================
+                # FACE DETECTION + EMBEDDING (InsightFace vs Legacy)
+                # ====================================================
+                if USING_INSIGHTFACE:
+                    # InsightFace: single call gives bbox, landmarks, embedding, det_score
+                    img_cv2 = cv2.imread(photo_path)
+                    if img_cv2 is None:
+                        logger.warning(f"CV2 failed to load: {photo_path}")
+                        continue
+                    
+                    faces = face_app.get(img_cv2)
+                    
+                    for face_obj in faces:
+                        det_score = float(face_obj.det_score)
+                        
+                        # RetinaFace is more reliable, so 0.5 confidence is sufficient
+                        if det_score < 0.5:
                             continue
                         
-                        # Extract bounding box coordinates
-                        x1, y1, x2, y2 = [int(b) for b in box]
+                        bbox = face_obj.bbox.astype(int)
+                        x1, y1, x2, y2 = bbox
                         bbox_width = x2 - x1
                         bbox_height = y2 - y1
                         
-                        # Skip very small faces
-                        if bbox_width < 60 or bbox_height < 60:
+                        # RetinaFace handles small faces well, 40x40 is sufficient
+                        if bbox_width < 40 or bbox_height < 40:
                             continue
                         
-                        # Crop face region
-                        face_crop = img.crop((x1, y1, x2, y2))
+                        # Quality check on the face crop
+                        face_crop_bgr = img_cv2[max(0,y1):y2, max(0,x1):x2]
+                        if face_crop_bgr.size == 0:
+                            continue
                         
-                        # Assess face quality
-                        quality_score = assess_face_quality(face_crop)
-                        if quality_score < 0.5:  # Skip low quality faces
+                        face_crop_rgb = cv2.cvtColor(face_crop_bgr, cv2.COLOR_BGR2RGB)
+                        face_crop_pil = Image.fromarray(face_crop_rgb)
+                        quality_score = assess_face_quality(face_crop_pil)
+                        
+                        # Relaxed quality threshold — ArcFace is robust to lower quality
+                        if quality_score < 0.3:
                             logger.debug(f"Skipping low quality face (score: {quality_score:.2f})")
                             continue
                         
-                        # Get face tensor from MTCNN
-                        face_tensor = mtcnn(face_crop)
-                        
-                        if face_tensor is None:
+                        # Face pose estimation — skip extreme profiles
+                        # Extreme profile faces produce unreliable embeddings
+                        pose_score = estimate_face_pose_quality(face_obj)
+                        if pose_score < 0.15:
+                            logger.debug(f"Skipping extreme profile face (pose_score: {pose_score:.2f})")
                             continue
                         
-                        # Generate robust embedding with augmentation
-                        embedding = generate_robust_embedding(face_tensor, face_crop)
-                        
+                        # ArcFace embedding (512-dim, already normalized)
+                        embedding = face_obj.embedding
                         if embedding is None:
                             continue
                         
-                        # Store face record for later insertion
+                        # Normalize (InsightFace may not always normalize)
+                        norm = np.linalg.norm(embedding)
+                        if norm > 0:
+                            embedding = embedding / norm
+                        
+                        # Combined quality = detection confidence + image quality + pose
+                        combined_quality = (det_score * 0.3 + quality_score * 0.3 + pose_score * 0.4)
+                        
                         face_records.append({
                             'photo_id': photo['id'],
-                            'x': x1,
-                            'y': y1,
-                            'width': bbox_width,
-                            'height': bbox_height,
-                            'confidence': float(prob),
-                            'quality_score': float(quality_score),
+                            'x': int(x1),
+                            'y': int(y1),
+                            'width': int(bbox_width),
+                            'height': int(bbox_height),
+                            'confidence': det_score,
+                            'quality_score': float(combined_quality),
+                            'pose_score': float(pose_score),
                             'embedding': embedding,
                             'folder_name': folder_name,
                             'original_filename': photo.get('original_filename', '')
@@ -1072,6 +1305,49 @@ def process_training_job(training_job_id: int, event_id: int):
                         
                         all_embeddings.append(embedding)
                         faces_detected += 1
+                
+                else:
+                    # Legacy facenet-pytorch path
+                    img = Image.open(photo_path)
+                    boxes, probs = mtcnn.detect(img)
+                    
+                    if boxes is not None and probs is not None:
+                        for box, prob in zip(boxes, probs):
+                            if prob < 0.9:
+                                continue
+                            
+                            x1, y1, x2, y2 = [int(b) for b in box]
+                            bbox_width = x2 - x1
+                            bbox_height = y2 - y1
+                            
+                            if bbox_width < 60 or bbox_height < 60:
+                                continue
+                            
+                            face_crop = img.crop((x1, y1, x2, y2))
+                            quality_score = assess_face_quality(face_crop)
+                            if quality_score < 0.5:
+                                continue
+                            
+                            face_tensor = mtcnn(face_crop)
+                            if face_tensor is None:
+                                continue
+                            
+                            embedding = generate_robust_embedding(face_tensor, face_crop)
+                            if embedding is None:
+                                continue
+                            
+                            face_records.append({
+                                'photo_id': photo['id'],
+                                'x': x1, 'y': y1,
+                                'width': bbox_width, 'height': bbox_height,
+                                'confidence': float(prob),
+                                'quality_score': float(quality_score),
+                                'embedding': embedding,
+                                'folder_name': folder_name,
+                                'original_filename': photo.get('original_filename', '')
+                            })
+                            all_embeddings.append(embedding)
+                            faces_detected += 1
                 
                 photos_processed += 1
                 
@@ -1092,37 +1368,149 @@ def process_training_job(training_job_id: int, event_id: int):
         
         logger.info(f"Face detection complete: {faces_detected} faces found in {photos_processed} photos")
         
-        # Cluster faces if we have enough embeddings
+        # ====================================================
+        # CLUSTERING PIPELINE (with full post-processing)
+        # ====================================================
         unique_identities = 0
         if len(all_embeddings) >= 2:
             logger.info("Starting face clustering...")
             try:
-                embeddings_array = np.array(all_embeddings)
+                embeddings_array = np.array(all_embeddings, dtype=np.float32)
                 
-                # Normalize embeddings for better cosine distance calculation
+                # Normalize embeddings for cosine distance
                 from sklearn.preprocessing import normalize
                 embeddings_normalized = normalize(embeddings_array, norm='l2')
                 
-                # Use AgglomerativeClustering with distance threshold
-                # This automatically finds the right number of clusters based on face similarity
-                # Distance threshold of 0.4 means faces with cosine similarity > 0.6 are grouped together
-                logger.info("Using AgglomerativeClustering with distance threshold for automatic K...")
-                
-                # Compute similarity matrix
+                # Compute similarity matrix (GPU-accelerated if available)
+                logger.info("Computing similarity matrix...")
                 similarity_matrix = gpu_cosine_similarity_matrix(embeddings_normalized)
                 
-                # Convert cosine similarity to distance (1 - similarity)
+                # Convert cosine similarity to distance
                 distance_matrix = 1 - similarity_matrix
-
+                # Clip to avoid negative values from floating point
+                distance_matrix = np.clip(distance_matrix, 0, 2)
                 
-                from sklearn.cluster import AgglomerativeClustering
-                clustering = AgglomerativeClustering(
-                    n_clusters=None,
-                    distance_threshold=0.4,  # Lower = stricter matching, more clusters
-                    metric='precomputed',
-                    linkage='average'
+                # ---------------------------------------------------
+                # STEP 1: Primary Clustering
+                # ---------------------------------------------------
+                if USING_INSIGHTFACE:
+                    # Chinese Whispers — the production algorithm for face clustering
+                    # Used by dlib, Google Photos, and other industry systems
+                    cw_threshold = 0.45  # Edge threshold for ArcFace embeddings
+                    logger.info(f"Using Chinese Whispers clustering (threshold={cw_threshold})")
+                    cluster_labels = chinese_whispers_clustering(
+                        similarity_matrix, threshold=cw_threshold, iterations=40
+                    )
+                    
+                    # Also run AgglomerativeClustering for ensemble validation
+                    distance_matrix = 1 - similarity_matrix
+                    distance_matrix = np.clip(distance_matrix, 0, 2)
+                    
+                    from sklearn.cluster import AgglomerativeClustering
+                    agg_clustering = AgglomerativeClustering(
+                        n_clusters=None,
+                        distance_threshold=0.55,
+                        metric='precomputed',
+                        linkage='average'
+                    )
+                    agg_labels = agg_clustering.fit_predict(distance_matrix)
+                    
+                    # Ensemble cross-validation: check CW clusters for disagreements
+                    # with Agglomerative. If members of a CW cluster are in different
+                    # Agg clusters AND have low pairwise similarity, split them out.
+                    splits = 0
+                    for cw_label in np.unique(cluster_labels):
+                        cw_mask = cluster_labels == cw_label
+                        cw_indices = np.where(cw_mask)[0]
+                        
+                        if len(cw_indices) < 2:
+                            continue
+                        
+                        # Check which Agg clusters these faces belong to
+                        agg_labels_in_cw = agg_labels[cw_indices]
+                        unique_agg_in_cw = np.unique(agg_labels_in_cw)
+                        
+                        if len(unique_agg_in_cw) <= 1:
+                            continue  # Both algorithms agree
+                        
+                        # Disagreement — verify with pairwise similarities
+                        for idx in cw_indices:
+                            # Check similarity to other members of this CW cluster
+                            other_indices = cw_indices[cw_indices != idx]
+                            sims_to_others = similarity_matrix[idx, other_indices]
+                            
+                            # If max similarity to any cluster member is very low, eject
+                            if np.max(sims_to_others) < 0.35:
+                                cluster_labels[idx] = max(cluster_labels) + 1
+                                splits += 1
+                    
+                    if splits > 0:
+                        logger.info(f"Ensemble validation: ejected {splits} faces from mismatched clusters")
+                    
+                    # Relabel after ensemble correction
+                    unique_raw = np.unique(cluster_labels)
+                    remap = {old: new for new, old in enumerate(unique_raw)}
+                    cluster_labels = np.array([remap[l] for l in cluster_labels])
+                    
+                    cw_clusters = len(np.unique(cluster_labels))
+                    agg_clusters = len(np.unique(agg_labels))
+                    logger.info(f"Ensemble: CW={cw_clusters} clusters, Agglomerative={agg_clusters} clusters")
+                    
+                else:
+                    # Legacy facenet path — AgglomerativeClustering only
+                    distance_matrix = 1 - similarity_matrix
+                    distance_matrix = np.clip(distance_matrix, 0, 2)
+                    
+                    from sklearn.cluster import AgglomerativeClustering
+                    clustering = AgglomerativeClustering(
+                        n_clusters=None,
+                        distance_threshold=0.40,
+                        metric='precomputed',
+                        linkage='average'
+                    )
+                    cluster_labels = clustering.fit_predict(distance_matrix)
+                
+                initial_clusters = len(np.unique(cluster_labels))
+                logger.info(f"Initial clustering: {initial_clusters} clusters from {len(embeddings_normalized)} faces")
+                
+                # ---------------------------------------------------
+                # STEP 2: Post-processing pipeline
+                # ---------------------------------------------------
+                
+                # 2a. Validate clusters — split clusters with low cohesion
+                logger.info("Running cluster validation (split low-cohesion)...")
+                cluster_labels = validate_clusters_with_similarity(
+                    embeddings_normalized, cluster_labels, similarity_matrix
                 )
-                cluster_labels = clustering.fit_predict(distance_matrix)
+                after_validate = len(np.unique(cluster_labels))
+                logger.info(f"After validation: {after_validate} clusters (was {initial_clusters})")
+                
+                # 2b. Merge over-split clusters
+                if USING_INSIGHTFACE:
+                    merge_threshold = 0.72
+                else:
+                    merge_threshold = 0.82
+                
+                logger.info(f"Running merge over-split clusters (threshold={merge_threshold})...")
+                cluster_labels = merge_oversplit_clusters(
+                    embeddings_normalized, cluster_labels, similarity_matrix,
+                    similarity_threshold=merge_threshold
+                )
+                after_merge = len(np.unique(cluster_labels))
+                logger.info(f"After merging: {after_merge} clusters (was {after_validate})")
+                
+                # 2c. Iterative refinement — run verification + cleanup
+                # until labels stop changing (Google Photos approach)
+                logger.info("Running iterative refinement (multi-pass)...")
+                cluster_labels = iterative_refinement(
+                    embeddings_normalized, cluster_labels, similarity_matrix,
+                    max_passes=5  # Up to 5 passes until convergence
+                )
+                
+                # 2d. Relabel to sequential (0, 1, 2, ...)
+                unique_raw = np.unique(cluster_labels)
+                label_remap = {old: new for new, old in enumerate(unique_raw)}
+                cluster_labels = np.array([label_remap[l] for l in cluster_labels])
                 
                 # Final cluster count
                 unique_clusters = np.unique(cluster_labels)
@@ -1131,19 +1519,24 @@ def process_training_job(training_job_id: int, event_id: int):
                 # Log cluster size distribution
                 cluster_sizes = [np.sum(cluster_labels == c) for c in unique_clusters]
                 logger.info(f"Cluster sizes: min={min(cluster_sizes)}, max={max(cluster_sizes)}, "
-                          f"mean={np.mean(cluster_sizes):.1f}")
+                          f"mean={np.mean(cluster_sizes):.1f}, median={np.median(cluster_sizes):.1f}")
                 
-                logger.info(f"Final clustering: {unique_identities} unique people identified from {len(embeddings_normalized)} faces")
+                # Log quality metrics
+                intra_sim = calculate_intra_cluster_similarity(embeddings_normalized, cluster_labels)
+                inter_dist = calculate_inter_cluster_distance(embeddings_normalized, cluster_labels)
+                logger.info(f"Quality: intra_cluster_similarity={intra_sim:.3f}, inter_cluster_distance={inter_dist:.3f}")
                 
-                # Create people_clusters records
-                cluster_id_map = {}  # Maps our cluster label to database cluster ID
+                logger.info(f"FINAL: {unique_identities} unique people identified from {len(embeddings_normalized)} faces")
+                logger.info(f"Pipeline: {initial_clusters} → validate:{after_validate} → merge:{after_merge} → final:{unique_identities}")
                 
-                # Create a mapping of our labels to sequential numbers
+                # ---------------------------------------------------
+                # STEP 3: Save clusters to database
+                # ---------------------------------------------------
+                cluster_id_map = {}
                 unique_cluster_labels = np.unique(cluster_labels)
                 label_to_number = {label: i+1 for i, label in enumerate(unique_cluster_labels)}
                 
                 for cluster_label in unique_cluster_labels:
-                    # Insert cluster with a friendly name
                     cluster_number = label_to_number[cluster_label]
                     cluster_db_id = execute_insert(
                         "INSERT INTO people_clusters (event_id, cluster_name) VALUES (%s, %s)",
@@ -1205,6 +1598,15 @@ def process_training_job(training_job_id: int, event_id: int):
         
         logger.info(f"Training job {training_job_id} completed successfully")
         
+        # ====================================================
+        # STEP 4: Auto-match attendees to clusters
+        # ====================================================
+        try:
+            match_attendees_to_clusters(event_id, all_embeddings, cluster_labels if len(all_embeddings) >= 2 else None, 
+                                        cluster_id_map if len(all_embeddings) >= 2 else None)
+        except Exception as e:
+            logger.warning(f"Attendee matching failed (non-critical): {e}")
+        
         # Trigger organizer notification email
         trigger_completion_email(event_id)
         
@@ -1215,6 +1617,104 @@ def process_training_job(training_job_id: int, event_id: int):
                 "UPDATE training_jobs SET status = %s, error_message = %s WHERE id = %s",
                 ('failed', str(e), training_job_id)
             )
+
+
+def match_attendees_to_clusters(event_id, all_embeddings, cluster_labels, cluster_id_map):
+    """
+    Auto-match registered attendees to face clusters using their selfie embeddings.
+    
+    This allows automatic naming of clusters with attendee names instead of 
+    generic 'Person_1', 'Person_2' labels.
+    
+    Args:
+        event_id: Event ID
+        all_embeddings: List of all face embeddings from the training job
+        cluster_labels: Array of cluster labels for each embedding
+        cluster_id_map: Mapping from cluster label to database cluster ID
+    """
+    if not has_database or not execute_query:
+        return
+    
+    if cluster_labels is None or cluster_id_map is None:
+        logger.info("No cluster data available for attendee matching")
+        return
+    
+    # Get attendees with face embeddings
+    attendees = execute_query(
+        "SELECT id, name, face_embedding_path FROM attendees WHERE event_id = %s AND face_embedding_path IS NOT NULL",
+        (event_id,)
+    )
+    
+    if not attendees:
+        logger.info(f"No attendees with selfies found for event {event_id}")
+        return
+    
+    logger.info(f"Matching {len(attendees)} attendees against {len(np.unique(cluster_labels))} clusters...")
+    
+    embeddings_array = np.array(all_embeddings, dtype=np.float32)
+    from sklearn.preprocessing import normalize
+    embeddings_normalized = normalize(embeddings_array, norm='l2')
+    
+    # Compute cluster centroids
+    cluster_centroids = {}
+    for label in np.unique(cluster_labels):
+        mask = cluster_labels == label
+        cluster_embs = embeddings_normalized[mask]
+        centroid = np.mean(cluster_embs, axis=0)
+        centroid = centroid / np.linalg.norm(centroid)
+        cluster_centroids[label] = centroid
+    
+    BASE_DIR_LOCAL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    
+    # Similarity threshold for matching
+    if USING_INSIGHTFACE:
+        match_threshold = 0.45  # ArcFace threshold
+    else:
+        match_threshold = 0.60  # facenet threshold
+    
+    matched = 0
+    for attendee in attendees:
+        embedding_path = attendee.get('face_embedding_path')
+        if not embedding_path:
+            continue
+        
+        full_path = os.path.join(BASE_DIR_LOCAL, embedding_path)
+        if not os.path.exists(full_path):
+            logger.warning(f"Attendee embedding not found: {full_path}")
+            continue
+        
+        try:
+            attendee_embedding = np.load(full_path)
+            attendee_embedding = attendee_embedding / np.linalg.norm(attendee_embedding)
+            
+            # Find best matching cluster
+            best_cluster = None
+            best_similarity = -1
+            
+            for label, centroid in cluster_centroids.items():
+                sim = np.dot(attendee_embedding.flatten(), centroid.flatten())
+                if sim > best_similarity:
+                    best_similarity = sim
+                    best_cluster = label
+            
+            if best_cluster is not None and best_similarity > match_threshold:
+                db_cluster_id = cluster_id_map.get(best_cluster)
+                if db_cluster_id:
+                    attendee_name = attendee.get('name', f"Attendee_{attendee['id']}")
+                    execute_update(
+                        "UPDATE people_clusters SET cluster_name = %s WHERE id = %s",
+                        (attendee_name, db_cluster_id)
+                    )
+                    matched += 1
+                    logger.info(f"Matched attendee '{attendee_name}' to cluster {db_cluster_id} (similarity={best_similarity:.3f})")
+            else:
+                logger.debug(f"No strong match for attendee {attendee.get('name')} (best_sim={best_similarity:.3f})")
+                
+        except Exception as e:
+            logger.warning(f"Error matching attendee {attendee.get('name')}: {e}")
+            continue
+    
+    logger.info(f"Attendee matching complete: {matched}/{len(attendees)} attendees matched to clusters")
 
 # -----------------------------
 # Photo Clustering Data Models
