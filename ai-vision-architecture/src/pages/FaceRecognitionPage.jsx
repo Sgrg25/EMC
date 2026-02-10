@@ -2,14 +2,14 @@ import { useState, useRef } from 'react';
 import CameraFeed from '../components/CameraFeed';
 import CaptureController from '../components/CaptureController';
 import Footer from '../components/layout/Footer';
-import Sidebar from '../components/layout/Sidebar';
+// Sidebar removed
 
 const FaceRecognitionPage = () => {
   const videoRef = useRef(null);
   const [capturedImage, setCapturedImage] = useState(null);
   const [recognizedName, setRecognizedName] = useState(null);
   const [error, setError] = useState(null);
-  const [activeSection, setActiveSection] = useState('face-recognition'); // For sidebar
+  // State removed
 
   const handleCapture = (imageSrc) => {
     setCapturedImage(imageSrc);
@@ -46,8 +46,8 @@ const FaceRecognitionPage = () => {
 
   return (
     <div className="app">
-      <Sidebar activeSection={activeSection} />
-      
+      {/* Sidebar removed */}
+
       <main>
         <div className="face-recognition-page" style={{
           maxWidth: '800px',
@@ -72,7 +72,7 @@ const FaceRecognitionPage = () => {
             marginBottom: '32px'
           }}>
             <CameraFeed videoRef={videoRef} onError={handleError} />
-            
+
             <CaptureController
               videoRef={videoRef}
               onCapture={handleCapture}

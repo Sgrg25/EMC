@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, User, Building, Camera, ArrowLeft } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
-import Sidebar from '../components/layout/Sidebar';
+// Sidebar removed
 
 const AddPhotographer = () => {
     const navigate = useNavigate();
@@ -46,16 +46,20 @@ const AddPhotographer = () => {
 
     return (
         <div style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 100,
             display: 'flex',
             flexDirection: 'column',
-            height: '100vh',
+            height: '100dvh', // Use dvh for mobile browsers
+            width: '100vw',
             overflowY: 'auto',
+            overflowX: 'hidden',
             backgroundColor: '#F8FAFC',
             backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
             backgroundSize: '24px 24px',
             color: '#1E293B',
             fontFamily: '"Inter", -apple-system, sans-serif',
-            position: 'relative'
         }}>
             {/* Ambient Glows */}
             <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '400px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
@@ -75,16 +79,16 @@ const AddPhotographer = () => {
                 <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Team Management</h1>
             </header>
 
-            <div style={{ flex: 1, padding: '3rem 2rem', maxWidth: '600px', margin: '0 auto', width: '100%', position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <div className="add-photographer-container" style={{ flex: 1, maxWidth: '600px', margin: '0 auto', width: '100%', position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
 
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
+                    className="add-photographer-card"
                     style={{
                         background: 'white',
                         border: '1px solid #E2E8F0',
                         borderRadius: '16px',
-                        padding: '2.5rem',
                         boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
                     }}
                 >
@@ -203,6 +207,24 @@ const AddPhotographer = () => {
                     </form>
                 </motion.div>
             </div>
+
+            <style>{`
+                .add-photographer-container {
+                    padding: 3rem 2rem;
+                }
+                .add-photographer-card {
+                    padding: 2.5rem;
+                }
+                
+                @media (max-width: 640px) {
+                    .add-photographer-container {
+                        padding: 1.5rem 1rem;
+                    }
+                    .add-photographer-card {
+                        padding: 1.5rem;
+                    }
+                }
+            `}</style>
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
+// Sidebar removed
 
 const Layout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -20,7 +20,7 @@ const Layout = () => {
   return (
     <div className="layout">
       {/* Sidebar component */}
-      <Sidebar />
+      {/* Sidebar removed */}
 
       {/* Main content */}
       <div className="main-content">

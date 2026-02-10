@@ -211,7 +211,7 @@ const AttendeeDashboard = () => {
     }
 
     return (
-        <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
 
             {/* Ambient Background Elements */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
@@ -223,32 +223,7 @@ const AttendeeDashboard = () => {
                 }} />
             </div>
 
-            {/* Sticky Header */}
-            <header style={{
-                background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(12px)',
-                borderBottom: '1px solid #E2E8F0', padding: '0.75rem 2rem',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                position: 'sticky', top: 0, zIndex: 50
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Camera size={18} />
-                    </div>
-                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: 'white', border: '1px solid #E2E8F0' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#F1F5F9', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366F1' }}>
-                            <User size={14} />
-                        </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#334155', paddingRight: '0.5rem' }}>Attendee Portal</span>
-                    </div>
-                    <button onClick={handleLogout} style={{ background: 'white', border: '1px solid #E2E8F0', padding: '0.5rem', borderRadius: '8px', color: '#64748B', cursor: 'pointer' }}>
-                        <LogOut size={16} />
-                    </button>
-                </div>
-            </header>
+            {/* Internal header removed — global navbar handles navigation */}
 
             <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem', position: 'relative', zIndex: 10 }}>
 

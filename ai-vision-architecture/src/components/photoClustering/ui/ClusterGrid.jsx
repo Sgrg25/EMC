@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { getClusterList, getTrainingMetrics } from '../../../utils/photoClusteringApi';
 import ClusterCard from './ClusterCard';
 import './ClusterGrid.css';
-import Sidebar from '../../layout/Sidebar';
+// Sidebar removed
 
 import { Search, ChevronDown, ChevronLeft, AlertCircle, Loader2, Users, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';

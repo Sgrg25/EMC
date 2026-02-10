@@ -3,7 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 
 // Layout
-import Sidebar from './components/layout/Sidebar';
+import Navbar from './components/layout/NavbarNew';
 
 // Pages
 import LandingPage from './pages/LandingPage';
@@ -33,19 +33,12 @@ import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
 function AppLayout({ children, isLanding, className }) {
-  const [collapsed, setCollapsed] = React.useState(false);
-
-  // Update CSS variable on :root to ensure it cascades to all elements
-  React.useEffect(() => {
-    document.documentElement.style.setProperty('--sidebar-width', collapsed ? '80px' : '280px');
-  }, [collapsed]);
-
-  // Sidebar is always visible now.
+  // Navbar is always visible now.
   // We use isLanding ONLY to adjust the main container's padding/width constrains.
   return (
     <div className="app">
-      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`}>
+      <Navbar />
+      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: '70px' }}>
         <AnimatePresence>
           {children}
         </AnimatePresence>
@@ -67,12 +60,14 @@ function App() {
   // Check if we are on a landing style page
   const isLanding = path === '/' || path === '/events' ||
     path === '/organizer/login' || path === '/organizer/register' ||
+    path === '/organizer/events' ||
 
     path === '/event-registration' ||
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
     path === '/photographer/login' ||
     path === '/photographer/register' ||
+    path === '/clustering-demo' ||
     path === '/index.html';
 
   // Check if we are on a full-width app page (no padding, but sidebar pushes)

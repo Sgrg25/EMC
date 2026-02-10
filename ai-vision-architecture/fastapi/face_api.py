@@ -4234,13 +4234,9 @@ async def get_photographers_by_event(event_id: int):
             -- From events.photographer_id
             SELECT e.photographer_id FROM events e 
             WHERE e.id = %s AND e.photographer_id IS NOT NULL
-            UNION
-            -- From upload_jobs (photographers who have uploaded to this event)
-            SELECT uj.photographer_id FROM upload_jobs uj 
-            WHERE uj.event_id = %s AND uj.photographer_id IS NOT NULL
         )
         """
-        cursor.execute(assigned_query, (event_id, event_id, event_id))
+        cursor.execute(assigned_query, (event_id, event_id))
         assigned_photographers = cursor.fetchall()
         assigned_ids = [p['id'] for p in assigned_photographers]
         
@@ -4301,6 +4297,52 @@ async def assign_photographer_to_event(event_id: int, photographer_id: int = For
         return {"status": "success", "message": "Photographer assigned to event"}
     except Exception as e:
         logger.error(f"Error assigning photographer: {e}")
+        return {"status": "error", "message": str(e)}
+
+
+@router.delete("/organizer/photographers/{event_id}/remove/{photographer_id}")
+async def remove_photographer_from_event(event_id: int, photographer_id: int):
+    """Remove a photographer from an event assignment"""
+    try:
+        logger.info(f"Attempting to remove photographer {photographer_id} from event {event_id}")
+        
+        conn = get_connection()
+        cursor = conn.cursor()
+        
+        # 1. Check if the assignment exists
+        cursor.execute(
+            "SELECT * FROM user_events WHERE user_id = %s AND event_id = %s",
+            (photographer_id, event_id)
+        )
+        existing = cursor.fetchall()
+        logger.info(f"Found {len(existing)} matching user_events records before deletion")
+
+        # 2. Remove from user_events - try without role constraint first to be sure
+        cursor.execute(
+            "DELETE FROM user_events WHERE user_id = %s AND event_id = %s",
+            (photographer_id, event_id)
+        )
+        deleted_count = cursor.rowcount
+        logger.info(f"Deleted {deleted_count} rows from user_events")
+        
+        # 3. Check if they are the main photographer for the event
+        cursor.execute(
+            "UPDATE events SET photographer_id = NULL WHERE id = %s AND photographer_id = %s",
+             (event_id, photographer_id)
+        )
+        updated_count = cursor.rowcount
+        logger.info(f"Updated {updated_count} rows in events table (main photographer)")
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        if deleted_count == 0 and updated_count == 0:
+             logger.warning(f"No records were modified for removal of photographer {photographer_id} from event {event_id}")
+        
+        return {"status": "success", "message": "Photographer removed from event", "deleted": deleted_count, "updated": updated_count}
+    except Exception as e:
+        logger.error(f"Error removing photographer: {e}")
         return {"status": "error", "message": str(e)}
 
 

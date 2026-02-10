@@ -161,7 +161,7 @@ const PhotographerDashboard = () => {
     if (loading) return <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}><AILoader active={true} text="LOADING" /></div>;
 
     return (
-        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100dvh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', fontFamily: '"Inter", -apple-system, sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
 
             {/* Top Navigation Header */}
             <header style={{
@@ -171,14 +171,14 @@ const PhotographerDashboard = () => {
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 position: 'sticky', top: 0, zIndex: 50
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {/* <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
                         <Camera size={18} />
                     </div>
                     <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
-                </div>
+                </div> */}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginLeft: 'auto' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: '#F8FAFC', border: '1px solid #F1F5F9' }}>
                         <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: '600' }}>
                             {user?.full_name?.charAt(0) || 'U'}
@@ -192,7 +192,7 @@ const PhotographerDashboard = () => {
                         style={{
                             background: 'white', border: '1px solid #E2E8F0',
                             padding: '0.5rem', borderRadius: '8px',
-                            color: '#64748B', cursor: 'pointer',
+                            color: '#f80f06ff', cursor: 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             transition: 'all 0.2s'
                         }}

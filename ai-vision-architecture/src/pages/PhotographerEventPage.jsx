@@ -304,43 +304,49 @@ const PhotographerEventPage = () => {
     }
 
     return (
-        <div style={{ backgroundColor: '#F8FAFC', minHeight: '100dvh', fontFamily: '"Inter", -apple-system, sans-serif' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', fontFamily: '"Inter", -apple-system, sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
+            <style>{`
+                .photographer-event-grid {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 2rem;
+                }
+                .photographer-event-grid .upload-table th,
+                .photographer-event-grid .upload-table td {
+                    padding: 1rem 1.5rem;
+                }
+                @media (max-width: 768px) {
+                    .photographer-event-grid {
+                        grid-template-columns: 1fr;
+                    }
+                    .photographer-event-content {
+                        padding: 1.5rem 1rem !important;
+                    }
+                    .photographer-event-header-row {
+                        flex-direction: column !important;
+                        align-items: flex-start !important;
+                    }
+                    .photographer-event-meta {
+                        flex-direction: column !important;
+                        gap: 0.5rem !important;
+                    }
+                    .photographer-event-header-row h1 {
+                        font-size: 1.5rem !important;
+                    }
+                    .photographer-event-grid .upload-table th,
+                    .photographer-event-grid .upload-table td {
+                        padding: 0.6rem 0.75rem;
+                        font-size: 0.8rem;
+                    }
+                    .photographer-event-grid .upload-table .hide-mobile {
+                        display: none;
+                    }
+                }
+            `}</style>
 
-            {/* Top Navigation Header - Matches Dashboard */}
-            <header style={{
-                background: 'white',
-                borderBottom: '1px solid #E2E8F0',
-                padding: '0.75rem 1rem',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                flexWrap: 'wrap', gap: '0.75rem',
-                position: 'sticky', top: 0, zIndex: 50
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                        <Camera size={18} />
-                    </div>
-                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
-                </div>
+            {/* Internal header removed — global navbar handles navigation */}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: '#F8FAFC', border: '1px solid #F1F5F9' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: '600' }}>
-                            {user?.full_name?.charAt(0) || 'U'}
-                        </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#334155', paddingRight: '0.5rem' }}>
-                            {user?.full_name?.split(' ')[0] || 'User'}
-                        </span>
-                    </div>
-                    <button
-                        onClick={handleLogout}
-                        style={{ background: 'white', border: '1px solid #E2E8F0', padding: '0.5rem', borderRadius: '8px', color: '#64748B', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                    >
-                        <LogOut size={16} />
-                    </button>
-                </div>
-            </header>
-
-            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+            <div className="photographer-event-content" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem' }}>
 
                 {/* Header Section */}
                 <div style={{ marginBottom: '2.5rem' }}>
@@ -348,7 +354,7 @@ const PhotographerEventPage = () => {
                         <ArrowLeft size={16} /> Back to Dashboard
                     </Link>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div className="photographer-event-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
                             <div style={{ display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px', background: '#EEF2FF', color: '#4F46E5', fontSize: '0.75rem', fontWeight: '700', marginBottom: '0.75rem', letterSpacing: '0.05em' }}>
                                 ASSIGNMENT # {event?.id}
@@ -356,7 +362,7 @@ const PhotographerEventPage = () => {
                             <h1 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                                 {event?.name}
                             </h1>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginTop: '1rem', color: '#64748B', fontSize: '0.95rem' }}>
+                            <div className="photographer-event-meta" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginTop: '1rem', color: '#64748B', fontSize: '0.95rem', flexWrap: 'wrap' }}>
                                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><MapPin size={16} /> {event?.location || 'TBD'}</span>
                                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Calendar size={16} /> {new Date(event?.date).toLocaleDateString()}</span>
                                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Clock size={16} /> {event?.event_time || 'All Day'}</span>
@@ -453,12 +459,12 @@ const PhotographerEventPage = () => {
 
                         <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
                             <div style={{ overflowX: 'auto' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: '500px' }}>
+                                <table className="upload-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                                     <thead style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                                         <tr>
                                             <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>SOURCE</th>
                                             <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>COUNT</th>
-                                            <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
+                                            <th className="hide-mobile" style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
                                             <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
                                         </tr>
                                     </thead>
@@ -475,7 +481,7 @@ const PhotographerEventPage = () => {
                                                     <td style={{ padding: '1rem 1.5rem', color: '#475569' }}>
                                                         {job.photos_uploaded || job.total_photos || 0}
                                                     </td>
-                                                    <td style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
+                                                    <td className="hide-mobile" style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
                                                         {formatTime(job.created_at)}
                                                     </td>
                                                     <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>

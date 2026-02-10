@@ -238,16 +238,16 @@ function EventRegistration() {
                                 <div style={{ display: 'grid', gap: '1rem', padding: '1.5rem', background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '2rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
                                         <span>Activation Fee</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$16.10</span>
+                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$17.99</span>
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
                                         <span>Processing Fee & Tax</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$2.90</span>
+                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$2.00</span>
                                     </div>
                                     <div style={{ height: '1px', background: '#E2E8F0', margin: '0.5rem 0' }} />
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: '800', color: '#1E293B' }}>
                                         <span>Total</span>
-                                        <span style={{ color: '#4F46E5' }}>$19</span>
+                                        <span style={{ color: '#4F46E5' }}>$19.99</span>
                                     </div>
                                 </div>
 

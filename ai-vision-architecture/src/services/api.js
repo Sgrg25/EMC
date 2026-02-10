@@ -367,6 +367,26 @@ export const organizerAPI = {
             method: 'POST',
             body: formData,
         });
+    },
+
+    removePhotographerFromEvent: async (eventId, photographerId) => {
+        return apiCall(`/face/organizer/photographers/${eventId}/remove/${photographerId}`, {
+            method: 'DELETE',
+        });
+    },
+
+    createPhotographer: async (data) => {
+        const formData = new FormData();
+        formData.append('name', data.name);
+        formData.append('organization', data.organization || 'Freelance');
+        formData.append('email', data.email);
+        formData.append('password', data.password);
+        formData.append('role', 'photographer');
+
+        return apiCall('/face/organizer/register', {
+            method: 'POST',
+            body: formData,
+        });
     }
 };
 

@@ -118,7 +118,7 @@ const OrganizerEventsPage = () => {
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
-                padding: '0 2rem 2rem',
+                padding: '90px 2rem 2rem', // Added top padding for fixed navbar
                 overflowY: 'auto', /* Scroll internally */
                 maxWidth: '100%',
                 position: 'relative',
