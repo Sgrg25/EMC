@@ -64,14 +64,14 @@ const sendEmail = async (to, subject, eventName, eventLink) => {
                                 <span class="event-name">${eventName}</span>
                             </div>
 
-                            <p>Your expertise is requested to capture the moments. Please use the link below to access your secure portal where you can upload and manage photos for this event.</p>
+                            <p>Your expertise is requested to capture the moments. Please use the button below to access your secure portal where you can upload and manage photos for this event.</p>
                             
                             <div class="btn-container">
-                                <a href="${eventLink}" class="btn">Upload Event Photos</a>
+                                <a href="${eventLink}" class="btn">Go to Photographer Dashboard</a>
                             </div>
                             
                             <p style="font-size: 14px; color: #64748b; margin-top: 32px;">
-                                Note: You will need to log in with your submitted credentials to access the upload dashboard.
+                                <strong>Note:</strong> You will need to log in with your submitted credentials to access the upload dashboard.
                             </p>
                         </div>
                     </div>

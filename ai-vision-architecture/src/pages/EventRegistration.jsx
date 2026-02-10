@@ -238,11 +238,11 @@ function EventRegistration() {
                                 <div style={{ display: 'grid', gap: '1rem', padding: '1.5rem', background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '2rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
                                         <span>Activation Fee</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$17.99</span>
+                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$16.99</span>
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
                                         <span>Processing Fee & Tax</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$2.00</span>
+                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$3.00</span>
                                     </div>
                                     <div style={{ height: '1px', background: '#E2E8F0', margin: '0.5rem 0' }} />
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: '800', color: '#1E293B' }}>
@@ -251,7 +251,7 @@ function EventRegistration() {
                                     </div>
                                 </div>
 
-                                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                                {/* <div style={{ display: 'grid', gap: '0.75rem' }}>
                                     {[
                                         { icon: Globe, text: "72h High-Speed CDN Access" },
                                         { icon: Shield, text: "Encrypted Biometric Security" },
@@ -262,7 +262,7 @@ function EventRegistration() {
                                             <span>{item.text}</span>
                                         </div>
                                     ))}
-                                </div>
+                                </div> */}
                             </div>
 
                             {/* Right Side: Billing */}

@@ -3388,11 +3388,13 @@ async def mark_upload_complete(event_id: int, background_tasks: BackgroundTasks)
             photographer_name = event_data[0].get('photographer_name', 'Photographer')
             
             # Send notification to organizer
+            dashboard_url = f"http://localhost:5173/ZAF/organizer/event/{event_id}/dashboard"
             background_tasks.add_task(
                 send_organizer_notification,
                 organizer_email,
                 event_name,
-                photographer_name
+                photographer_name,
+                dashboard_url
             )
             logger.info(f"Queued organizer notification for {organizer_email}")
         
@@ -3409,7 +3411,7 @@ async def mark_upload_complete(event_id: int, background_tasks: BackgroundTasks)
         logger.error(f"Error marking upload complete for event {event_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-async def send_organizer_notification(email: str, event_name: str, photographer_name: str):
+async def send_organizer_notification(email: str, event_name: str, photographer_name: str, dashboard_url: str):
     """Background task to send notification to organizer"""
     try:
         script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "organizer_notification.js")
@@ -3417,7 +3419,7 @@ async def send_organizer_notification(email: str, event_name: str, photographer_
         
         logger.info(f"Sending organizer notification to {email}")
         
-        args = ["node", script_path, email, subject, event_name, photographer_name]
+        args = ["node", script_path, email, subject, event_name, photographer_name, dashboard_url]
         
         result = subprocess.run(
             args,
