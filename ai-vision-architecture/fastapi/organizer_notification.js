@@ -20,14 +20,14 @@ const SMTP_CONFIG = {
  * MAIL SENDER
  * ================================
  */
-const sendEmail = async (to, subject, eventName, photographerName) => {
+const sendEmail = async (to, subject, eventName, photographerName, dashboardUrl) => {
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 
     const mailOptions = {
         from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject,
-        text: `The photographer ${photographerName} has completed uploading photos for ${eventName}. You can now review the photos and start face clustering.`,
+        text: `The photographer ${photographerName} has completed uploading photos for ${eventName}. You can now review the photos and start face clustering at ${dashboardUrl}`,
         html: `
             <!DOCTYPE html>
             <html>
@@ -52,6 +52,8 @@ const sendEmail = async (to, subject, eventName, photographerName) => {
                     .next-steps h3 { margin-top: 0; color: #1e40af; font-size: 16px; }
                     .next-steps ul { margin: 12px 0; padding-left: 20px; }
                     .next-steps li { margin-bottom: 8px; color: #334155; }
+                    .btn-container { text-align: center; margin-top: 32px; margin-bottom: 16px; }
+                    .btn { display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 6px; font-weight: 600; font-size: 16px; transition: background-color 0.2s; }
                     .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 12px; }
                 </style>
             </head>
@@ -90,6 +92,10 @@ const sendEmail = async (to, subject, eventName, photographerName) => {
                                     <li><strong>Notify Attendees:</strong> Once clustering is complete, attendees can access their photos</li>
                                 </ul>
                             </div>
+
+                            <div class="btn-container">
+                                <a href="${dashboardUrl}" class="btn">Open Organizer Dashboard</a>
+                            </div>
                             
                             <p style="font-size: 14px; color: #64748b; margin-top: 32px;">
                                 You can access your organizer dashboard to review the photos and manage the event.
@@ -124,14 +130,14 @@ const sendEmail = async (to, subject, eventName, photographerName) => {
  */
 const args = process.argv.slice(2);
 
-if (args.length < 4) {
-    console.error('Usage: node organizer_notification.js <to> <subject> <event_name> <photographer_name>');
+if (args.length < 5) {
+    console.error('Usage: node organizer_notification.js <to> <subject> <event_name> <photographer_name> <dashboard_url>');
     process.exit(1);
 }
 
-const [to, subject, eventName, photographerName] = args;
+const [to, subject, eventName, photographerName, dashboardUrl] = args;
 
 (async () => {
-    const success = await sendEmail(to, subject, eventName, photographerName);
+    const success = await sendEmail(to, subject, eventName, photographerName, dashboardUrl);
     process.exit(success ? 0 : 1);
 })();

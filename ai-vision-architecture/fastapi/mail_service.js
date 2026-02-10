@@ -44,6 +44,11 @@ const sendEmail = async (to, subject, code) => {
                 <p style="color: #666; font-size: 14px;">
                     This code expires in <strong>10 minutes</strong>.
                 </p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="http://localhost:5173/ZAF/" style="background-color: #4CAF50; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                        Go to Portal
+                    </a>
+                </div>
                 <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
                 <p style="font-size: 12px; color: #999;">
                     If you didn’t request this, you can safely ignore this email.
