@@ -5,7 +5,7 @@ import CinematicManager from './cinematic/CinematicManager';
 import CollageManager from './collage/CollageManager';
 import { Layout } from 'lucide-react';
 import Footer from '../../layout/Footer';
-import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 /**
@@ -80,6 +80,34 @@ const ClusterViewer = () => {
       setIsEditing(false);
     }
   };
+
+  const handleNextPhoto = (e) => {
+    if (e) e.stopPropagation();
+    if (!selectedFace || !faces.length) return;
+    const currentIndex = faces.findIndex(f => f.id === selectedFace.id);
+    const nextIndex = (currentIndex + 1) % faces.length;
+    setSelectedFace(faces[nextIndex]);
+  };
+
+  const handlePrevPhoto = (e) => {
+    if (e) e.stopPropagation();
+    if (!selectedFace || !faces.length) return;
+    const currentIndex = faces.findIndex(f => f.id === selectedFace.id);
+    const prevIndex = (currentIndex - 1 + faces.length) % faces.length;
+    setSelectedFace(faces[prevIndex]);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!selectedFace) return;
+      if (e.key === 'ArrowRight') handleNextPhoto();
+      if (e.key === 'ArrowLeft') handlePrevPhoto();
+      if (e.key === 'Escape') setSelectedFace(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedFace, faces]);
 
   // Render loading state
   if (loading && !faces.length) {
@@ -350,16 +378,47 @@ const ClusterViewer = () => {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           backdropFilter: 'blur(8px)'
         }} onClick={() => setSelectedFace(null)}>
-          <div style={{ position: 'relative', maxHeight: '90vh', maxWidth: '90vw' }}>
+          <div style={{ position: 'relative', maxHeight: '90vh', maxWidth: '90vw', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {/* Close Button */}
             <button
               onClick={() => setSelectedFace(null)}
-              style={{ position: 'absolute', top: '-3rem', right: 0, background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}
+              style={{ position: 'absolute', top: '-3rem', right: 0, background: 'none', border: 'none', color: 'white', cursor: 'pointer', zIndex: 110 }}
             >
-              <X size={24} />
+              <X size={32} />
             </button>
+
+            {/* Navigation Buttons */}
+            <button
+              onClick={handlePrevPhoto}
+              style={{
+                position: 'fixed', left: '2rem', top: '50%', transform: 'translateY(-50%)',
+                background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                padding: '1rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(4px)',
+                transition: 'all 0.2s', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+            >
+              <ChevronLeft size={36} />
+            </button>
+
+            <button
+              onClick={handleNextPhoto}
+              style={{
+                position: 'fixed', right: '2rem', top: '50%', transform: 'translateY(-50%)',
+                background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                padding: '1rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(4px)',
+                transition: 'all 0.2s', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+            >
+              <ChevronRight size={36} />
+            </button>
+
             <img
               src={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
-              style={{ maxHeight: '90vh', maxWidth: '90vw', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}
+              style={{ maxHeight: '85vh', maxWidth: '85vw', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)', objectFit: 'contain' }}
               onClick={e => e.stopPropagation()}
             />
           </div>

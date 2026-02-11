@@ -65,7 +65,8 @@ function EventRegistration() {
         ownerEmail: '',
         ownerPhone: '',
         dataRetention: '3',
-        photographerId: ''
+        photographerId: '',
+        photographerIds: []
     });
 
     const [submitted, setSubmitted] = useState(false);
@@ -142,7 +143,8 @@ function EventRegistration() {
                 owner_email: formData.ownerEmail,
                 owner_phone: formData.ownerPhone,
                 data_retention: formData.dataRetention,
-                photographer_id: formData.photographerId
+                photographer_id: formData.photographerIds[0] || '',
+                photographer_ids: JSON.stringify(formData.photographerIds)
             });
 
             const newEventId = result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
@@ -508,12 +510,50 @@ function EventRegistration() {
 
                                         {activeTab === 1 && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                <div>
-                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographer</label>
-                                                    <select name="photographerId" value={formData.photographerId} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white', outline: 'none' }}>
-                                                        <option value="">Select a photographer...</option>
-                                                        {photographers.map(p => (<option key={p.id} value={p.id}>{p.name || p.full_name}</option>))}
-                                                    </select>
+                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Select all that apply)</label>
+                                                <div style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                                                    gap: '0.75rem',
+                                                    maxHeight: '300px',
+                                                    overflowY: 'auto',
+                                                    padding: '0.5rem',
+                                                    border: '1px solid #E2E8F0',
+                                                    borderRadius: '8px',
+                                                    background: 'white'
+                                                }}>
+                                                    {photographers.map(p => (
+                                                        <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: '6px', backgroundColor: formData.photographerIds.includes(p.id) ? '#EEF2FF' : 'transparent' }}>
+                                                            <input
+                                                                type="checkbox"
+                                                                id={`photographer-${p.id}`}
+                                                                checked={formData.photographerIds.includes(p.id)}
+                                                                onChange={(e) => {
+                                                                    const isChecked = e.target.checked;
+                                                                    setFormData(prev => {
+                                                                        const currentIds = prev.photographerIds || [];
+                                                                        let newIds;
+                                                                        if (isChecked) {
+                                                                            newIds = [...currentIds, p.id];
+                                                                        } else {
+                                                                            newIds = currentIds.filter(id => id !== p.id);
+                                                                        }
+                                                                        return { ...prev, photographerIds: newIds };
+                                                                    });
+                                                                }}
+                                                                style={{ width: '16px', height: '16px', accentColor: '#4F46E5', cursor: 'pointer' }}
+                                                            />
+                                                            <label htmlFor={`photographer-${p.id}`} style={{ fontSize: '0.9rem', color: '#334155', cursor: 'pointer', flex: 1 }}>
+                                                                <div style={{ fontWeight: '500' }}>{p.name || p.full_name}</div>
+                                                                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.organization || 'Freelance'}</div>
+                                                            </label>
+                                                        </div>
+                                                    ))}
+                                                    {photographers.length === 0 && (
+                                                        <div style={{ padding: '1rem', gridColumn: '1/-1', textAlign: 'center', color: '#64748B', fontSize: '0.9rem' }}>
+                                                            No photographers found.
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 {/* Consent section removed and moved to attendee login */}
                                             </div>

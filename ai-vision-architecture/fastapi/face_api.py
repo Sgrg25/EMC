@@ -24,8 +24,8 @@ import zipfile
 import io
 import subprocess
 import mysql.connector
-from sklearn.cluster import BisectingKMeans
-from sklearn.preprocessing import StandardScaler, normalize as sklearn_normalize
+from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
 
 # Industry-grade face recognition: InsightFace (ArcFace + RetinaFace)
@@ -425,47 +425,40 @@ def calculate_inter_cluster_distance(embeddings, labels):
 
 def chinese_whispers_clustering(similarity_matrix, threshold=0.55, iterations=30):
     """
-    Chinese Whispers graph-based clustering — the algorithm used by 
-    production face clustering systems (dlib, Google Photos).
+    Chinese Whispers graph-based clustering — industry standard for production face clustering.
     
-    Unlike AgglomerativeClustering, Chinese Whispers:
-    - Automatically discovers the number of clusters
-    - Handles varying cluster sizes naturally
-    - Is O(n) per iteration (very fast)
-    - Doesn't need a distance_threshold parameter (uses edge weights)
-    
-    Algorithm:
-    1. Create a graph where each face is a node
-    2. Add edges between faces with similarity > threshold
-    3. Initialize each node with its own label
-    4. Iteratively: for each node (random order), assign the label  
-       that has the highest total edge weight among its neighbors
-    5. Converge after fixed iterations
-    
-    Args:
-        similarity_matrix: NxN cosine similarity matrix
-        threshold: Minimum similarity to create an edge (default 0.55 for ArcFace)
-        iterations: Number of iterations (default 30, converges quickly)
-    
-    Returns:
-        labels: Array of cluster labels
+    Optimized version with vectorized graph construction and robust voting.
     """
     n = len(similarity_matrix)
-    labels = np.arange(n)  # Each node starts in its own cluster
+    if n == 0:
+        return np.array([])
+    if n == 1:
+        return np.array([0])
+        
+    labels = np.arange(n)
     
-    # Build adjacency list with weights (only edges above threshold)
+    # Vectorized adjacency list construction
+    # We find indices where similarity > threshold
+    # Since it's a similarity matrix, it's symmetric. 
+    # We use the full matrix to easily build adjacency lists.
+    logger.info(f"Chinese Whispers: Building graph for {n} nodes (threshold={threshold})...")
+    
+    # Optimization: Use np.where on the whole matrix to get all edges
+    rows, cols = np.where(similarity_matrix > threshold)
+    
+    # Filter out self-loops (diagonal)
+    mask = rows != cols
+    rows = rows[mask]
+    cols = cols[mask]
+    
+    # Build adjacency list
     neighbors = [[] for _ in range(n)]
-    for i in range(n):
-        for j in range(i + 1, n):
-            sim = similarity_matrix[i, j]
-            if sim > threshold:
-                neighbors[i].append((j, sim))
-                neighbors[j].append((i, sim))
+    for i, j in zip(rows, cols):
+        neighbors[i].append((j, similarity_matrix[i, j]))
     
-    logger.info(f"Chinese Whispers: {n} nodes, threshold={threshold}")
+    logger.info(f"Chinese Whispers: Graph built with {len(rows)} directed edges")
     
     for iteration in range(iterations):
-        # Random order each iteration
         order = np.random.permutation(n)
         changes = 0
         
@@ -482,8 +475,20 @@ def chinese_whispers_clustering(similarity_matrix, threshold=0.55, iterations=30
             if not label_weights:
                 continue
             
-            # Assign the label with highest total weight
-            best_label = max(label_weights, key=label_weights.get)
+            # Find the max weight
+            max_w = -1
+            best_labels = []
+            
+            for lbl, w in label_weights.items():
+                if w > max_w:
+                    max_w = w
+                    best_labels = [lbl]
+                elif abs(w - max_w) < 1e-9: # Tie-breaking
+                    best_labels.append(lbl)
+            
+            # Use random choice for ties to prevent oscillations
+            best_label = random.choice(best_labels) if len(best_labels) > 1 else best_labels[0]
+            
             if labels[node] != best_label:
                 labels[node] = best_label
                 changes += 1
@@ -491,14 +496,15 @@ def chinese_whispers_clustering(similarity_matrix, threshold=0.55, iterations=30
         if changes == 0:
             logger.info(f"Chinese Whispers converged at iteration {iteration + 1}")
             break
-    
+        
+        logger.info(f"Iteration {iteration + 1}: {changes} nodes changed labels")
+            
     # Relabel to sequential
     unique = np.unique(labels)
     remap = {old: new for new, old in enumerate(unique)}
     labels = np.array([remap[l] for l in labels])
     
-    n_clusters = len(unique)
-    logger.info(f"Chinese Whispers: {n_clusters} clusters from {n} faces")
+    logger.info(f"Chinese Whispers: {len(unique)} clusters discovered from {n} nodes")
     return labels
 
 
@@ -1382,15 +1388,9 @@ def process_training_job(training_job_id: int, event_id: int):
                 # Normalize embeddings for cosine distance
                 from sklearn.preprocessing import normalize
                 embeddings_normalized = normalize(embeddings_array, norm='l2')
-                # Normalize embeddings for cosine similarity
-                embeddings_normalized = sklearn_normalize(embeddings_array, norm='l2')
                 
                 # Compute similarity matrix (GPU-accelerated if available)
                 logger.info("Computing similarity matrix...")
-                # ===== Binary K-Means (Bisecting K-Means) with Automatic K Selection =====
-                logger.info("Using Bisecting K-Means with automatic K selection via silhouette scores...")
-                
-                # Compute cosine similarity matrix (reused for post-clustering refinement)
                 similarity_matrix = gpu_cosine_similarity_matrix(embeddings_normalized)
                 
                 # Convert cosine similarity to distance
@@ -1556,7 +1556,6 @@ def process_training_job(training_job_id: int, event_id: int):
                 for i, face_record in enumerate(face_records):
                     cluster_label = cluster_labels[i]
                     face_record['cluster_id'] = cluster_id_map.get(cluster_label, None)
-
                 
             except Exception as e:
                 logger.error(f"Error during clustering: {e}", exc_info=True)
@@ -3675,7 +3674,7 @@ async def create_event(
     time: Optional[str] = Form(None),
     photography_service: bool = Form(True),
     data_retention: str = Form('3'),
-    photographer_id: Optional[str] = Form(None),
+    photographer_ids: Optional[str] = Form(None), # JSON string of IDs
     registration_url_base: Optional[str] = Form(None),
     event_type: str = Form('corporate')
 ):
@@ -3693,13 +3692,26 @@ async def create_event(
         except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid admin_id: {admin_id}")
 
-        # 2. Process Photographer ID if provided
-        p_id_int = None
-        if photographer_id and photographer_id.strip():
+        # 2. Process Photographer IDs
+        p_ids_int = []
+        if photographer_ids and photographer_ids.strip():
             try:
-                p_id_int = int(photographer_id)
+                # Handle both JSON array string and comma-separated string
+                import json
+                try:
+                    p_ids_raw = json.loads(photographer_ids)
+                    if isinstance(p_ids_raw, list):
+                        p_ids_int = [int(pid) for pid in p_ids_raw if pid]
+                    else:
+                        p_ids_int = [int(p_ids_raw)]
+                except json.JSONDecodeError:
+                    # Fallback to comma-separated
+                    p_ids_int = [int(pid.strip()) for pid in photographer_ids.split(',') if pid.strip()]
             except ValueError:
-                logger.warning(f"Invalid photographer_id: {photographer_id}, ignoring")
+                logger.warning(f"Invalid photographer_ids format: {photographer_ids}, ignoring")
+                
+        # Primary photographer (first one) for backward compatibility
+        primary_photographer_id = p_ids_int[0] if p_ids_int else None
 
         # Select banner
         banner_path = None
@@ -3760,7 +3772,7 @@ async def create_event(
                 (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path, event_id)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
             """
-             params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, banner_path, event_id_str)
+             params = (name, date, location, description, time, photography_service, data_retention, primary_photographer_id, admin_id_int, banner_path, event_id_str)
              
              if execute_insert:
                   event_id = execute_insert(query, params)
@@ -3774,7 +3786,7 @@ async def create_event(
                     (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, event_id)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
                     """
-                  params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, event_id_str)
+                  params = (name, date, location, description, time, photography_service, data_retention, primary_photographer_id, admin_id_int, event_id_str)
                   if execute_insert:
                         event_id = execute_insert(query, params)
              else:
@@ -3787,15 +3799,38 @@ async def create_event(
             
         logger.info(f"Stored event {event_id} in database")
 
-        # 4. Create user_event relationship
+        # 4. Create user_event relationships (Admin + Photographers)
         try:
             if execute_insert:
+                # Admin as organizer
                 execute_insert(
                     "INSERT IGNORE INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s)",
                     (admin_id_int, event_id, 'organizer')
                 )
+                
+                # Assign Photographers (New Table + Permissions)
+                if p_ids_int:
+                    for pid in p_ids_int:
+                        # Add to event_photographers linkage table
+                        try:
+                            execute_insert(
+                                "INSERT IGNORE INTO event_photographers (event_id, photographer_id) VALUES (%s, %s)",
+                                (event_id, pid)
+                            )
+                        except Exception as e:
+                            logger.error(f"Failed to link photographer {pid} to event: {e}")
+                            
+                        # Add to user_events for permissions
+                        try:
+                            execute_insert(
+                                "INSERT IGNORE INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s)",
+                                (pid, event_id, 'photographer')
+                            )
+                        except Exception as e:
+                            logger.error(f"Failed to give permission to photographer {pid}: {e}")
+                            
         except Exception as e:
-            logger.warning(f"Could not link admin to event: {e}")
+            logger.warning(f"Could not link users to event: {e}")
 
         # 5. Generate QR Code
         # Use strictly requested format for local development
@@ -3886,20 +3921,21 @@ async def create_event(
         if execute_insert:
             execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (relative_path, event_id))
 
-        # 7. Send notification to photographer if assigned
-        if p_id_int:
-            try:
-                # Fetch photographer email
-                if execute_query_safely:
-                    p_data = execute_query_safely("SELECT email FROM users WHERE id = %s", (p_id_int,))
-                    if p_data and p_data[0].get('email'):
-                        p_email = p_data[0]['email']
-                        # Link to photographer login page
-                        p_link = "http://localhost:5173/ZAF/photographer/login"
-                        background_tasks.add_task(send_photographer_notification, p_email, name, p_link)
-                        logger.info(f"Queued notification for photographer {p_email}")
-            except Exception as e:
-                logger.error(f"Failed to queue photographer notification: {e}")
+        # 7. Send notification to ALL assigned photographers
+        if p_ids_int:
+            for pid in p_ids_int:
+                try:
+                    # Fetch photographer email
+                    if execute_query_safely:
+                        p_data = execute_query_safely("SELECT email, full_name FROM users WHERE id = %s", (pid,))
+                        if p_data and p_data[0].get('email'):
+                            p_email = p_data[0]['email']
+                            # Link to photographer login page
+                            p_link = "http://localhost:5173/ZAF/photographer/login"
+                            background_tasks.add_task(send_photographer_notification, p_email, name, p_link)
+                            logger.info(f"Queued notification for photographer {p_email}")
+                except Exception as e:
+                    logger.error(f"Failed to queue photographer notification for {pid}: {e}")
 
         return {
             "status": "success",

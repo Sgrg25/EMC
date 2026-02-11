@@ -5,7 +5,7 @@ import { getClusterFaces, updateClusterName, getPhotoUrl, getAttendeeDetails } f
 import '../components/photoClustering/ui/ClusterViewer.css';
 import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
 import CollageManager from '../components/photoClustering/ui/collage/CollageManager';
-import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout } from 'lucide-react';
+import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
 import JSZip from 'jszip';
@@ -152,6 +152,34 @@ const AttendeeDashboard = () => {
             setIsEditing(false);
         }
     };
+
+    const handleNextPhoto = (e) => {
+        if (e) e.stopPropagation();
+        if (!selectedFace || !faces.length) return;
+        const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+        const nextIndex = (currentIndex + 1) % faces.length;
+        setSelectedFace(faces[nextIndex]);
+    };
+
+    const handlePrevPhoto = (e) => {
+        if (e) e.stopPropagation();
+        if (!selectedFace || !faces.length) return;
+        const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+        const prevIndex = (currentIndex - 1 + faces.length) % faces.length;
+        setSelectedFace(faces[prevIndex]);
+    };
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (!selectedFace) return;
+            if (e.key === 'ArrowRight') handleNextPhoto();
+            if (e.key === 'ArrowLeft') handlePrevPhoto();
+            if (e.key === 'Escape') setSelectedFace(null);
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedFace, faces]);
 
     const handleDownloadAll = async () => {
         if (isDownloading || faces.length === 0) return;
@@ -338,12 +366,41 @@ const AttendeeDashboard = () => {
                     >
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                            style={{ position: 'relative', maxWidth: '1000px', width: '100%', textAlign: 'center' }}
+                            style={{ position: 'relative', maxWidth: '1000px', width: '100%', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
                             onClick={e => e.stopPropagation()}
                         >
+                            {/* Navigation Buttons */}
+                            <button
+                                onClick={handlePrevPhoto}
+                                style={{
+                                    position: 'fixed', left: '2rem', top: '50%', transform: 'translateY(-50%)',
+                                    background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                                    padding: '1rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(4px)',
+                                    transition: 'all 0.2s', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+                            >
+                                <ChevronLeft size={36} />
+                            </button>
+
+                            <button
+                                onClick={handleNextPhoto}
+                                style={{
+                                    position: 'fixed', right: '2rem', top: '50%', transform: 'translateY(-50%)',
+                                    background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                                    padding: '1rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(4px)',
+                                    transition: 'all 0.2s', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+                            >
+                                <ChevronRight size={36} />
+                            </button>
+
                             <img
                                 src={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
-                                style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}
+                                style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', objectFit: 'contain' }}
                             />
                             <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '1rem' }}>
                                 <button
@@ -354,7 +411,7 @@ const AttendeeDashboard = () => {
                                 </button>
                                 <a
                                     href={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
-                                    download target="_blank" rel="noopener"
+                                    download target="_blank" rel="noopener noreferrer"
                                     style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                                 >
                                     <Download size={18} /> Download

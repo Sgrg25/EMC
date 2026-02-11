@@ -196,6 +196,20 @@ def create_tables():
         )
         """)
         
+        # Event Photographers (Many-to-Many)
+        logger.info("Creating event_photographers table...")
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS event_photographers (
+            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            event_id INT UNSIGNED NOT NULL,
+            photographer_id INT UNSIGNED NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+            FOREIGN KEY (photographer_id) REFERENCES users(id) ON DELETE CASCADE,
+            UNIQUE KEY unique_event_photographer (event_id, photographer_id)
+        )
+        """)
+        
         logger.info("All tables created successfully!")
         
     except mysql.connector.Error as err:
