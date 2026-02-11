@@ -3694,6 +3694,7 @@ async def create_event(
 
         # 2. Process Photographer IDs
         p_ids_int = []
+        logger.info(f"Raw photographer_ids received: {photographer_ids}")
         if photographer_ids and photographer_ids.strip():
             try:
                 # Handle both JSON array string and comma-separated string
@@ -3707,11 +3708,13 @@ async def create_event(
                 except json.JSONDecodeError:
                     # Fallback to comma-separated
                     p_ids_int = [int(pid.strip()) for pid in photographer_ids.split(',') if pid.strip()]
-            except ValueError:
-                logger.warning(f"Invalid photographer_ids format: {photographer_ids}, ignoring")
-                
+            except ValueError as ve:
+                logger.warning(f"Invalid photographer_ids format: {photographer_ids}, error: {ve}")
+        
+        logger.info(f"Parsed photographer IDs: {p_ids_int}")
         # Primary photographer (first one) for backward compatibility
         primary_photographer_id = p_ids_int[0] if p_ids_int else None
+        logger.info(f"Primary photographer ID: {primary_photographer_id}")
 
         # Select banner
         banner_path = None
@@ -3810,27 +3813,32 @@ async def create_event(
                 
                 # Assign Photographers (New Table + Permissions)
                 if p_ids_int:
+                    logger.info(f"Assigning {len(p_ids_int)} photographers to event {event_id}")
                     for pid in p_ids_int:
                         # Add to event_photographers linkage table
                         try:
-                            execute_insert(
+                            result_id = execute_insert(
                                 "INSERT IGNORE INTO event_photographers (event_id, photographer_id) VALUES (%s, %s)",
                                 (event_id, pid)
                             )
+                            logger.info(f"Linked photographer {pid} to event {event_id}, result: {result_id}")
                         except Exception as e:
-                            logger.error(f"Failed to link photographer {pid} to event: {e}")
+                            logger.error(f"Failed to link photographer {pid} to event: {e}", exc_info=True)
                             
                         # Add to user_events for permissions
                         try:
-                            execute_insert(
+                            result_id = execute_insert(
                                 "INSERT IGNORE INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s)",
                                 (pid, event_id, 'photographer')
                             )
+                            logger.info(f"Gave permission to photographer {pid}, result: {result_id}")
                         except Exception as e:
-                            logger.error(f"Failed to give permission to photographer {pid}: {e}")
+                            logger.error(f"Failed to give permission to photographer {pid}: {e}", exc_info=True)
+                else:
+                    logger.warning("No photographer IDs to assign")
                             
         except Exception as e:
-            logger.warning(f"Could not link users to event: {e}")
+            logger.warning(f"Could not link users to event: {e}", exc_info=True)
 
         # 5. Generate QR Code
         # Use strictly requested format for local development
@@ -4313,37 +4321,60 @@ async def register_attendee(
             raise HTTPException(status_code=400, detail="Invalid image file")
             
         rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        pil_img = Image.fromarray(rgb_img)
         
         # 2. Detect Face & Generate Embedding
         if not load_face_models():
              raise HTTPException(status_code=500, detail="Model loading failed")
-             
-        # Detect face
-        boxes, probs = mtcnn.detect(pil_img)
         
-        if boxes is None or len(boxes) == 0:
-            raise HTTPException(status_code=400, detail="No face detected in selfie. Please try again.")
+        embedding = None
+        
+        # Use InsightFace if available (preferred)
+        if USING_INSIGHTFACE and face_app is not None:
+            try:
+                faces = face_app.get(rgb_img)
+                
+                if not faces or len(faces) == 0:
+                    raise HTTPException(status_code=400, detail="No face detected in selfie. Please try again.")
+                
+                # Get the largest/most confident face
+                face = faces[0]
+                embedding = face.embedding
+                
+                if embedding is None:
+                    raise HTTPException(status_code=500, detail="Failed to generate face embedding")
+                    
+            except HTTPException:
+                raise
+            except Exception as e:
+                logger.error(f"InsightFace detection failed: {e}")
+                raise HTTPException(status_code=500, detail=f"Face detection error: {str(e)}")
+        
+        # Fallback to MTCNN if InsightFace not available
+        else:
+            if mtcnn is None:
+                raise HTTPException(status_code=500, detail="Face detection model not initialized")
+                
+            pil_img = Image.fromarray(rgb_img)
+            boxes, probs = mtcnn.detect(pil_img)
             
-        # Get the largest face
-        # If multiple faces, pick the largest/most central one
-        box = boxes[0] 
-        # Extract face
-        face_tensor = mtcnn(pil_img)
-        
-        if face_tensor is None: 
-             # Fallback if mtcnn detection succeeded but extraction failed (rare)
-             raise HTTPException(status_code=400, detail="Failed to extract face")
-
-        # In mtcnn(pil_img), if multiple faces, it returns a list. If return_prob=False (default), checks logic.
-        # Actually mtcnn(img) returns list of cropped tensors if save_path is None and multiple faces? 
-        # Standard facenet_pytorch MTCNN usage:
-        # If keep_all=False (default), returns single tensor of best face. OK.
-        
-        embedding = get_embedding(face_tensor)
-        
-        if embedding is None:
-             raise HTTPException(status_code=500, detail="Failed to generate face embedding")
+            if boxes is None or len(boxes) == 0:
+                raise HTTPException(status_code=400, detail="No face detected in selfie. Please try again.")
+            
+            # Extract face
+            face_tensor = mtcnn(pil_img)
+            
+            if face_tensor is None:
+                raise HTTPException(status_code=400, detail="Failed to extract face")
+            
+            # Generate embedding using resnet
+            if resnet is None:
+                raise HTTPException(status_code=500, detail="Embedding model not initialized")
+                
+            with torch.no_grad():
+                embedding = resnet(face_tensor.unsqueeze(0).to(device)).cpu().numpy()[0]
+            
+            if embedding is None:
+                raise HTTPException(status_code=500, detail="Failed to generate face embedding")
              
         # 3. Save Data
         # Save embedding to file
@@ -4377,7 +4408,10 @@ async def register_attendee(
         os.makedirs(uploads_dir, exist_ok=True)
         selfie_filename = f"selfie_{attendee_id}_{timestamp}.jpg"
         selfie_path = os.path.join(uploads_dir, selfie_filename)
-        pil_img.save(selfie_path)
+        
+        # Convert rgb_img back to PIL for saving
+        selfie_pil = Image.fromarray(rgb_img)
+        selfie_pil.save(selfie_path)
         
         return {
             "status": "success", 
