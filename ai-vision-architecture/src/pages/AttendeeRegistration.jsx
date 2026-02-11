@@ -28,7 +28,9 @@ function AttendeeRegistration() {
         fullName: '',
         email: searchParams.get('email') || '',
         phone: '',
-        consent: false
+        faceDistribution: false,
+        selfieRegistration: false,
+        photographyService: false
     });
 
     const [step, setStep] = useState(1); // 1: Details, 2: Camera
@@ -323,29 +325,40 @@ function AttendeeRegistration() {
                                         </div>
                                     </div>
 
-                                    <div style={{ background: '#F8FAFC', padding: '1rem', borderRadius: '8px', border: '1px solid #E2E8F0', marginBottom: '1.5rem' }}>
-                                        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                                            <input
-                                                type="checkbox"
-                                                id="consent"
-                                                name="consent"
-                                                checked={formData.consent}
-                                                onChange={handleChange}
-                                                required
-                                                style={{ marginTop: '0.25rem' }}
-                                            />
-                                            <label htmlFor="consent" style={{ fontSize: '0.875rem', lineHeight: '1.4', color: '#475569', cursor: 'pointer' }}>
-                                                <strong>I consent to AI biometric processing.</strong>
-                                                <div style={{ color: '#94A3B8', marginTop: '0.25rem' }}>
-                                                    My facial data will be used solely for photo distribution and deleted post-event.
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                                        {[
+                                            { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
+                                            { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
+                                            { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
+                                        ].map((item) => (
+                                            <div
+                                                key={item.id}
+                                                onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                style={{
+                                                    display: 'flex', alignItems: 'center', gap: '1rem',
+                                                    padding: '0.75rem 1rem', borderRadius: '12px',
+                                                    border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
+                                                    backgroundColor: formData[item.id] ? '#F5F7FF' : 'white',
+                                                    cursor: 'pointer', transition: 'all 0.2s ease'
+                                                }}
+                                            >
+                                                <div style={{
+                                                    minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
+                                                    border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
+                                                    backgroundColor: formData[item.id] ? '#6366F1' : 'white',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                }}>
+                                                    {formData[item.id] && <CheckCircle size={14} color="white" />}
                                                 </div>
-                                            </label>
-                                        </div>
+                                                <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
+                                            </div>
+                                        ))}
                                     </div>
 
                                     <button
                                         type="submit"
-                                        style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                                        disabled={!formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService}
+                                        style={{ width: '100%', background: (formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
                                     >
                                         Continue to Biometrics <ArrowRight size={18} />
                                     </button>
@@ -378,7 +391,7 @@ function AttendeeRegistration() {
                                     <h2 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Biometric Scan</h2>
                                 </div>
 
-                                <div style={{ position: 'relative', height: 'auto', aspectRatio: '3/4', maxHeight: '60vh', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div style={{ position: 'relative', width: '100%', height: 'auto', aspectRatio: '3/4', maxHeight: '60vh', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                                     {cameraActive ? (
                                         <>
                                             <video
@@ -387,7 +400,7 @@ function AttendeeRegistration() {
                                                 playsInline
                                                 muted
                                                 onLoadedMetadata={handleVideoLoaded}
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
                                             />
 
                                             {/* Minimalist Face Overlay */}
@@ -424,7 +437,7 @@ function AttendeeRegistration() {
                                             <img
                                                 src={selfie}
                                                 alt="Scan"
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
                                             />
                                             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent 30%)', pointerEvents: 'none' }} />
                                             <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', display: 'flex', gap: '1rem', zIndex: 20 }}>

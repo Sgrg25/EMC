@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 import numpy as np
 from facenet_pytorch import MTCNN, InceptionResnetV1
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import pickle
 import os
 import logging
@@ -21,12 +21,13 @@ import shutil
 import uuid
 import json
 import random
+import string
 import zipfile
 import io
 import subprocess
 import mysql.connector
-from sklearn.cluster import DBSCAN
-from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import BisectingKMeans
+from sklearn.preprocessing import StandardScaler, normalize as sklearn_normalize
 from sklearn.metrics import silhouette_score, davies_bouldin_score, calinski_harabasz_score
 
 # Import database utilities
@@ -520,9 +521,9 @@ def validate_clusters_with_similarity(embeddings, labels, similarity_matrix):
         min_sim = np.min(upper_triangle)
         median_sim = np.median(upper_triangle)
         
-        # VERY STRICT thresholds - only split if cluster is REALLY problematic
-        # Both mean AND median must be very low
-        if mean_sim < 0.45 and median_sim < 0.50:
+        # Tightened back up - split mixed clusters more aggressively
+        # If mean similarity is below 0.50, it's likely a mixed cluster
+        if mean_sim < 0.50 and median_sim < 0.55:
             # Cluster has very low cohesion - needs splitting
             logger.info(f"Cluster {label} has very low cohesion (mean={mean_sim:.3f}, median={median_sim:.3f}, min={min_sim:.3f}), splitting...")
             validated_labels = split_low_cohesion_cluster(
@@ -570,10 +571,10 @@ def merge_oversplit_clusters(embeddings, labels, similarity_matrix, similarity_t
         for j in range(i + 1, len(unique_labels)):
             label_j = unique_labels[j]
             
-            # Calculate centroid similarity - VERY HIGH THRESHOLD
+            # Calculate centroid similarity - Moderate Threshold
             sim = np.dot(cluster_centroids[label_i], cluster_centroids[label_j])
             
-            # Require VERY high centroid similarity (0.82)
+            # Require high centroid similarity (0.72)
             if sim > similarity_threshold:
                 # Additional verification: check pairwise similarities
                 mask_i = labels == label_i
@@ -594,16 +595,27 @@ def merge_oversplit_clusters(embeddings, labels, similarity_matrix, similarity_t
                 min_cross_sim = np.min(cross_sims)
                 std_cross_sim = np.std(cross_sims)
                 
-                # EXTREMELY STRICT criteria to prevent ANY false merges:
-                # ALL of these must be true:
-                # 1. Average cross-similarity > 0.78 (very high)
-                # 2. Median cross-similarity > 0.76 (very high)
-                # 3. Minimum cross-similarity > 0.70 (high - no outliers)
-                # 4. Standard deviation < 0.10 (consistent similarities)
-                if (avg_cross_sim > 0.78 and 
-                    median_cross_sim > 0.76 and 
-                    min_cross_sim > 0.70 and 
-                    std_cross_sim < 0.10):
+                # Relaxed criteria with Rescue Path:
+                # Path A: Standard (Consistent match)
+                #   Avg > 0.65, Median > 0.62
+                # Path B: Rescue (Bridge match - e.g. shared profile view)
+                #   Max > 0.80, Avg > 0.55 (Bridge face connects them)
+                
+                is_merge_candidate = False
+                
+                # Standard check
+                if (avg_cross_sim > 0.65 and 
+                    median_cross_sim > 0.62 and 
+                    min_cross_sim > 0.45 and 
+                    std_cross_sim < 0.18):
+                    is_merge_candidate = True
+                    
+                # Rescue check (Bridge Face)
+                elif (max_cross_sim > 0.80 and avg_cross_sim > 0.55):
+                    is_merge_candidate = True
+                    logger.info(f"  Bridge match found (max={max_cross_sim:.3f})")
+
+                if is_merge_candidate:
                     merge_pairs.append((label_i, label_j, sim))
                     logger.info(f"Will merge cluster {label_j} into {label_i} (centroid={sim:.3f}, "
                               f"avg={avg_cross_sim:.3f}, median={median_cross_sim:.3f}, "
@@ -733,9 +745,17 @@ def cleanup_single_face_clusters(embeddings, labels, similarity_matrix):
             max_similarity = np.max(similarities)
             median_similarity = np.median(similarities)
             
-            # STRICTER thresholds to prevent false merges:
-            # Require both good average AND good median
-            if avg_similarity > best_similarity and avg_similarity > 0.65 and median_similarity > 0.60:
+            # Rescue logic for edge cases (e.g. profile vs frontal):
+            # 1. Standard: Good average (>0.60) AND good median (>0.55)
+            # 2. Rescue: Strong single match (>0.75) implies same person with different pose
+            
+            is_match = False
+            if avg_similarity > 0.60 and median_similarity > 0.55:
+                is_match = True
+            elif max_similarity > 0.75 and avg_similarity > 0.50:
+                is_match = True
+                
+            if is_match and avg_similarity > best_similarity:
                 best_similarity = avg_similarity
                 best_max_similarity = max_similarity
                 best_median_similarity = median_similarity
@@ -863,7 +883,7 @@ def trigger_completion_email(event_id: int):
                 attendee_id = attendee['id']
                 
                 # Construct attendee dashboard URL
-                attendee_dashboard_url = f"http://localhost:5173/attendee/dashboard/attendee-{attendee_id}?eventId={event_id}"
+                attendee_dashboard_url = f"http://localhost:5173/ZAF/attendee/dashboard/attendee-{attendee_id}?eventId={event_id}"
                 
                 # Start attendee process in background
                 subprocess.Popen([
@@ -1099,30 +1119,108 @@ def process_training_job(training_job_id: int, event_id: int):
             try:
                 embeddings_array = np.array(all_embeddings)
                 
-                # Normalize embeddings for better cosine distance calculation
-                from sklearn.preprocessing import normalize
-                embeddings_normalized = normalize(embeddings_array, norm='l2')
+                # Normalize embeddings for cosine similarity
+                embeddings_normalized = sklearn_normalize(embeddings_array, norm='l2')
                 
-                # Use AgglomerativeClustering with distance threshold
-                # This automatically finds the right number of clusters based on face similarity
-                # Distance threshold of 0.4 means faces with cosine similarity > 0.6 are grouped together
-                logger.info("Using AgglomerativeClustering with distance threshold for automatic K...")
+                # ===== Binary K-Means (Bisecting K-Means) with Automatic K Selection =====
+                logger.info("Using Bisecting K-Means with automatic K selection via silhouette scores...")
                 
-                # Compute similarity matrix
+                # Compute cosine similarity matrix (reused for post-clustering refinement)
                 similarity_matrix = gpu_cosine_similarity_matrix(embeddings_normalized)
                 
-                # Convert cosine similarity to distance (1 - similarity)
+                # Convert cosine similarity to distance for sklearn metrics
                 distance_matrix = 1 - similarity_matrix
-
+                np.fill_diagonal(distance_matrix, 0)  # Ensure diagonal is exactly 0
                 
-                from sklearn.cluster import AgglomerativeClustering
-                clustering = AgglomerativeClustering(
-                    n_clusters=None,
-                    distance_threshold=0.4,  # Lower = stricter matching, more clusters
-                    metric='precomputed',
-                    linkage='average'
+                n_faces = len(embeddings_normalized)
+                
+                # Determine K range to search
+                max_k = min(n_faces // 2, 50)  # Cap at 50 clusters
+                min_k = 2
+                
+                if max_k < min_k:
+                    # Too few faces for clustering, put all in one cluster
+                    cluster_labels = np.zeros(n_faces, dtype=int)
+                    logger.info("Too few faces for multi-cluster, assigning all to single cluster")
+                else:
+                    # Search for optimal K using silhouette score on cosine distances
+                    best_k = min_k
+                    best_silhouette = -1.0
+                    k_scores = {}
+                    
+                    # Adaptive step size based on range
+                    k_range = list(range(min_k, max_k + 1))
+                    if len(k_range) > 20:
+                        # Sample K values: every 1 for small K, larger steps for big K
+                        k_range = list(range(min_k, min(10, max_k + 1))) + \
+                                  list(range(10, min(30, max_k + 1), 2)) + \
+                                  list(range(30, max_k + 1, 5))
+                        k_range = sorted(set(k_range))
+                    
+                    logger.info(f"Testing K values: {k_range} (n_faces={n_faces})")
+                    
+                    for k in k_range:
+                        if k >= n_faces:
+                            break
+                        try:
+                            bkm = BisectingKMeans(
+                                n_clusters=k,
+                                bisecting_strategy='largest_cluster',
+                                random_state=42,
+                                n_init=3
+                            )
+                            labels_k = bkm.fit_predict(embeddings_normalized)
+                            
+                            # Compute silhouette score using precomputed cosine distance
+                            score = silhouette_score(distance_matrix, labels_k, metric='precomputed')
+                            k_scores[k] = score
+                            
+                            if score > best_silhouette:
+                                best_silhouette = score
+                                best_k = k
+                            
+                            logger.info(f"  K={k}: silhouette={score:.4f}")
+                        except Exception as e:
+                            logger.warning(f"  K={k}: failed - {e}")
+                            continue
+                    
+                    logger.info(f"Selected K={best_k} with silhouette={best_silhouette:.4f}")
+                    
+                    # Run final Bisecting K-Means with optimal K
+                    bkm_final = BisectingKMeans(
+                        n_clusters=best_k,
+                        bisecting_strategy='largest_cluster',
+                        random_state=42,
+                        n_init=5  # More inits for final run
+                    )
+                    cluster_labels = bkm_final.fit_predict(embeddings_normalized)
+                
+                # ===== Post-clustering refinement (cosine similarity based) =====
+                # Validate and split low-cohesion clusters
+                cluster_labels = validate_clusters_with_similarity(
+                    embeddings_normalized, cluster_labels, similarity_matrix
                 )
-                cluster_labels = clustering.fit_predict(distance_matrix)
+                
+                # Merge over-split clusters using moderate cosine similarity threshold
+                cluster_labels = merge_oversplit_clusters(
+                    embeddings_normalized, cluster_labels, similarity_matrix,
+                    similarity_threshold=0.72  # Tightened from 0.65 to prevent mixed merges
+                )
+                
+                # Final verification pass
+                cluster_labels = final_verification_pass(
+                    embeddings_normalized, cluster_labels, similarity_matrix
+                )
+                
+                # Cleanup single-face clusters
+                cluster_labels = cleanup_single_face_clusters(
+                    embeddings_normalized, cluster_labels, similarity_matrix
+                )
+                
+                # Re-label clusters sequentially
+                unique_labels_arr = np.unique(cluster_labels)
+                label_remap = {old: new for new, old in enumerate(unique_labels_arr)}
+                cluster_labels = np.array([label_remap[l] for l in cluster_labels])
                 
                 # Final cluster count
                 unique_clusters = np.unique(cluster_labels)
@@ -2541,10 +2639,20 @@ async def get_attendee_photos(attendee_id: str, event_id: str):
                         if os.path.exists(embedding_path):
                             try:
                                 embedding = np.load(embedding_path)
-                                similarity = 1 - np.linalg.norm(profile_embedding - embedding)
+                                
+                                # Use Cosine Similarity (dot product of normalized vectors)
+                                # Standard approach for FaceNet embeddings
+                                profile_norm = np.linalg.norm(profile_embedding)
+                                emb_norm = np.linalg.norm(embedding)
+                                
+                                if profile_norm > 0 and emb_norm > 0:
+                                    similarity = np.dot(profile_embedding, embedding) / (profile_norm * emb_norm)
+                                else:
+                                    similarity = 0.0
                                 
                                 # If similarity is high enough, add to matched photos
-                                if similarity >= 0.75:  # Threshold for matching
+                                # Threshold 0.55 is standard for FaceNet-PyTorch
+                                if similarity >= 0.55:  # Threshold for matching
                                     matched_photos.append({
                                         "id": str(face['photo_id']),
                                         "url": f"/{face['file_path']}",
@@ -3077,6 +3185,7 @@ async def get_events():
         events_query = """
             SELECT 
                 e.id,
+                e.event_id,
                 e.name,
                 e.description,
                 e.date,
@@ -3094,7 +3203,7 @@ async def get_events():
             LEFT JOIN photos p ON e.id = p.event_id
             LEFT JOIN faces f ON p.id = f.photo_id
             LEFT JOIN people_clusters pc ON e.id = pc.event_id
-            GROUP BY e.id, e.name, e.description, e.date, e.location, 
+            GROUP BY e.id, e.event_id, e.name, e.description, e.date, e.location, 
                      e.created_by, e.created_at, e.updated_at,
                      u.full_name, u.username
             ORDER BY e.created_at DESC
@@ -3117,6 +3226,7 @@ async def get_events():
             photo_count = event['total_photos'] or 0
             events_list.append({
                 "id": event['id'],
+                "event_id": event['event_id'],
                 "name": event['name'],
                 "description": event['description'],
                 "date": event['date'].isoformat() if event['date'] else None,
@@ -3214,16 +3324,33 @@ async def create_event(
             logger.error(f"Error selecting banner: {e}")
 
         # 3. Insert into Database
+        # Map event_type to prefix
+        type_prefix_map = {
+            'birthday': 'brd',
+            'corporate': 'crp',
+            'wedding': 'wdg'
+        }
+        
+        # Determine prefix based on event_type
+        et_lower = event_type.lower()
+        prefix = 'oth'
+        for key, pfx in type_prefix_map.items():
+            if key in et_lower:
+                prefix = pfx
+                break
+                
+        # Format: brd - xxxx
+        event_id_str = f"{prefix} - {''.join(random.choices(string.digits, k=4))}"
         event_id = None
         
         # Try inserting with banner_path first
         try:
              query = """
                 INSERT INTO events 
-                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
+                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path, event_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
             """
-             params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, banner_path)
+             params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, banner_path, event_id_str)
              
              if execute_insert:
                   event_id = execute_insert(query, params)
@@ -3234,10 +3361,10 @@ async def create_event(
                   logger.warning("banner_path column missing in DB, inserting without it")
                   query = """
                     INSERT INTO events 
-                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active')
+                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, event_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
                     """
-                  params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int)
+                  params = (name, date, location, description, time, photography_service, data_retention, p_id_int, admin_id_int, event_id_str)
                   if execute_insert:
                         event_id = execute_insert(query, params)
              else:
@@ -3267,7 +3394,75 @@ async def create_event(
         qr = qrcode.QRCode(version=1, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=10, border=4)
         qr.add_data(target_url)  # Updated to point to event specific landing
         qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
+        img = qr.make_image(fill_color="black", back_color="white").convert('RGB')
+        
+        # Add event name text below QR code
+        try:
+            from PIL import ImageDraw, ImageFont
+            
+            # Create a new image with extra space at the bottom for text
+            width, height = img.size
+            text_padding = 60
+            new_img = Image.new('RGB', (width, height + text_padding), 'white')
+            new_img.paste(img, (0, 0))
+            
+            draw = ImageDraw.Draw(new_img)
+            
+            # Try to load a font, fallback to default
+            font_size = 24
+            try:
+                # Common font paths on Windows/Linux
+                font_paths = [
+                    "C:\\Windows\\Fonts\\arial.ttf",
+                    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+                ]
+                font = None
+                for path in font_paths:
+                    if os.path.exists(path):
+                        font = ImageFont.truetype(path, font_size)
+                        break
+                if not font:
+                    font = ImageFont.load_default()
+            except:
+                font = ImageFont.load_default()
+            
+            # Add Event ID text
+            id_text = f"ID: {event_id_str}"
+            
+            # Use textbbox if available (newer PIL), else textsize
+            if hasattr(draw, 'textbbox'):
+                bbox = draw.textbbox((0, 0), id_text, font=font)
+                text_width = bbox[2] - bbox[0]
+            else:
+                text_width, _ = draw.textsize(id_text, font=font)
+                
+            x = (width - text_width) // 2
+            y = height + 5
+            draw.text((x, y), id_text, fill="black", font=font)
+            
+            # Add Event Name text
+            name_text = name[:30] + "..." if len(name) > 30 else name
+            name_font_size = 18
+            try:
+                small_font = ImageFont.truetype(font.path, name_font_size) if hasattr(font, 'path') else font
+            except:
+                small_font = font
+                
+            if hasattr(draw, 'textbbox'):
+                n_bbox = draw.textbbox((0, 0), name_text, font=small_font)
+                n_width = n_bbox[2] - n_bbox[0]
+            else:
+                n_width, _ = draw.textsize(name_text, font=small_font)
+                
+            nx = (width - n_width) // 2
+            ny = height + 35
+            draw.text((nx, ny), name_text, fill="gray", font=small_font)
+            
+            img = new_img
+        except Exception as qr_err:
+            logger.error(f"Error adding text to QR code: {qr_err}")
+            # Continue with original image if text addition fails
         
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")
         os.makedirs(qr_dir, exist_ok=True)
@@ -3299,7 +3494,7 @@ async def create_event(
         return {
             "status": "success",
             "success": True,
-            "event_id": event_id,
+            "event_id": event_id_str, # Return custom ID string
             "qr_code_path": relative_path,
             "banner_path": banner_path,
             "message": "Event created successfully with full configuration and QR code"

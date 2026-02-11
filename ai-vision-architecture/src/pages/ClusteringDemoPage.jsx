@@ -67,7 +67,7 @@ const ClusteringDemoPage = () => {
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
                                 </div>
-                                <span>Distributed DBSCAN Clustering</span>
+                                <span>Binary K-Means Clustering</span>
                             </div> */}
                             <div className="demo-feature-item">
                                 <div className="demo-feature-icon">

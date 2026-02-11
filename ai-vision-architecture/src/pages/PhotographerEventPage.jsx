@@ -357,7 +357,7 @@ const PhotographerEventPage = () => {
                     <div className="photographer-event-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
                             <div style={{ display: 'inline-block', padding: '0.25rem 0.75rem', borderRadius: '100px', background: '#EEF2FF', color: '#4F46E5', fontSize: '0.75rem', fontWeight: '700', marginBottom: '0.75rem', letterSpacing: '0.05em' }}>
-                                ASSIGNMENT # {event?.id}
+                                ASSIGNMENT # {event?.event_id || event?.id}
                             </div>
                             <h1 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                                 {event?.name}

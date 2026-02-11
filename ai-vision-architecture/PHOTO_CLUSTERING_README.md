@@ -9,7 +9,7 @@ The system consists of the following components:
 ### Backend (Python FastAPI)
 - Face detection using MTCNN (Multi-task Cascaded Convolutional Networks)
 - Face embedding generation using InceptionResnetV1 pre-trained on VGGFace2
-- Face clustering using DBSCAN algorithm
+- Face clustering using Binary K-Means (Bisecting K-Means) algorithm
 - REST API endpoints for managing clusters and retrieving face data
 
 ### Frontend (React)
@@ -101,16 +101,16 @@ After detection, each face is processed through an InceptionResnetV1 network pre
 
 ### Face Clustering
 
-The DBSCAN (Density-Based Spatial Clustering of Applications with Noise) algorithm is used to group similar faces. This algorithm is suitable for face clustering because:
+The Binary K-Means (Bisecting K-Means) algorithm is used to group similar faces. This algorithm is suitable for face clustering because:
 
-1. It doesn't require specifying the number of clusters in advance
-2. It can identify outliers (noise) that don't belong to any cluster
-3. It can find arbitrarily shaped clusters
+1. It recursively bisects the largest cluster for balanced groupings
+2. Automatic K selection is done via silhouette score optimization on cosine distances
+3. It scales efficiently to large numbers of embeddings
 
-The clustering parameters can be adjusted to optimize precision and recall:
-- `eps`: Maximum distance between samples (default: 0.6)
-- `min_samples`: Minimum cluster size (default: 2)
-- `metric`: Similarity metric (default: 'cosine')
+The clustering process includes automatic K selection and post-clustering refinement:
+- **K selection**: Tests a range of K values and selects the best via silhouette score
+- **Cosine similarity threshold**: 0.82 for merging over-split clusters
+- **Post-processing**: Validates clusters, merges similar ones, and reassigns misplaced faces
 
 ## Visualization Tools
 
@@ -141,6 +141,6 @@ Potential areas for improvement:
 
 Common issues:
 - **No faces detected**: Adjust the confidence threshold in `face_api.py`
-- **Poor clustering results**: Tune DBSCAN parameters in `face_api.py`
+- **Poor clustering results**: Tune clustering thresholds in `face_api.py`
 - **Database connection errors**: Check database configuration in `db/.env`
 - **Slow processing**: Consider using GPU acceleration if available

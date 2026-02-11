@@ -32,13 +32,13 @@ import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
-function AppLayout({ children, isLanding, className }) {
-  // Navbar is always visible now.
+function AppLayout({ children, isLanding, className, showNavbar = true }) {
+  // Navbar is always visible unless showNavbar is false.
   // We use isLanding ONLY to adjust the main container's padding/width constrains.
   return (
     <div className="app">
-      <Navbar />
-      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: '70px' }}>
+      {showNavbar && <Navbar />}
+      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: showNavbar ? '70px' : '0' }}>
         <AnimatePresence>
           {children}
         </AnimatePresence>
@@ -68,7 +68,8 @@ function App() {
     path === '/photographer/login' ||
     path === '/photographer/register' ||
     path === '/clustering-demo' ||
-    path === '/index.html';
+    path === '/index.html' ||
+    (path.includes('/event/') && !path.includes('/organizer/'));
 
   // Check if we are on a full-width app page (no padding, but sidebar pushes)
   const isNoPadding = !isLanding && (
@@ -82,8 +83,11 @@ function App() {
     path === '/clustering-demo'
   );
 
+  // Determine if Navbar should be shown
+  const showNavbar = path !== '/attendee/login' && !(path.includes('/event/') && !path.includes('/organizer/'));
+
   return (
-    <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''}>
+    <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/events" element={<EventLandingPage />} />

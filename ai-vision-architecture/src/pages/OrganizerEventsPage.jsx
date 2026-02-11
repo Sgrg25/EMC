@@ -34,6 +34,7 @@ const OrganizerEventsPage = () => {
                     // Map backend fields to frontend expected format
                     const mappedEvents = result.events.map((event, idx) => ({
                         id: event.id,
+                        event_id: event.event_id,
                         name: event.name,
                         date: event.date,
                         location: event.location,
@@ -371,6 +372,9 @@ const OrganizerEventsPage = () => {
                                         }}>
                                             {event.name}
                                         </h3>
+                                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#64748B', marginBottom: '0.25rem' }}>
+                                            {event.event_id}
+                                        </div>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', color: '#64748B', fontSize: '0.8rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                                 <Calendar size={12} />

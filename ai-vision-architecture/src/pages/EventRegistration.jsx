@@ -53,17 +53,18 @@ function EventRegistration() {
     const [photographers, setPhotographers] = useState([]);
     const [formData, setFormData] = useState({
         eventName: '',
-        eventDate: '',
-        eventTime: '',
+        eventDate: (() => {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            return d.toISOString().split('T')[0];
+        })(),
+        eventTime: '18:00',
         eventType: 'wedding',
         facility: '',
         ownerName: '',
         ownerEmail: '',
         ownerPhone: '',
-        photographyService: false,
         dataRetention: '3',
-        enableFaceDistribution: false,
-        enableSelfieRegistration: false,
         photographerId: ''
     });
 
@@ -140,7 +141,6 @@ function EventRegistration() {
                 owner_name: formData.ownerName,
                 owner_email: formData.ownerEmail,
                 owner_phone: formData.ownerPhone,
-                photography_service: formData.photographyService,
                 data_retention: formData.dataRetention,
                 photographer_id: formData.photographerId
             });
@@ -383,7 +383,7 @@ function EventRegistration() {
                                     <img src={qrCodeUrl} alt="QR" style={{ width: '220px', height: '220px', borderRadius: '8px', border: '8px solid white', boxShadow: '0 10px 25px rgba(0,0,0,0.05)' }} />
                                 )}
                                 <div style={{ marginTop: '1.5rem', fontFamily: 'monospace', fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', letterSpacing: '0.1em' }}>
-                                    ID: {eventId}
+                                    Event ID: {eventId}
                                 </div>
                             </div>
 
@@ -508,13 +508,6 @@ function EventRegistration() {
 
                                         {activeTab === 1 && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                <div style={{ backgroundColor: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '8px', padding: '1rem', display: 'flex', gap: '0.75rem' }}>
-                                                    <Settings size={20} color="#0284C7" />
-                                                    <div>
-                                                        <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', color: '#0369A1', fontWeight: '700' }}>AI Configuration</h4>
-                                                        <p style={{ margin: 0, fontSize: '0.8rem', color: '#0C4A6E' }}>Control photo processing and distribution.</p>
-                                                    </div>
-                                                </div>
                                                 <div>
                                                     <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographer</label>
                                                     <select name="photographerId" value={formData.photographerId} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white', outline: 'none' }}>
@@ -522,20 +515,7 @@ function EventRegistration() {
                                                         {photographers.map(p => (<option key={p.id} value={p.id}>{p.name || p.full_name}</option>))}
                                                     </select>
                                                 </div>
-                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                                    {[
-                                                        { id: 'enableFaceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
-                                                        { id: 'enableSelfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
-                                                        { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
-                                                    ].map((item) => (
-                                                        <div key={item.id} onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderRadius: '12px', border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0', backgroundColor: formData[item.id] ? '#F5F7FF' : 'white', cursor: 'pointer' }}>
-                                                            <div style={{ width: '20px', height: '20px', borderRadius: '6px', border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1', backgroundColor: formData[item.id] ? '#6366F1' : 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                                {formData[item.id] && <CheckCircle size={14} color="white" />}
-                                                            </div>
-                                                            <span style={{ fontWeight: '600', color: '#1E293B', fontSize: '0.95rem' }}>{item.label}</span>
-                                                        </div>
-                                                    ))}
-                                                </div>
+                                                {/* Consent section removed and moved to attendee login */}
                                             </div>
                                         )}
 
@@ -581,7 +561,7 @@ function EventRegistration() {
                     </StandardCard>
                 </motion.div>
             </div>
-        </div>
+        </div >
     );
 }
 

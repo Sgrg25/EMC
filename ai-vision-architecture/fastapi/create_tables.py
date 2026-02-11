@@ -59,6 +59,7 @@ def create_tables():
             data_retention VARCHAR(50) DEFAULT '3',
             photographer_id INT UNSIGNED,
             status VARCHAR(50) DEFAULT 'active',
+            event_id VARCHAR(50) UNIQUE NOT NULL,
             created_by INT UNSIGNED,
             qr_code_path VARCHAR(255),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

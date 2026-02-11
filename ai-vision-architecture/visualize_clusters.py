@@ -4,7 +4,7 @@ Visualize Face Clustering Results
 
 This script visualizes the results of face clustering by:
 1. Loading face embeddings from a directory
-2. Applying DBSCAN clustering with different parameters
+2. Applying Bisecting K-Means clustering with different K values
 3. Visualizing the clusters using t-SNE dimensionality reduction
 4. Saving visualizations to PNG files
 """
@@ -15,8 +15,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 import matplotlib.cm as cm
-from sklearn.cluster import DBSCAN
+from sklearn.cluster import BisectingKMeans
 from sklearn.manifold import TSNE
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import normalize
 import logging
 import argparse
 from PIL import Image, ImageDraw
@@ -63,49 +65,62 @@ def load_embeddings_from_directory(embedding_dir):
     
     return np.array(embeddings), filepaths
 
-def test_clustering_parameters(embeddings, eps_values=None, min_samples_values=None):
+def test_clustering_parameters(embeddings, k_values=None):
     """
-    Test different DBSCAN clustering parameters and return the best
+    Test different Bisecting K-Means K values and return results
     
     Args:
         embeddings: Array of face embeddings
-        eps_values: List of eps values to try
-        min_samples_values: List of min_samples values to try
+        k_values: List of K values to try
         
     Returns:
-        Dictionary of clustering results for each parameter combination
+        Dictionary of clustering results for each K value
     """
-    if eps_values is None:
-        eps_values = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+    if k_values is None:
+        max_k = min(len(embeddings) // 2, 30)
+        k_values = list(range(2, max(3, max_k + 1)))
     
-    if min_samples_values is None:
-        min_samples_values = [2, 3, 5, 7]
+    # Normalize embeddings for cosine similarity
+    embeddings_normalized = normalize(embeddings, norm='l2')
+    
+    # Compute cosine distance matrix for silhouette scoring
+    similarity_matrix = np.dot(embeddings_normalized, embeddings_normalized.T)
+    distance_matrix = 1 - similarity_matrix
+    np.fill_diagonal(distance_matrix, 0)
     
     results = {}
     
-    for eps in eps_values:
-        for min_samples in min_samples_values:
-            clustering = DBSCAN(eps=eps, min_samples=min_samples, metric='cosine')
-            labels = clustering.fit_predict(embeddings)
+    for k in k_values:
+        if k >= len(embeddings):
+            break
+        try:
+            bkm = BisectingKMeans(
+                n_clusters=k,
+                bisecting_strategy='largest_cluster',
+                random_state=42,
+                n_init=3
+            )
+            labels = bkm.fit_predict(embeddings_normalized)
             
-            # Get unique clusters (excluding noise with label -1)
+            # Get unique clusters
             unique_clusters = set(labels)
-            num_clusters = len([c for c in unique_clusters if c != -1])
-            num_noise = np.sum(labels == -1)
-            noise_ratio = num_noise / len(labels)
+            num_clusters = len(unique_clusters)
+            
+            # Compute silhouette score
+            sil_score = silhouette_score(distance_matrix, labels, metric='precomputed')
             
             # Store results
-            key = f"eps={eps}, min_samples={min_samples}"
+            key = f"K={k}"
             results[key] = {
-                "eps": eps,
-                "min_samples": min_samples,
+                "k": k,
                 "labels": labels,
                 "num_clusters": num_clusters,
-                "num_noise": num_noise,
-                "noise_ratio": noise_ratio
+                "silhouette": sil_score
             }
             
-            logger.info(f"Parameters {key}: {num_clusters} clusters, {num_noise}/{len(labels)} noise points ({noise_ratio:.2%})")
+            logger.info(f"K={k}: {num_clusters} clusters, silhouette={sil_score:.4f}")
+        except Exception as e:
+            logger.warning(f"K={k}: failed - {e}")
     
     return results
 
@@ -121,12 +136,15 @@ def visualize_clusters(embeddings, results, output_dir):
     # Create output directory if it doesn't exist
     os.makedirs(output_dir, exist_ok=True)
     
+    # Normalize for t-SNE
+    embeddings_normalized = normalize(embeddings, norm='l2')
+    
     # Apply t-SNE for visualization
     logger.info("Applying t-SNE dimensionality reduction...")
     tsne = TSNE(n_components=2, random_state=42)
-    embeddings_2d = tsne.fit_transform(embeddings)
+    embeddings_2d = tsne.fit_transform(embeddings_normalized)
     
-    # Create a figure for each parameter combination
+    # Create a figure for each K value
     for key, result in results.items():
         logger.info(f"Creating visualization for {key}")
         
@@ -134,44 +152,34 @@ def visualize_clusters(embeddings, results, output_dir):
         unique_labels = np.unique(labels)
         num_labels = len(unique_labels)
         
-        # Create color map (excluding black, which is reserved for noise)
+        # Create color map
         cmap = plt.cm.get_cmap("tab20", max(num_labels, 20))
         colors = [cmap(i) for i in range(num_labels)]
         
         # Create plot
         plt.figure(figsize=(10, 8))
-        plt.title(f"Face Clustering: {key}\n{result['num_clusters']} clusters, {result['noise_ratio']:.1%} noise")
+        sil_str = f", silhouette={result['silhouette']:.3f}" if 'silhouette' in result else ""
+        plt.title(f"Face Clustering: {key}\n{result['num_clusters']} clusters{sil_str}")
         
         # Plot points
-        for label in unique_labels:
-            if label == -1:
-                # Noise points in black
-                plt.scatter(
-                    embeddings_2d[labels == label, 0],
-                    embeddings_2d[labels == label, 1],
-                    s=30, color='black', alpha=0.5,
-                    label=f"Noise ({np.sum(labels == label)})"
-                )
-            else:
-                # Cluster points with colors
-                plt.scatter(
-                    embeddings_2d[labels == label, 0],
-                    embeddings_2d[labels == label, 1],
-                    s=50, color=colors[label % len(colors)], alpha=0.8,
-                    label=f"Cluster {label} ({np.sum(labels == label)})"
-                )
+        for idx, label in enumerate(unique_labels):
+            # Cluster points with colors
+            plt.scatter(
+                embeddings_2d[labels == label, 0],
+                embeddings_2d[labels == label, 1],
+                s=50, color=colors[idx % len(colors)], alpha=0.8,
+                label=f"Cluster {label} ({np.sum(labels == label)})"
+            )
         
         # Add legend (only show up to 20 labels to avoid overcrowding)
         if num_labels > 20:
-            handles, labels = plt.gca().get_legend_handles_labels()
-            noise_handle = handles[0]
-            noise_label = labels[0]
-            plt.legend([noise_handle], [noise_label], loc='upper right')
+            handles, labels_legend = plt.gca().get_legend_handles_labels()
+            plt.legend(handles[:5], labels_legend[:5], loc='upper right')
         else:
             plt.legend(loc='upper right')
         
         # Save figure
-        filename = f"clusters_{key.replace('.', '_').replace('=', '_').replace(', ', '_')}.png"
+        filename = f"clusters_{key.replace('=', '_')}.png"
         filepath = os.path.join(output_dir, filename)
         plt.tight_layout()
         plt.savefig(filepath, dpi=300)

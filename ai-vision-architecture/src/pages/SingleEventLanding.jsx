@@ -50,6 +50,11 @@ function SingleEventLanding() {
     const [error, setError] = useState(null);
     const [qrCodeUrl, setQrCodeUrl] = useState(null);
     const [showAuth, setShowAuth] = useState(false);
+    const [consents, setConsents] = useState({
+        faceDistribution: false,
+        selfieRegistration: false,
+        photographyService: false
+    });
 
     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8001';
 
@@ -183,7 +188,7 @@ function SingleEventLanding() {
             </div>
 
             {/* Header / Brand */}
-            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', padding: '1.5rem 2rem', zIndex: 10 }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', padding: '1.5rem 2rem', zIndex: 50 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
                         <Camera size={18} />
@@ -263,7 +268,7 @@ function SingleEventLanding() {
             {/* Auth Modal */}
             <AnimatePresence>
                 {showAuth && (
-                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.3)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }} onClick={() => setShowAuth(false)}>
+                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999 }} onClick={() => setShowAuth(false)}>
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -290,7 +295,46 @@ function SingleEventLanding() {
                                             style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '1rem', color: '#1E293B', outline: 'none', background: '#F8FAFC' }}
                                         />
                                     </div>
-                                    <button type="submit" disabled={isSubmitting} style={{ width: '100%', padding: '0.875rem', borderRadius: '12px', background: '#4F46E5', color: 'white', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' }}>
+
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '2rem' }}>
+                                        {[
+                                            { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
+                                            { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
+                                            { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
+                                        ].map((item) => (
+                                            <div
+                                                key={item.id}
+                                                onClick={() => setConsents(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                style={{
+                                                    display: 'flex', alignItems: 'center', gap: '1rem',
+                                                    padding: '0.75rem 1rem', borderRadius: '12px',
+                                                    border: consents[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
+                                                    backgroundColor: consents[item.id] ? '#F5F7FF' : 'white',
+                                                    cursor: 'pointer', transition: 'all 0.2s ease'
+                                                }}
+                                            >
+                                                <div style={{
+                                                    minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
+                                                    border: '2px solid', borderColor: consents[item.id] ? '#6366F1' : '#CBD5E1',
+                                                    backgroundColor: consents[item.id] ? '#6366F1' : 'white',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                }}>
+                                                    {consents[item.id] && <CheckCircle size={14} color="white" />}
+                                                </div>
+                                                <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting || !consents.faceDistribution || !consents.selfieRegistration || !consents.photographyService}
+                                        style={{
+                                            width: '100%', padding: '0.875rem', borderRadius: '12px',
+                                            background: (consents.faceDistribution && consents.selfieRegistration && consents.photographyService) ? '#4F46E5' : '#94A3B8',
+                                            color: 'white', border: 'none', fontSize: '1rem', fontWeight: '600', cursor: (consents.faceDistribution && consents.selfieRegistration && consents.photographyService) ? 'pointer' : 'not-allowed'
+                                        }}
+                                    >
                                         {isSubmitting ? 'Sending...' : 'Get Secure Code'}
                                     </button>
                                 </form>

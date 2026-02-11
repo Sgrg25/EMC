@@ -27,7 +27,8 @@ function Dashboard() {
 
                 // Format events for display
                 const formattedEvents = (eventsRes?.events || []).map(e => ({
-                    id: `EVT-${e.id}`,
+                    id: e.id,
+                    displayId: e.event_id || `EVT-${e.id}`,
                     name: e.name,
                     date: e.date,
                     type: e.description?.split(' - ')[0] || 'Event',
@@ -159,7 +160,7 @@ function Dashboard() {
                                         <span>•</span>
                                         <span>{event.type}</span>
                                         <span>•</span>
-                                        <span style={{ fontFamily: 'var(--font-mono)' }}>{event.id}</span>
+                                        <span style={{ fontFamily: 'var(--font-mono)' }}>{event.displayId}</span>
                                     </div>
                                 </div>
                                 {getStatusBadge(event.status)}

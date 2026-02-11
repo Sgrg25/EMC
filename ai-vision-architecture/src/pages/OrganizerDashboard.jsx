@@ -532,6 +532,9 @@ const OrganizerDashboard = () => {
                                 <h1 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
                                     {activeEvent?.name || "Loading..."}
                                 </h1>
+                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#64748B' }}>
+                                    {activeEvent?.event_id}
+                                </span>
                                 <span style={{
                                     fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em',
                                     padding: '0.2rem 0.5rem', borderRadius: '4px',

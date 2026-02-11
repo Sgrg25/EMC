@@ -34,10 +34,10 @@ The system uses a three-step pipeline for face processing:
    - Pre-trained on VGGFace2 dataset
    - Provides robust representations for clustering
 
-3. **Face Clustering**: Using DBSCAN
-   - Groups similar faces based on embedding similarity
-   - Parameters optimized for event photos (eps=0.3, min_samples=2)
-   - Uses cosine distance metric for comparing embeddings
+3. **Face Clustering**: Using Binary K-Means (Bisecting K-Means)
+   - Groups similar faces based on embedding cosine similarity
+   - Automatic K selection via silhouette score optimization
+   - Uses cosine similarity metric for comparing embeddings
 
 ## API Endpoints
 
@@ -162,16 +162,29 @@ These parameters are optimized for event photography:
 
 ### Face Clustering
 
-The face clustering uses DBSCAN with the following parameters:
+The face clustering uses Binary K-Means (Bisecting K-Means) with automatic K selection:
 
 ```python
-clustering = DBSCAN(eps=0.3, min_samples=2, metric='cosine')
+from sklearn.cluster import BisectingKMeans
+
+# Automatic K selection via silhouette score
+best_k = select_best_k_via_silhouette(distance_matrix, embeddings_normalized)
+
+# Final clustering
+bkm = BisectingKMeans(
+    n_clusters=best_k,
+    bisecting_strategy='largest_cluster',
+    random_state=42,
+    n_init=5
+)
+cluster_labels = bkm.fit_predict(embeddings_normalized)
 ```
 
-These parameters are optimized for event photography:
-- `eps=0.3`: Maximum distance between samples (cosine distance)
-- `min_samples=2`: Minimum cluster size
-- `metric='cosine'`: Cosine distance for comparing embeddings
+Key characteristics of this approach:
+- **Automatic K selection**: Tests multiple K values and selects the one with the best silhouette score
+- **Bisecting strategy**: Splits the largest cluster at each step for balanced results
+- **Cosine similarity**: Uses L2-normalized embeddings so Euclidean distance ≈ cosine distance
+- **Post-clustering refinement**: Merges over-split clusters and verifies assignments using cosine similarity thresholds
 
 ### Error Handling
 

@@ -17,9 +17,9 @@ const FaceClustering = () => {
         <h2 className="section-title">
           System 2 – Event Face Clustering & Grouping
         </h2>
-        
-        <SystemCard 
-          title="Use Case" 
+
+        <SystemCard
+          title="Use Case"
           icon={
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
@@ -28,10 +28,10 @@ const FaceClustering = () => {
         >
           <div className="use-case-content">
             <p className="text-lg">
-              Group photos from events by identifying and clustering similar faces 
+              Group photos from events by identifying and clustering similar faces
               without identifying individuals.
             </p>
-            
+
             <div className="use-case-image">
               <div className="image-placeholder">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
@@ -43,8 +43,8 @@ const FaceClustering = () => {
             </div>
           </div>
         </SystemCard>
-        
-        <SystemCard 
+
+        <SystemCard
           title="Core AI Components"
           icon={
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -71,7 +71,7 @@ const FaceClustering = () => {
                 Locates faces in images and draws bounding boxes around them
               </p>
             </div>
-            
+
             <div className="component-item">
               <div className="component-header">
                 <div className="component-icon">
@@ -88,7 +88,7 @@ const FaceClustering = () => {
                 Normalizes face positions by identifying facial landmarks and aligning them
               </p>
             </div>
-            
+
             <div className="component-item">
               <div className="component-header">
                 <div className="component-icon">
@@ -105,7 +105,7 @@ const FaceClustering = () => {
                 Converts face images to numerical vectors (embeddings) that capture facial features
               </p>
             </div>
-            
+
             <div className="component-item">
               <div className="component-header">
                 <div className="component-icon">
@@ -118,13 +118,13 @@ const FaceClustering = () => {
                 <h4 className="component-title">Face Clustering</h4>
               </div>
               <p className="component-description">
-                Groups similar face embeddings using algorithms like DBSCAN or hierarchical clustering
+                Groups similar face embeddings using Binary K-Means clustering with cosine similarity
               </p>
             </div>
           </div>
         </SystemCard>
-        
-        <SystemCard 
+
+        <SystemCard
           title="Data & Privacy"
           icon={
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -155,7 +155,7 @@ const FaceClustering = () => {
             </ul>
           </div>
         </SystemCard>
-        
+
         {/* Architecture Diagram */}
         <div className="architecture-diagram">
           <h3 className="card-title">

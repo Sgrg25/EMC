@@ -110,6 +110,123 @@ const MetricItem = ({ icon: Icon, label, value, color = "#6366F1" }) => (
   </div>
 );
 
+const SuccessModal = ({ isOpen, onClose }) => (
+  <AnimatePresence>
+    {isOpen && (
+      <div style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1.5rem',
+      }}>
+        {/* Backdrop */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            background: 'rgba(15, 23, 42, 0.4)',
+            backdropFilter: 'blur(8px)',
+          }}
+          onClick={onClose}
+        />
+
+        {/* Modal Window */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.9, y: 20 }}
+          style={{
+            position: 'relative',
+            width: '100%',
+            maxWidth: '500px',
+            background: 'rgba(255, 255, 255, 0.95)',
+            borderRadius: '24px',
+            padding: '2.5rem',
+            textAlign: 'center',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            border: '1px solid rgba(255, 255, 255, 0.5)',
+          }}
+        >
+          <div style={{
+            width: '80px',
+            height: '80px',
+            background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.5rem',
+            boxShadow: '0 10px 15px -3px rgba(79, 70, 229, 0.3)',
+          }}>
+            <CheckCircle size={40} color="white" />
+          </div>
+
+          <h3 style={{
+            fontSize: '1.5rem',
+            fontWeight: '800',
+            color: '#1E293B',
+            marginBottom: '1rem',
+            letterSpacing: '-0.02em',
+          }}>
+            Processing Initiated
+          </h3>
+
+          <p style={{
+            fontSize: '1rem',
+            color: '#64748B',
+            lineHeight: 1.6,
+            marginBottom: '2rem',
+          }}>
+            Photo clustering has been successfully initiated. <br></br>
+            <br></br> 
+            The processing will continue in the background, you will receive an email notification once it's done. <br></br>
+            <br></br>
+            No further action is required at this time.
+          </p>
+
+          <button
+            onClick={onClose}
+            style={{
+              padding: '0.8rem 3rem',
+              background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '12px',
+              fontSize: '1rem',
+              fontWeight: '600',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.2)',
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)';
+              e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(79, 70, 229, 0.3)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)';
+              e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(79, 70, 229, 0.2)';
+            }}
+          >
+            OK
+          </button>
+        </motion.div>
+      </div>
+    )}
+  </AnimatePresence>
+);
+
 const PhotoClusteringPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -121,6 +238,7 @@ const PhotoClusteringPage = () => {
   const [isClustering, setIsClustering] = useState(false);
   const [status, setStatus] = useState('idle');
   const [progress, setProgress] = useState({ percentage: '0%', processed: 0, total: 0 });
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -195,6 +313,7 @@ const PhotoClusteringPage = () => {
     try {
       const result = await trainingAPI.startTraining(selectedEventId);
       if (result.status === 'success' || result.success === true) {
+        setShowModal(true);
         addToast("Processing started...", "success");
         const pollInterval = setInterval(async () => {
           try {
@@ -411,6 +530,8 @@ const PhotoClusteringPage = () => {
           </div>
         </StandardCard>
       </div>
+
+      <SuccessModal isOpen={showModal} onClose={() => setShowModal(false)} />
     </div>
   );
 };

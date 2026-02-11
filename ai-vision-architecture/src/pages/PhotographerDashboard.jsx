@@ -80,6 +80,9 @@ const AssignmentItem = ({ event, onSelect }) => (
                 <h4 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#1E293B', margin: 0 }}>
                     {event.name}
                 </h4>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#64748B' }}>
+                    {event.event_id}
+                </div>
                 <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#64748B', marginTop: '0.1rem' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><MapPin size={12} /> {event.location || 'Remote'}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Calendar size={12} /> {event.date || 'Scheduled'}</span>
