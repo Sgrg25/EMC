@@ -559,7 +559,7 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
 
     // Create timeline
     const createTimeline = (slides) => {
-        const baseDuration = 4;
+        const baseDuration = 2.5;
         const timeline = [];
         let currentTime = 0;
 

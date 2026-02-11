@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Layout, Grid, Image as ImageIcon, Download, Share2, Layers, Maximize, ArrowLeft, Loader2 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { saveAs } from 'file-saver';
+import { useToast } from '../../../../context/ToastContext';
 
 const TOKENS = {
     colors: {
@@ -31,6 +32,7 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
     const [photos, setPhotos] = useState([]);
     const [gap, setGap] = useState(16);
     const [isExporting, setIsExporting] = useState(false);
+    const { addToast } = useToast();
     const collageRef = useRef(null);
 
     // Load images
@@ -59,9 +61,10 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
             });
 
             saveAs(dataUrl, `collage-${new Date().getTime()}.png`);
+            addToast('Collage exported successfully!', 'success');
         } catch (error) {
             console.error('Failed to export collage:', error);
-            alert("Failed to export collage. This might be due to image security restrictions.");
+            addToast("Failed to export collage. This might be due to image security restrictions.", 'error');
         } finally {
             setIsExporting(false);
         }

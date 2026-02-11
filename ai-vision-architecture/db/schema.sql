@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS `events` (
   `photography_service` BOOLEAN DEFAULT TRUE,
   `data_retention` VARCHAR(50) DEFAULT '3',
   `status` VARCHAR(50) DEFAULT 'active',
+  `event_uuid` VARCHAR(50) NOT NULL UNIQUE,
   `qr_code_path` VARCHAR(255) NULL,
   `created_by` INT UNSIGNED NULL,
   `photographer_id` INT UNSIGNED NULL,

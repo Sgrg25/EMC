@@ -10,6 +10,7 @@ import '../landing.css';
 import { organizerAPI, eventAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { getEventCover } from '../utils/eventConstants';
+import ConfirmationModal from '../components/ui/ConfirmationModal';
 
 const OrganizerEventsPage = () => {
     const navigate = useNavigate();
@@ -19,6 +20,11 @@ const OrganizerEventsPage = () => {
     const [filter, setFilter] = useState('all'); // all, active, past
     const [viewMode, setViewMode] = useState('grid'); // grid, list
     const [hoverFilter, setHoverFilter] = useState(null);
+
+    // Modal State
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [eventToDelete, setEventToDelete] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         const loadEvents = async () => {
@@ -57,18 +63,33 @@ const OrganizerEventsPage = () => {
         loadEvents();
     }, []);
 
-    const handleDeleteEvent = async (e, eventId) => {
-        e.stopPropagation(); // Prevent card click
-        if (window.confirm('Are you sure you want to delete this event? This action cannot be undone and will delete all photos and data.')) {
-            try {
-                await eventAPI.delete(eventId);
-                setEvents(events.filter(event => event.id !== eventId));
-                addToast('Event deleted successfully', 'success');
-            } catch (err) {
-                console.error("Failed to delete event:", err);
-                addToast('Failed to delete event', 'error');
-            }
+    const initiateDeleteEvent = (e, event) => {
+        e.stopPropagation();
+        setEventToDelete(event);
+        setIsDeleteModalOpen(true);
+    };
+
+    const confirmDeleteEvent = async () => {
+        if (!eventToDelete) return;
+
+        setIsDeleting(true);
+        try {
+            await eventAPI.delete(eventToDelete.id);
+            setEvents(events.filter(event => event.id !== eventToDelete.id));
+            addToast('Event deleted successfully', 'success');
+            setIsDeleteModalOpen(false);
+            setEventToDelete(null);
+        } catch (err) {
+            console.error("Failed to delete event:", err);
+            addToast('Failed to delete event', 'error');
+        } finally {
+            setIsDeleting(false);
         }
+    };
+
+    const cancelDeleteEvent = () => {
+        setIsDeleteModalOpen(false);
+        setEventToDelete(null);
     };
 
     const filteredEvents = events.filter(e => {
@@ -336,7 +357,7 @@ const OrganizerEventsPage = () => {
                                         {event.status}
                                     </div>
                                     <button
-                                        onClick={(e) => handleDeleteEvent(e, event.id)}
+                                        onClick={(e) => initiateDeleteEvent(e, event)}
                                         style={{
                                             position: 'absolute', top: '0.5rem', left: '0.5rem',
                                             backgroundColor: 'rgba(255, 255, 255, 0.9)',
@@ -415,6 +436,17 @@ const OrganizerEventsPage = () => {
                         ))}
                     </AnimatePresence>
                 </div>
+                {/* Confirmation Modal */}
+                <ConfirmationModal
+                    isOpen={isDeleteModalOpen}
+                    onClose={cancelDeleteEvent}
+                    onConfirm={confirmDeleteEvent}
+                    title="Delete Event"
+                    message={`Are you sure you want to delete "${eventToDelete?.name}"? This action cannot be undone and will delete all photos and data associated with this event.`}
+                    type="danger"
+                    confirmText="Delete Event"
+                    isLoading={isDeleting}
+                />
             </div>
         </div>
     );

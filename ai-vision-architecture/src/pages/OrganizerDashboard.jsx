@@ -11,6 +11,7 @@ import { getEventCover } from '../utils/eventConstants';
 import { organizerAPI, trainingAPI, photoAPI, authAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
+import ConfirmationModal from '../components/ui/ConfirmationModal';
 
 // --- Constants ---
 
@@ -315,6 +316,32 @@ const OrganizerDashboard = () => {
     // Settings Modal State
     const [showSettingsModal, setShowSettingsModal] = useState(false);
 
+    // Confirmation Modal State
+    const [confirmationModal, setConfirmationModal] = useState({
+        isOpen: false,
+        title: '',
+        message: '',
+        onConfirm: () => { },
+        type: 'danger', // default
+        confirmText: 'Confirm'
+    });
+    const [isConfirmProcessing, setIsConfirmProcessing] = useState(false);
+
+    const closeConfirmationModal = () => {
+        setConfirmationModal(current => ({ ...current, isOpen: false }));
+    };
+
+    const openConfirmationModal = ({ title, message, onConfirm, type = 'danger', confirmText = 'Confirm' }) => {
+        setConfirmationModal({
+            isOpen: true,
+            title,
+            message,
+            onConfirm,
+            type,
+            confirmText
+        });
+    };
+
     const handleToggleStatus = async () => {
         if (!activeEvent) return;
         const newStatus = trainingMetrics.event_status === 'active' ? 'closed' : 'active';
@@ -357,20 +384,30 @@ const OrganizerDashboard = () => {
 
     const handleRemovePhotographer = async (photographerId) => {
         if (!activeEvent) return;
-        if (!window.confirm('Are you sure you want to remove this photographer from the event?')) return;
 
-        try {
-            const result = await organizerAPI.removePhotographerFromEvent(activeEvent.id, photographerId);
-            if (result.status === 'success') {
-                addToast('Photographer removed.', 'success');
-                // Optimistically update or re-fetch
-                fetchPhotographers();
-            } else {
-                addToast(result.message || 'Failed to remove.', 'error');
+        openConfirmationModal({
+            title: 'Remove Photographer',
+            message: 'Are you sure you want to remove this photographer from the event?',
+            type: 'danger',
+            confirmText: 'Remove',
+            onConfirm: async () => {
+                setIsConfirmProcessing(true);
+                try {
+                    const result = await organizerAPI.removePhotographerFromEvent(activeEvent.id, photographerId);
+                    if (result.status === 'success') {
+                        addToast('Photographer removed.', 'success');
+                        fetchPhotographers();
+                        closeConfirmationModal();
+                    } else {
+                        addToast(result.message || 'Failed to remove.', 'error');
+                    }
+                } catch (error) {
+                    addToast('Failed to remove.', 'error');
+                } finally {
+                    setIsConfirmProcessing(false);
+                }
             }
-        } catch (error) {
-            addToast('Failed to remove.', 'error');
-        }
+        });
     };
 
     const handleCreatePhotographer = async () => {
@@ -1057,6 +1094,17 @@ const OrganizerDashboard = () => {
                     </div>)}
                     {showSettingsModal && (<div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettingsModal(false)}> <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ width: '90%', maxWidth: '450px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }} onClick={e => e.stopPropagation()} > <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}> <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Event Settings</h2> <button onClick={() => setShowSettingsModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><XCircle size={20} /></button> </div> <div style={{ padding: '1.5rem' }}> <label style={{ display: 'block', marginBottom: '0.5rem', color: '#475569', fontSize: '0.9rem', fontWeight: '600' }}>Organization / Host Name</label> <input type="text" value={settings.organizationName} onChange={e => setSettings({ ...settings, organizationName: e.target.value })} className="saas-input" style={{ width: '100%', padding: '0.75rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', marginBottom: '1.5rem', outline: 'none' }} placeholder="e.g. Acme Corp" /> <button onClick={handleSaveSettings} style={{ width: '100%', padding: '0.75rem', background: '#6366F1', border: 'none', borderRadius: '8px', color: 'white', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)' }}> {isSavingSettings ? 'Saving...' : 'Save Changes'} </button> </div> </motion.div> </div>)}
                 </AnimatePresence>
+
+                <ConfirmationModal
+                    isOpen={confirmationModal.isOpen}
+                    onClose={closeConfirmationModal}
+                    onConfirm={confirmationModal.onConfirm}
+                    title={confirmationModal.title}
+                    message={confirmationModal.message}
+                    type={confirmationModal.type}
+                    confirmText={confirmationModal.confirmText}
+                    isLoading={isConfirmProcessing}
+                />
             </div>
         </div>
     );

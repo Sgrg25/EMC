@@ -3769,7 +3769,7 @@ async def create_event(
         try:
              query = """
                 INSERT INTO events 
-                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path, event_id)
+                (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path, event_uuid)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
             """
              params = (name, date, location, description, time, photography_service, data_retention, primary_photographer_id, admin_id_int, banner_path, event_id_str)
@@ -3783,7 +3783,7 @@ async def create_event(
                   logger.warning("banner_path column missing in DB, inserting without it")
                   query = """
                     INSERT INTO events 
-                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, event_id)
+                    (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, event_uuid)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s)
                     """
                   params = (name, date, location, description, time, photography_service, data_retention, primary_photographer_id, admin_id_int, event_id_str)
@@ -3940,7 +3940,9 @@ async def create_event(
         return {
             "status": "success",
             "success": True,
-            "event_id": event_id_str, # Return custom ID string
+            "id": event_id,
+            "event_uuid": event_id_str,
+            "event_id": event_id_str, # Backward compatibility
             "qr_code_path": relative_path,
             "banner_path": banner_path,
             "message": "Event created successfully with full configuration and QR code"

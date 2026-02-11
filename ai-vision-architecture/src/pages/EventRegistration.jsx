@@ -9,7 +9,8 @@ import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
 import '../landing.css';
 import { getEventCover } from '../utils/eventConstants';
-import { authAPI } from '../services/api.js';
+import { authAPI, eventAPI, organizerAPI } from '../services/api.js';
+import { useToast } from '../context/ToastContext';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -49,6 +50,7 @@ const BackgroundDecoration = () => (
 
 function EventRegistration() {
     const navigate = useNavigate();
+    const { addToast } = useToast();
     const [activeTab, setActiveTab] = useState(0);
     const [photographers, setPhotographers] = useState([]);
     const [formData, setFormData] = useState({
@@ -71,6 +73,7 @@ function EventRegistration() {
 
     const [submitted, setSubmitted] = useState(false);
     const [eventId, setEventId] = useState(null);
+    const [eventDbId, setEventDbId] = useState(null); // Integer ID for API calls
     const [qrCodeUrl, setQrCodeUrl] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
@@ -127,7 +130,11 @@ function EventRegistration() {
             setActiveTab(activeTab + 1);
             return;
         }
+        // Show payment screen instead of creating event immediately
+        setShowPayment(true);
+    };
 
+    const handlePaymentSuccess = async () => {
         setIsSubmitting(true);
         setError(null);
 
@@ -147,8 +154,15 @@ function EventRegistration() {
                 photographer_ids: JSON.stringify(formData.photographerIds)
             });
 
-            const newEventId = result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
+            const newEventId = result?.event_uuid || result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
+
+            // Store integer DB ID if available (for API calls like sendInvitations)
+            if (result?.id && typeof result.id === 'number') {
+                setEventDbId(result.id);
+            } else if (!isNaN(parseInt(result?.id))) {
+                setEventDbId(parseInt(result.id));
+            }
 
             if (result?.qr_code_path) {
                 const apiUrl = 'http://localhost:8000';
@@ -162,13 +176,17 @@ function EventRegistration() {
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
-            setShowPayment(true);
+            addToast('Payment successful! Event created.', 'success');
+            setShowPayment(false);
+            setSubmitted(true);
         } catch (err) {
             console.error('Event creation error:', err);
+            addToast(err.message || 'Failed to create event. Starting in offline mode.', 'error');
             const newEventId = 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
             await generateQRCode(newEventId);
-            setShowPayment(true);
+            setShowPayment(false);
+            setSubmitted(true);
         } finally {
             setIsSubmitting(false);
         }
@@ -198,25 +216,60 @@ function EventRegistration() {
 
     const handleShare = async () => {
         const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${eventId}`;
+
+        // Format date and time for better readability
+        const dateObj = formData.eventDate ? new Date(formData.eventDate) : null;
+        const formattedDate = dateObj ? dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+        // Format time (handle generic HH:MM)
+        let formattedTime = formData.eventTime || '';
+        try {
+            if (formData.eventTime) {
+                const [hours, minutes] = formData.eventTime.split(':');
+                const timeDate = new Date();
+                timeDate.setHours(parseInt(hours, 10));
+                timeDate.setMinutes(parseInt(minutes, 10));
+                formattedTime = timeDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+            }
+        } catch (e) {
+            // Keep original if formatting fails
+        }
+
+        const shareTitle = `Join us at ${formData.eventName}`;
+        const shareText = `You are invited to ${formData.eventName}!
+
+📅 Date: ${formattedDate}
+⏰ Time: ${formattedTime}
+📍 Location: ${formData.facility || 'TBD'}
+
+Register to view and upload event photos here:
+${registrationUrl}`;
+
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: formData.eventName || 'Event Registration',
-                    text: `Register for ${formData.eventName || 'the event'} here:`,
-                    url: registrationUrl,
+                    title: shareTitle,
+                    text: shareText, // URL is already appended here: ${shareText}\n${registrationUrl}
                 });
             } catch (error) {
                 if (error.name !== 'AbortError') console.error('Error sharing:', error);
             }
         } else {
             try {
-                await navigator.clipboard.writeText(registrationUrl);
-                alert('Event link copied to clipboard!');
+                await navigator.clipboard.writeText(shareText);
+                addToast('Event invitation copied to clipboard!', 'success');
             } catch (err) {
                 console.error('Failed to copy:', err);
+                try {
+                    await navigator.clipboard.writeText(registrationUrl);
+                    addToast('Event link copied to clipboard!', 'success');
+                } catch (e) {
+                    console.error(e);
+                    addToast('Failed to copy to clipboard', 'error');
+                }
             }
         }
-    };
+    }
 
     // --- Payment UI ---
     if (showPayment) {
@@ -317,14 +370,16 @@ function EventRegistration() {
                                     </div>
 
                                     <button
-                                        onClick={() => { setShowPayment(false); setSubmitted(true); }}
+                                        onClick={handlePaymentSuccess}
+                                        disabled={isSubmitting}
                                         style={{
                                             width: '100%', background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)', color: 'white', border: 'none',
                                             padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '700', cursor: 'pointer',
-                                            boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)', marginTop: '0.5rem'
+                                            boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)', marginTop: '0.5rem',
+                                            opacity: isSubmitting ? 0.7 : 1
                                         }}
                                     >
-                                        Complete Payment & Save
+                                        {isSubmitting ? 'Processing...' : 'Complete Payment & Save'}
                                     </button>
 
                                     <div style={{ textAlign: 'center' }}>
@@ -433,9 +488,23 @@ function EventRegistration() {
                                     <button
                                         disabled={isSendingInvites || !inviteEmails.trim()}
                                         onClick={async () => {
+                                            if (!eventDbId) {
+                                                addToast('Cannot send invites: API Event ID missing', 'error');
+                                                return;
+                                            }
                                             setIsSendingInvites(true);
-                                            try { await authAPI.sendInvitations(inviteEmails, eventId); setShowInviteModal(false); setInviteEmails(''); }
-                                            catch (err) { console.error(err); } finally { setIsSendingInvites(false); }
+                                            try {
+                                                await authAPI.sendInvitations(inviteEmails, eventDbId);
+                                                setShowInviteModal(false);
+                                                setInviteEmails('');
+                                                addToast('Invitations sent successfully!', 'success');
+                                            }
+                                            catch (err) {
+                                                console.error(err);
+                                                addToast(err.message || 'Failed to send invitations', 'error');
+                                            } finally {
+                                                setIsSendingInvites(false);
+                                            }
                                         }}
                                         style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontWeight: '700', cursor: 'pointer' }}
                                     >
@@ -572,8 +641,8 @@ function EventRegistration() {
                                                 <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
                                                     <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Contact Details</h3>
                                                     <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                                        <input className="form-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
-                                                        <input className="form-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
+                                                        <input className="form-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ffffffff' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
+                                                        <input className="form-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ffffffff' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
                                                     </div>
                                                 </div>
                                             </div>
@@ -601,8 +670,9 @@ function EventRegistration() {
                     </StandardCard>
                 </motion.div>
             </div>
-        </div >
+        </div>
     );
 }
+
 
 export default EventRegistration;

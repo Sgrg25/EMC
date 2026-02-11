@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS } from './constants';
+import { useToast } from '../../../../context/ToastContext';
 
 // ========================================
 // CINEMATIC TRANSITION EFFECTS
@@ -256,6 +257,7 @@ const PhotoPlayer = ({
     const mediaRecorderRef = useRef(null);
     const recordedChunksRef = useRef([]);
     const playerRef = useRef(null);
+    const { addToast } = useToast();
 
     // Generate transition types for each slide (memoized)
     const slideTransitions = useMemo(() => {
@@ -300,6 +302,7 @@ const PhotoPlayer = ({
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
                 setIsRecording(false);
+                addToast('Video generated successfully!', 'success');
             };
 
             mediaRecorder.start();
@@ -402,7 +405,7 @@ const PhotoPlayer = ({
         } catch (error) {
             console.error('Video generation failed:', error);
             setIsRecording(false);
-            alert('Video generation failed. Please try again.');
+            addToast('Video generation failed. Please try again.', 'error');
         }
     };
 
