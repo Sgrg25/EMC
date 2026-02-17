@@ -11,6 +11,7 @@ import '../landing.css';
 import { getEventCover } from '../utils/eventConstants';
 import { authAPI, eventAPI, organizerAPI } from '../services/api.js';
 import { useToast } from '../context/ToastContext';
+import PaymentView from '../components/PaymentView';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -130,7 +131,6 @@ function EventRegistration() {
             setActiveTab(activeTab + 1);
             return;
         }
-        // Show payment screen instead of creating event immediately
         setShowPayment(true);
     };
 
@@ -157,7 +157,6 @@ function EventRegistration() {
             const newEventId = result?.event_uuid || result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
 
-            // Store integer DB ID if available (for API calls like sendInvitations)
             if (result?.id && typeof result.id === 'number') {
                 setEventDbId(result.id);
             } else if (!isNaN(parseInt(result?.id))) {
@@ -192,281 +191,156 @@ function EventRegistration() {
         }
     };
 
-    const downloadQRCode = async () => {
-        if (qrCodeUrl) {
-            try {
-                const response = await fetch(qrCodeUrl);
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.download = `event-qr-${eventId}.png`;
-                link.href = url;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(url);
-            } catch (e) {
-                const link = document.createElement('a');
-                link.download = `event-qr-${eventId}.png`;
-                link.href = qrCodeUrl;
-                link.click();
+    const handleShare = async () => {
+        const shareData = {
+            title: formData.eventName,
+            text: `Join our event: ${formData.eventName}`,
+            url: `${window.location.origin}/attendee-registration?eventId=${eventId}`
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(shareData.url);
+                addToast('Link copied to clipboard!', 'success');
             }
+        } catch (err) {
+            console.error('Sharing failed', err);
         }
     };
 
-    const handleShare = async () => {
-        const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${eventId}`;
+    const cardRef = React.useRef(null);
+    const posterRef = React.useRef(null);
 
-        // Format date and time for better readability
-        const dateObj = formData.eventDate ? new Date(formData.eventDate) : null;
-        const formattedDate = dateObj ? dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
-
-        // Format time (handle generic HH:MM)
-        let formattedTime = formData.eventTime || '';
-        try {
-            if (formData.eventTime) {
-                const [hours, minutes] = formData.eventTime.split(':');
-                const timeDate = new Date();
-                timeDate.setHours(parseInt(hours, 10));
-                timeDate.setMinutes(parseInt(minutes, 10));
-                formattedTime = timeDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-            }
-        } catch (e) {
-            // Keep original if formatting fails
-        }
-
-        const shareTitle = `Join us at ${formData.eventName}`;
-        const shareText = `You are invited to ${formData.eventName}!
-
-📅 Date: ${formattedDate}
-⏰ Time: ${formattedTime}
-📍 Location: ${formData.facility || 'TBD'}
-
-Register to view and upload event photos here:
-${registrationUrl}`;
-
-        if (navigator.share) {
+    const downloadQRCode = async () => {
+        if (posterRef.current) {
             try {
-                await navigator.share({
-                    title: shareTitle,
-                    text: shareText, // URL is already appended here: ${shareText}\n${registrationUrl}
-                });
-            } catch (error) {
-                if (error.name !== 'AbortError') console.error('Error sharing:', error);
-            }
-        } else {
-            try {
-                await navigator.clipboard.writeText(shareText);
-                addToast('Event invitation copied to clipboard!', 'success');
+                const dataUrl = await import('html-to-image').then(mod => mod.toPng(posterRef.current, {
+                    cacheBust: true,
+                    pixelRatio: 2,
+                    filter: (node) => {
+                        const isIgnored = node.getAttribute?.('data-html2canvas-ignore') === 'true';
+                        const isButton = node.tagName === 'BUTTON';
+                        const isLink = node.tagName === 'A';
+                        return !isIgnored && !isButton && !isLink;
+                    }
+                }));
+                const link = document.createElement('a');
+                link.download = `event-poster-${eventId}.png`;
+                link.href = dataUrl;
+                link.click();
             } catch (err) {
-                console.error('Failed to copy:', err);
-                try {
-                    await navigator.clipboard.writeText(registrationUrl);
-                    addToast('Event link copied to clipboard!', 'success');
-                } catch (e) {
-                    console.error(e);
-                    addToast('Failed to copy to clipboard', 'error');
+                console.error('Poster generation failed', err);
+                if (qrCodeUrl) {
+                    const link = document.createElement('a');
+                    link.download = `event-qr-${eventId}.png`;
+                    link.href = qrCodeUrl;
+                    link.click();
                 }
             }
         }
-    }
-
-    // --- Payment UI ---
-    if (showPayment) {
-        return (
-            <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
-                <BackgroundDecoration />
-
-                <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                        <StandardCard className="event-payment-grid" style={{ maxWidth: '1000px', width: '100%', overflow: 'hidden' }}>
-                            {/* Left Side: Summary */}
-                            <div style={{ background: '#F8FAFC', borderRight: '1px solid #E2E8F0', padding: '2.5rem' }}>
-                                <div style={{ marginBottom: '2rem' }}>
-                                    <div style={{ display: 'inline-flex', padding: '0.75rem', borderRadius: '12px', background: '#EEF2FF', color: '#6366F1', marginBottom: '1.25rem' }}>
-                                        <Zap size={24} />
-                                    </div>
-                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Premium Event Plan</h3>
-                                    <p style={{ color: '#64748B', fontSize: '0.9rem' }}>One-time activation for your secure event memories.</p>
-                                </div>
-
-                                <div style={{ display: 'grid', gap: '1rem', padding: '1.5rem', background: 'white', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '2rem' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
-                                        <span>Activation Fee</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$16.99</span>
-                                    </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748B' }}>
-                                        <span>Processing Fee & Tax</span>
-                                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$3.00</span>
-                                    </div>
-                                    <div style={{ height: '1px', background: '#E2E8F0', margin: '0.5rem 0' }} />
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.25rem', fontWeight: '800', color: '#1E293B' }}>
-                                        <span>Total</span>
-                                        <span style={{ color: '#4F46E5' }}>$19.99</span>
-                                    </div>
-                                </div>
-
-                                {/* <div style={{ display: 'grid', gap: '0.75rem' }}>
-                                    {[
-                                        { icon: Globe, text: "72h High-Speed CDN Access" },
-                                        { icon: Shield, text: "Encrypted Biometric Security" },
-                                        { icon: Smartphone, text: "Unlimited SMS Distribution" }
-                                    ].map((item, id) => (
-                                        <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#475569', fontSize: '0.85rem' }}>
-                                            <item.icon size={16} style={{ color: '#6366F1' }} />
-                                            <span>{item.text}</span>
-                                        </div>
-                                    ))}
-                                </div> */}
-                            </div>
-
-                            {/* Right Side: Billing */}
-                            <div style={{ padding: '2.5rem' }}>
-                                <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <CreditCard size={18} /> Billing Information
-                                </h3>
-
-                                <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                    <div className="billing-name-grid">
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>Organizer Name</label>
-                                            <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="John Doe" defaultValue={formData.ownerName} />
-                                        </div>
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>Email Address</label>
-                                            <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="john@example.com" defaultValue={formData.ownerEmail} />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>Street Address</label>
-                                        <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="e.g., 123 Business Way" />
-                                    </div>
-
-                                    <div className="billing-address-grid">
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>City</label>
-                                            <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="Bangalore" />
-                                        </div>
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>Pincode</label>
-                                            <input style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }} placeholder="560001" />
-                                        </div>
-                                        <div>
-                                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '600', color: '#64748B', marginBottom: '0.4rem' }}>State</label>
-                                            <select style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC' }}>
-                                                <option>Karnataka</option>
-                                                <option>Maharashtra</option>
-                                                <option>Delhi</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginTop: '0.5rem' }}>
-                                        <input type="checkbox" id="terms" style={{ marginTop: '0.2rem' }} />
-                                        <label htmlFor="terms" style={{ fontSize: '0.8rem', color: '#64748B', lineHeight: '1.4' }}>
-                                            I agree to the Terms of Service. Payment for event processing is non-refundable once the first photo is processed.
-                                        </label>
-                                    </div>
-
-                                    <button
-                                        onClick={handlePaymentSuccess}
-                                        disabled={isSubmitting}
-                                        style={{
-                                            width: '100%', background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)', color: 'white', border: 'none',
-                                            padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '700', cursor: 'pointer',
-                                            boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)', marginTop: '0.5rem',
-                                            opacity: isSubmitting ? 0.7 : 1
-                                        }}
-                                    >
-                                        {isSubmitting ? 'Processing...' : 'Complete Payment & Save'}
-                                    </button>
-
-                                    <div style={{ textAlign: 'center' }}>
-                                        <span style={{ fontSize: '0.75rem', color: '#94A3B8', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
-                                            Secure Transaction powered by <span style={{ fontWeight: '700', color: '#64748B' }}>Razorpay</span>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </StandardCard>
-                    </motion.div>
-                </div>
-            </div>
-        );
-    }
+    };
 
     // --- Success UI ---
     if (submitted) {
         return (
             <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
                 <BackgroundDecoration />
-                <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
-                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-                        <StandardCard style={{ maxWidth: '640px', width: '100%', padding: '3rem', textAlign: 'center' }}>
-                            {bannerUrl ? (
-                                <div style={{ marginBottom: '2rem', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}>
-                                    <img src={bannerUrl} alt="Event Banner" style={{ width: '100%', height: 'auto', display: 'block' }} />
-                                </div>
-                            ) : (
-                                <div style={{ display: 'inline-flex', padding: '1rem', borderRadius: '50%', background: '#ECFDF5', color: '#059669', marginBottom: '1.5rem', border: '1px solid #A7F3D0' }}>
-                                    <CheckCircle size={48} />
-                                </div>
-                            )}
-
-                            <h2 style={{ fontSize: '2rem', fontWeight: '800', color: '#1E293B', marginBottom: '1rem' }}>Event Initialized</h2>
-                            <p style={{ color: '#64748B', marginBottom: '2.5rem', fontSize: '1.1rem' }}>
-                                Your secure event hub is active. Share the access code below with your attendees.
-                            </p>
-
-                            <div style={{ marginBottom: '2rem' }}>
-                                <h3 style={{ fontSize: '1.5rem', fontWeight: '700', color: '#1E293B', margin: '0 0 0.5rem 0' }}>
-                                    {formData.eventName}
-                                </h3>
-                                {(formData.eventDate || formData.eventTime) && (
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#64748B', fontSize: '1rem' }}>
-                                        <Calendar size={18} />
-                                        <span>
-                                            {formData.eventDate && new Date(formData.eventDate).toLocaleDateString()}
-                                            {formData.eventDate && formData.eventTime && ' • '}
-                                            {formData.eventTime}
-                                        </span>
+                <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '2rem', paddingTop: '8rem' }}>
+                    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ width: '100%', maxWidth: '1080px' }}>
+                        <StandardCard style={{ display: 'flex', flexDirection: 'row', minHeight: '650px', flexWrap: 'wrap', overflow: 'hidden' }}>
+                            <div ref={posterRef} style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', width: '100%', background: 'white' }}>
+                                {/* Left Side: Floating Banner Window & Name */}
+                                <div style={{ flex: '1.2', minWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', background: 'white' }}>
+                                    <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#059669', background: '#ECFDF5', padding: '0.5rem 1rem', borderRadius: '100px', fontWeight: '700', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                        <CheckCircle size={16} /> Event Created
                                     </div>
-                                )}
-                            </div>
+                                    <motion.div
+                                        initial={{ y: 20, opacity: 0 }}
+                                        animate={{ y: 0, opacity: 1 }}
+                                        whileHover={{ y: -5, transition: { duration: 0.2 } }}
+                                        style={{
+                                            width: '100%',
+                                            maxWidth: '400px',
+                                            height: '320px',
+                                            borderRadius: '24px',
+                                            overflow: 'hidden',
+                                            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 8px 10px -5px rgba(0, 0, 0, 0.08)',
+                                            border: '1px solid white',
+                                            background: 'white',
+                                            position: 'relative'
+                                        }}
+                                    >
+                                        {bannerUrl ? (
+                                            <img src={bannerUrl} alt="Event Banner" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                                        ) : (
+                                            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669', background: '#ECFDF5' }}>
+                                                <CheckCircle size={80} />
+                                            </div>
+                                        )}
+                                        {/* Premium Overlay Gloss */}
+                                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%)', pointerEvents: 'none' }} />
+                                    </motion.div>
 
-                            <div style={{ background: '#F8FAFC', padding: '2rem', borderRadius: '20px', border: '1px dotted #CBD5E1', marginBottom: '2.5rem', display: 'inline-block' }}>
-                                {qrCodeUrl && (
-                                    <img src={qrCodeUrl} alt="QR" style={{ width: '220px', height: '220px', borderRadius: '8px', border: '8px solid white', boxShadow: '0 10px 25px rgba(0,0,0,0.05)' }} />
-                                )}
-                                <div style={{ marginTop: '1.5rem', fontFamily: 'monospace', fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', letterSpacing: '0.1em' }}>
-                                    Event ID: {eventId}
+                                    <div style={{ marginTop: '2rem', textAlign: 'center' }}>
+                                        <h3 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: '0 0 0.5rem 0' }}>
+                                            {formData.eventName}
+                                        </h3>
+                                        {(formData.eventDate || formData.eventTime) && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', fontSize: '1rem', justifyContent: 'center' }}>
+                                                <Calendar size={18} />
+                                                <span>
+                                                    {formData.eventDate && new Date(formData.eventDate).toLocaleDateString()}
+                                                    {formData.eventDate && formData.eventTime && ' • '}
+                                                    {formData.eventTime}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div style={{ display: 'grid', gap: '1rem' }}>
-                                <button onClick={handleShare} style={{ background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem' }}>
-                                    <Share2 size={20} /> Share Event Access
-                                </button>
+                                {/* Right Side: QR & Actions */}
+                                <div style={{ flex: '1', minWidth: '400px', display: 'flex', flexDirection: 'column', background: 'white' }}>
+                                    <div style={{ padding: '3rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                                        <div style={{ background: '#F8FAFC', padding: '2rem', borderRadius: '32px', border: '1px dashed #CBD5E1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+                                            {qrCodeUrl && (
+                                                <img src={qrCodeUrl} alt="QR" style={{ width: '220px', height: '220px', borderRadius: '16px', background: 'white', padding: '12px', boxShadow: '0 8px 16px rgba(0,0,0,0.05)' }} />
+                                            )}
+                                            <div style={{ fontFamily: 'monospace', fontSize: '1.4rem', fontWeight: '700', color: '#1E293B', letterSpacing: '0.1em' }}>
+                                                ID: {eventId}
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                                    <button onClick={() => setShowInviteModal(true)} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.75rem', borderRadius: '10px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                                        <Mail size={18} /> Invite Guests
-                                    </button>
-                                    <button onClick={downloadQRCode} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.75rem', borderRadius: '10px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                                        <Download size={18} /> Download QR
-                                    </button>
+                                    <div style={{ padding: '0 3rem 3rem' }} data-html2canvas-ignore="true">
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                                            <button onClick={handleShare} style={{ background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '12px', fontSize: '1rem', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}>
+                                                <Share2 size={20} /> Share Event Access
+                                            </button>
+
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                                                <button onClick={() => setShowInviteModal(true)} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.875rem', borderRadius: '12px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s' }}>
+                                                    <Mail size={18} /> Invite Guests
+                                                </button>
+                                                <button onClick={downloadQRCode} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.875rem', borderRadius: '12px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s' }}>
+                                                    <Download size={18} /> Download Poster
+                                                </button>
+                                            </div>
+
+                                            <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center' }}>
+                                                <Link to="/organizer/dashboard" style={{ color: '#6366F1', fontWeight: '700', textDecoration: 'none', fontSize: '0.95rem' }}>
+                                                    Go to Dashboard
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-
-                                <Link to="/organizer/dashboard" style={{ marginTop: '1rem', color: '#6366F1', fontWeight: '600', textDecoration: 'none', fontSize: '0.9rem' }}>
-                                    Go to Dashboard
-                                </Link>
                             </div>
                         </StandardCard>
                     </motion.div>
                 </div>
 
-                {/* Invite Modal Overlay */}
                 <AnimatePresence>
                     {showInviteModal && (
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
@@ -515,7 +389,7 @@ ${registrationUrl}`;
                         </motion.div>
                     )}
                 </AnimatePresence>
-            </div >
+            </div>
         );
     }
 
@@ -532,147 +406,160 @@ ${registrationUrl}`;
             </header>
 
             <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '3rem 1rem', position: 'relative', zIndex: 1 }}>
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ width: '100%', maxWidth: '720px' }}>
-                    <StandardCard>
-                        <div style={{ padding: '2.5rem 2.5rem 0' }}>
-                            <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: '0 0 0.5rem 0' }}>New Event</h1>
-                            <p style={{ color: '#64748B', margin: 0 }}>Configure the details for your upcoming event.</p>
-                        </div>
+                {showPayment ? (
+                    <PaymentView
+                        onBack={() => setShowPayment(false)}
+                        onSuccess={handlePaymentSuccess}
+                        formData={formData}
+                    />
+                ) : (
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} style={{ width: '100%', maxWidth: '720px' }}>
+                        <StandardCard>
+                            <div style={{ padding: '2.5rem 2.5rem 0' }}>
+                                <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: '0 0 0.5rem 0' }}>New Event</h1>
+                                <p style={{ color: '#64748B', margin: 0 }}>Configure the details for your upcoming event.</p>
+                            </div>
 
-                        <div style={{ display: 'flex', gap: '2rem', padding: '0 2.5rem', marginTop: '2rem', borderBottom: '1px solid #F1F5F9' }}>
-                            {tabs.map((tab, idx) => (
-                                <button key={idx} onClick={() => setActiveTab(idx)} style={{ padding: '1rem 0', background: 'none', border: 'none', borderBottom: activeTab === idx ? '2px solid #6366F1' : '2px solid transparent', color: activeTab === idx ? '#4F46E5' : '#64748B', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}>
-                                    {tab}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div style={{ padding: '2.5rem' }}>
-                            <form onSubmit={handleSubmit}>
-                                <AnimatePresence mode="wait">
-                                    <motion.div key={activeTab} initial={{ opacity: 0, x: 5 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -5 }} transition={{ duration: 0.2 }}>
-                                        {activeTab === 0 && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                <div>
-                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Event Name</label>
-                                                    <input type="text" name="eventName" placeholder="Summer Gala 2024" value={formData.eventName} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '0.95rem', background: '#F8FAFC', outline: 'none' }} />
-                                                </div>
-                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                                                    <div>
-                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Date</label>
-                                                        <input type="date" name="eventDate" value={formData.eventDate} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
-                                                    </div>
-                                                    <div>
-                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Time</label>
-                                                        <input type="time" name="eventTime" value={formData.eventTime} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Venue / Location</label>
-                                                    <div style={{ position: 'relative' }}>
-                                                        <MapPin size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                                                        <input type="text" name="facility" placeholder="Grand Ballroom" value={formData.facility} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {activeTab === 1 && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Select all that apply)</label>
-                                                <div style={{
-                                                    display: 'grid',
-                                                    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                                                    gap: '0.75rem',
-                                                    maxHeight: '300px',
-                                                    overflowY: 'auto',
-                                                    padding: '0.5rem',
-                                                    border: '1px solid #E2E8F0',
-                                                    borderRadius: '8px',
-                                                    background: 'white'
-                                                }}>
-                                                    {photographers.map(p => (
-                                                        <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: '6px', backgroundColor: formData.photographerIds.includes(p.id) ? '#EEF2FF' : 'transparent' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                id={`photographer-${p.id}`}
-                                                                checked={formData.photographerIds.includes(p.id)}
-                                                                onChange={(e) => {
-                                                                    const isChecked = e.target.checked;
-                                                                    setFormData(prev => {
-                                                                        const currentIds = prev.photographerIds || [];
-                                                                        let newIds;
-                                                                        if (isChecked) {
-                                                                            newIds = [...currentIds, p.id];
-                                                                        } else {
-                                                                            newIds = currentIds.filter(id => id !== p.id);
-                                                                        }
-                                                                        return { ...prev, photographerIds: newIds };
-                                                                    });
-                                                                }}
-                                                                style={{ width: '16px', height: '16px', accentColor: '#4F46E5', cursor: 'pointer' }}
-                                                            />
-                                                            <label htmlFor={`photographer-${p.id}`} style={{ fontSize: '0.9rem', color: '#334155', cursor: 'pointer', flex: 1 }}>
-                                                                <div style={{ fontWeight: '500' }}>{p.name || p.full_name}</div>
-                                                                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.organization || 'Freelance'}</div>
-                                                            </label>
-                                                        </div>
-                                                    ))}
-                                                    {photographers.length === 0 && (
-                                                        <div style={{ padding: '1rem', gridColumn: '1/-1', textAlign: 'center', color: '#64748B', fontSize: '0.9rem' }}>
-                                                            No photographers found.
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                {/* Consent section removed and moved to attendee login */}
-                                            </div>
-                                        )}
-
-                                        {activeTab === 2 && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                <div>
-                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Occasion Type</label>
-                                                    <select name="eventType" value={formData.eventType} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white' }}>
-                                                        <option value="wedding">Wedding</option>
-                                                        <option value="birthday">Birthday</option>
-                                                        <option value="corporate">Corporate</option>
-                                                    </select>
-                                                </div>
-                                                <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
-                                                    <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Contact Details</h3>
-                                                    <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                                        <input className="form-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ffffffff' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
-                                                        <input className="form-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ffffffff' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </motion.div>
-                                </AnimatePresence>
-
-                                <div style={{
-                                    display: 'flex',
-                                    gap: '1rem',
-                                    marginTop: '3rem',
-                                    paddingTop: '1.5rem',
-                                    borderTop: '1px solid #F1F5F9',
-                                    flexWrap: 'wrap' // Allow wrapping on small screens
-                                }}>
-                                    {activeTab > 0 && (
-                                        <button type="button" onClick={() => setActiveTab(activeTab - 1)} style={{ padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '600', border: '1px solid #E2E8F0', background: 'white', color: '#64748B', cursor: 'pointer', flex: '1 1 auto' }}>Back</button>
-                                    )}
-                                    <button type="submit" disabled={isSubmitting} style={{ flex: '2 1 200px', padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}>
-                                        {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Create Event' : 'Continue')}
+                            <div style={{ display: 'flex', gap: '2rem', padding: '0 2.5rem', marginTop: '2rem', borderBottom: '1px solid #F1F5F9' }}>
+                                {tabs.map((tab, idx) => (
+                                    <button key={idx} onClick={() => setActiveTab(idx)} style={{ padding: '1rem 0', background: 'none', border: 'none', borderBottom: activeTab === idx ? '2px solid #6366F1' : '2px solid transparent', color: activeTab === idx ? '#4F46E5' : '#64748B', fontWeight: '600', fontSize: '0.9rem', cursor: 'pointer' }}>
+                                        {tab}
                                     </button>
-                                </div>
-                            </form>
-                        </div>
-                    </StandardCard>
-                </motion.div>
+                                ))}
+                            </div>
+
+                            <div style={{ padding: '2.5rem' }}>
+                                <form onSubmit={handleSubmit}>
+                                    <AnimatePresence mode="wait">
+                                        <motion.div key={activeTab} initial={{ opacity: 0, x: 5 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -5 }} transition={{ duration: 0.2 }}>
+                                            {activeTab === 0 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Event Name</label>
+                                                        <input type="text" name="eventName" placeholder="Summer Gala 2024" value={formData.eventName} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '0.95rem', background: '#F8FAFC', outline: 'none' }} />
+                                                    </div>
+                                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                                                        <div>
+                                                            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Date</label>
+                                                            <input type="date" name="eventDate" value={formData.eventDate} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
+                                                        </div>
+                                                        <div>
+                                                            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Time</label>
+                                                            <input type="time" name="eventTime" value={formData.eventTime} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Venue / Location</label>
+                                                        <div style={{ position: 'relative' }}>
+                                                            <MapPin size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                            <input type="text" name="facility" placeholder="Grand Ballroom" value={formData.facility} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {activeTab === 1 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Select all that apply)</label>
+                                                    <div style={{
+                                                        display: 'grid',
+                                                        gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                                                        gap: '0.75rem',
+                                                        maxHeight: '300px',
+                                                        overflowY: 'auto',
+                                                        padding: '0.5rem',
+                                                        border: '1px solid #E2E8F0',
+                                                        borderRadius: '8px',
+                                                        background: 'white'
+                                                    }}>
+                                                        {photographers.map(p => (
+                                                            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: '6px', backgroundColor: formData.photographerIds.includes(p.id) ? '#EEF2FF' : 'transparent' }}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    id={`photographer-${p.id}`}
+                                                                    checked={formData.photographerIds.includes(p.id)}
+                                                                    onChange={(e) => {
+                                                                        const isChecked = e.target.checked;
+                                                                        setFormData(prev => {
+                                                                            const currentIds = prev.photographerIds || [];
+                                                                            let newIds;
+                                                                            if (isChecked) {
+                                                                                newIds = [...currentIds, p.id];
+                                                                            } else {
+                                                                                newIds = currentIds.filter(id => id !== p.id);
+                                                                            }
+                                                                            return { ...prev, photographerIds: newIds };
+                                                                        });
+                                                                    }}
+                                                                    style={{ width: '16px', height: '16px', accentColor: '#4F46E5', cursor: 'pointer' }}
+                                                                />
+                                                                <label htmlFor={`photographer-${p.id}`} style={{ fontSize: '0.9rem', color: '#334155', cursor: 'pointer', flex: 1 }}>
+                                                                    <div style={{ fontWeight: '500' }}>{p.name || p.full_name}</div>
+                                                                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.organization || 'Freelance'}</div>
+                                                                </label>
+                                                            </div>
+                                                        ))}
+                                                        {photographers.length === 0 && (
+                                                            <div style={{ padding: '1rem', gridColumn: '1/-1', textAlign: 'center', color: '#64748B', fontSize: '0.9rem' }}>
+                                                                No photographers found.
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {activeTab === 2 && (
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Occasion Type</label>
+                                                        <select name="eventType" value={formData.eventType} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white', outline: 'none' }}>
+                                                            <option value="wedding">Wedding</option>
+                                                            <option value="birthday">Birthday</option>
+                                                            <option value="corporate">Corporate</option>
+                                                        </select>
+                                                    </div>
+                                                    <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                                                        <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Contact Details</h3>
+                                                        <div style={{ display: 'grid', gap: '1.25rem' }}>
+                                                            <input className="form-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
+                                                            <input className="form-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </motion.div>
+                                    </AnimatePresence>
+
+                                    <div style={{
+                                        display: 'flex',
+                                        gap: '1rem',
+                                        marginTop: '3rem',
+                                        paddingTop: '1.5rem',
+                                        borderTop: '1px solid #F1F5F9',
+                                        flexWrap: 'wrap',
+                                        position: 'relative',
+                                        zIndex: 10
+                                    }}>
+                                        {activeTab > 0 && (
+                                            <button type="button" onClick={() => setActiveTab(activeTab - 1)} style={{ padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '600', border: '1px solid #E2E8F0', background: 'white', color: '#64748B', cursor: 'pointer', flex: '1 1 auto' }}>Back</button>
+                                        )}
+                                        <button
+                                            type={activeTab === tabs.length - 1 ? "button" : "submit"}
+                                            onClick={activeTab === tabs.length - 1 ? () => setShowPayment(true) : undefined}
+                                            disabled={isSubmitting}
+                                            style={{ flex: '2 1 200px', padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}
+                                        >
+                                            {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Create Event' : 'Continue')}
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </StandardCard>
+                    </motion.div>
+                )}
             </div>
         </div>
     );
 }
-
 
 export default EventRegistration;

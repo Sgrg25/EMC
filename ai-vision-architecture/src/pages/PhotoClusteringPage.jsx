@@ -190,7 +190,7 @@ const SuccessModal = ({ isOpen, onClose }) => (
             marginBottom: '2rem',
           }}>
             Photo clustering has been successfully initiated. <br></br>
-            <br></br> 
+            <br></br>
             The processing will continue in the background, you will receive an email notification once it's done. <br></br>
             <br></br>
             No further action is required at this time.
@@ -483,22 +483,26 @@ const PhotoClusteringPage = () => {
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
                 <button
                   onClick={startClusteringProtocol}
-                  disabled={!selectedEventId}
+                  disabled={!selectedEventId || status === 'complete'}
                   style={{
-                    background: selectedEventId ? 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)' : '#E2E8F0',
-                    color: selectedEventId ? 'white' : '#94A3B8',
+                    background: (!selectedEventId || status === 'complete') ? '#E2E8F0' : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                    color: (!selectedEventId || status === 'complete') ? '#94A3B8' : 'white',
                     border: 'none',
                     padding: '1rem 2.5rem',
                     borderRadius: '12px',
                     fontSize: '1rem',
                     fontWeight: '600',
-                    cursor: selectedEventId ? 'pointer' : 'not-allowed',
-                    boxShadow: selectedEventId ? '0 10px 15px -3px rgba(79, 70, 229, 0.3)' : 'none',
+                    cursor: (!selectedEventId || status === 'complete') ? 'not-allowed' : 'pointer',
+                    boxShadow: (selectedEventId && status !== 'complete') ? '0 10px 15px -3px rgba(79, 70, 229, 0.3)' : 'none',
                     display: 'flex', alignItems: 'center', gap: '0.75rem',
                     transition: 'all 0.2s'
                   }}
                 >
-                  <Play size={20} fill="currentColor" /> Start Processing Chain
+                  {status === 'complete' ? (
+                    <> <CheckCircle size={20} /> Processing Complete </>
+                  ) : (
+                    <> <Play size={20} fill="currentColor" /> Start Processing Chain </>
+                  )}
                 </button>
                 <p style={{ fontSize: '0.85rem', color: '#94A3B8' }}>Estimated time: ~2 mins depending on load.</p>
               </div>
@@ -506,24 +510,35 @@ const PhotoClusteringPage = () => {
 
             {status === 'complete' && !isClustering && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 style={{ marginTop: '2rem', paddingTop: '2rem', borderTop: '1px solid #E2E8F0' }}
               >
                 <button
                   onClick={() => navigate(`/clusters/${selectedEventId}`)}
                   style={{
-                    background: 'white',
-                    border: '1px solid #CBD5E1',
-                    padding: '0.75rem 1.5rem',
-                    borderRadius: '8px',
-                    color: '#334155',
-                    fontWeight: '600',
+                    background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                    border: 'none',
+                    padding: '1.25rem 3rem',
+                    borderRadius: '16px',
+                    color: 'white',
+                    fontSize: '1.2rem',
+                    fontWeight: '700',
                     cursor: 'pointer',
-                    display: 'inline-flex', alignItems: 'center', gap: '0.5rem'
+                    display: 'inline-flex', alignItems: 'center', gap: '0.75rem',
+                    boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.4)',
+                    transition: 'transform 0.2s, box-shadow 0.2s'
+                  }}
+                  onMouseOver={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                    e.currentTarget.style.boxShadow = '0 20px 25px -5px rgba(79, 70, 229, 0.5)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(79, 70, 229, 0.4)';
                   }}
                 >
-                  View Generated Albums <ChevronRight size={16} />
+                  View Generated Albums <ChevronRight size={24} />
                 </button>
               </motion.div>
             )}
