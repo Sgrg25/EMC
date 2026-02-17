@@ -6,9 +6,9 @@ Run this to ensure all tables exist in the database
 import sys
 import os
 
-# Add fastapi directory to path
-fastapi_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fastapi')
-sys.path.insert(0, fastapi_dir)
+# Add backend directory to path
+backend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'backend')
+sys.path.insert(0, backend_dir)
 
 from database import execute_query, execute_update, test_connection
 

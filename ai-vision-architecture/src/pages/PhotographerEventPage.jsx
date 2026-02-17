@@ -164,7 +164,7 @@ const PhotographerEventPage = () => {
     const loadUploadHistory = async () => {
         try {
             // Using a mock fetch wrapper if API not explicit, assuming equivalent to previous code
-            const response = await fetch(`http://localhost:8000/face/events/${eventId}/uploads`);
+            const response = await fetch(`http://localhost:8000/events/${eventId}/uploads`);
             if (response.ok) {
                 const data = await response.json();
                 const serverJobs = data.uploads || [];
@@ -274,9 +274,11 @@ const PhotographerEventPage = () => {
     const handleMarkComplete = async () => {
         setIsMarkingComplete(true);
         try {
-            const response = await fetch(`http://localhost:8000/face/photographer/event/${eventId}/complete`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+            const formData = new FormData();
+            formData.append('status', 'completed');
+            const response = await fetch(`http://localhost:8000/events/${eventId}/status`, {
+                method: 'PUT',
+                body: formData
             });
 
             if (response.ok) {
@@ -371,32 +373,7 @@ const PhotographerEventPage = () => {
 
                         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                             <StatItem icon={ImageIcon} value={event?.photo_count || 0} label="Total Photos" />
-                            {event?.photos_upload_complete !== 1 && (
-                                <button
-                                    onClick={() => setShowCompleteModal(true)}
-                                    style={{
-                                        padding: '0.75rem 1.5rem',
-                                        borderRadius: '10px',
-                                        background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                                        color: 'white',
-                                        border: 'none',
-                                        fontSize: '0.9rem',
-                                        fontWeight: '600',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '0.5rem',
-                                        boxShadow: '0 4px 12px rgba(5, 150, 105, 0.3)',
-                                        transition: 'all 0.2s',
-                                        whiteSpace: 'nowrap'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-1px)'}
-                                    onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-                                >
-                                    <CheckCircle size={18} />
-                                    Upload Complete
-                                </button>
-                            )}
+
                         </div>
                     </div>
                 </div>
@@ -516,6 +493,42 @@ const PhotographerEventPage = () => {
                                     </tbody>
                                 </table>
                             </div>
+                            {/* Upload Complete Button Area */}
+                            {event?.photos_upload_complete !== 1 && (
+                                <div style={{ padding: '1rem', borderTop: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                                    <button
+                                        onClick={() => setShowCompleteModal(true)}
+                                        style={{
+                                            width: '100%',
+                                            padding: '0.875rem 1.5rem',
+                                            borderRadius: '10px',
+                                            background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                                            color: 'white',
+                                            border: 'none',
+                                            fontSize: '0.95rem',
+                                            fontWeight: '600',
+                                            cursor: 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '0.5rem',
+                                            boxShadow: '0 4px 6px -1px rgba(5, 150, 105, 0.2), 0 2px 4px -1px rgba(5, 150, 105, 0.1)',
+                                            transition: 'all 0.2s',
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.transform = 'translateY(-1px)';
+                                            e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(5, 150, 105, 0.3), 0 4px 6px -2px rgba(5, 150, 105, 0.1)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.transform = 'translateY(0)';
+                                            e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(5, 150, 105, 0.2), 0 2px 4px -1px rgba(5, 150, 105, 0.1)';
+                                        }}
+                                    >
+                                        <CheckCircle size={18} />
+                                        Mark Upload as Complete
+                                    </button>
+                                </div>
+                            )}
                         </StandardCard>
                     </div>
                 </div>

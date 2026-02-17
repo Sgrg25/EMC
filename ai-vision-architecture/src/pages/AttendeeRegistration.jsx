@@ -118,7 +118,7 @@ function AttendeeRegistration() {
 
     const handleNextStep = (e) => {
         e.preventDefault();
-        if (!formData.eventId || !formData.fullName || !formData.email || !formData.consent) {
+        if (!formData.eventId || !formData.fullName || !formData.email || (!formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService)) {
             addToast("Please fill in all required fields and provide consent.", "error");
             return;
         }

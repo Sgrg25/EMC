@@ -21,7 +21,7 @@ call venv\Scripts\activate.bat
 REM Check if database is set up
 cd db
 echo Checking database connection...
-python -c "import sys; sys.path.insert(0, '../fastapi'); from database import test_connection; result = test_connection(); sys.exit(0 if result else 1)"
+python -c "import sys; sys.path.insert(0, '../backend'); from database import test_connection; result = test_connection(); sys.exit(0 if result else 1)"
 if %errorlevel% neq 0 (
     echo [ERROR] Database connection failed!
     echo Please check your database configuration in db/.env
@@ -35,7 +35,7 @@ cd ..
 
 REM Start FastAPI server in a new window
 echo Starting FastAPI server...
-start "FastAPI Server" cmd /k "call venv\Scripts\activate.bat && cd fastapi && python -m uvicorn main:app --reload --port 8000"
+start "FastAPI Server" cmd /k "call venv\Scripts\activate.bat && cd backend && python -m uvicorn main:app --reload --port 8000"
 
 REM Wait a moment for server to start
 echo Waiting for server to start...

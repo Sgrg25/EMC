@@ -1,0 +1,98 @@
+import os
+import subprocess
+import logging
+from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
+
+logger = logging.getLogger("notification_service")
+
+class NotificationService:
+    @staticmethod
+    def send_photographer_invitation(email: str, event_name: str, event_link: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "photographer_notification.js")
+            subject = f"Invitation: Photographer for {event_name}"
+            result = subprocess.run(
+                ["node", script_path, email, subject, event_name, event_link],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Photographer notification sent to {email}")
+            else:
+                logger.error(f"Failed to send photographer notification: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in photographer notification: {e}")
+
+    @staticmethod
+    def send_organizer_upload_complete(email: str, event_name: str, photographer_name: str, dashboard_url: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "organizer_notification.js")
+            subject = f"Upload Complete: {event_name}"
+            result = subprocess.run(
+                ["node", script_path, email, subject, event_name, photographer_name, dashboard_url],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Organizer notification sent to {email}")
+            else:
+                logger.error(f"Failed to send organizer notification: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in organizer notification: {e}")
+
+    @staticmethod
+    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
+            subject = f"You are invited to {event_name}"
+            # Construct registration URL correctly with /ZAF/ base path
+            # registration_url_base is http://localhost:5173
+            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
+                        
+            args = ["node", script_path, email, subject, event_name, registration_url]
+            if qr_code_path:
+                # qr_code_path from DB is like "/uploads/qrcodes/..."
+                # We need to map this to the filesystem absolute path.
+                # 'uploads' folder is in the project root (parent of backend)
+                backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                project_root = os.path.dirname(backend_dir)
+                
+                # Remove leading slash to join correctly
+                relative_path = qr_code_path.lstrip('/').lstrip('\\')
+                full_qr_path = os.path.join(project_root, relative_path)
+                
+                # Verify file exists
+                if not os.path.exists(full_qr_path):
+                     logger.warning(f"QR code file not found at {full_qr_path}, trying alternative path...")
+                     # Fallback: check if it's in backend root (just in case)
+                     if os.path.exists(os.path.join(backend_dir, relative_path)):
+                         full_qr_path = os.path.join(backend_dir, relative_path)
+
+                logger.info(f"Using QR code path: {full_qr_path}")
+                args.append(full_qr_path)
+
+            result = subprocess.run(
+                args,
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Guest invitation sent to {email}")
+            else:
+                logger.error(f"Failed to send guest invitation: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in guest invitation: {e}")
+
+    @staticmethod
+    def send_otp_email(email: str, otp: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mail_service.js")
+            subject = f"Event Access Code: {otp}"
+            result = subprocess.run(
+                ["node", script_path, email, subject, otp],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            return result.returncode == 0
+        except Exception as e:
+            logger.error(f"Error sending OTP email: {e}")
+            return False
+
+# Singleton instance
+notification_service = NotificationService()

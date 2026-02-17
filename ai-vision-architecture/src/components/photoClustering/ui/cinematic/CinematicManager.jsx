@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
-import PhotoPlayer from './PhotoPlayer';
+import { Player } from '@remotion/player';
+import { CinematicComposition } from '../../../../remotion/CinematicComposition';
 
 // ========================================
 // PHASE 1: VISUAL WEIGHT ANALYZER
@@ -328,87 +329,103 @@ const AmbientBackground = ({ mood }) => (
     <div style={{
         position: 'absolute',
         inset: 0,
-        background: TOKENS.gradients.dark,
+        background: '#050505',
         overflow: 'hidden'
     }}>
         <motion.div
             animate={{
-                scale: [1, 1.2, 1],
-                opacity: [0.3, 0.5, 0.3],
-            }}
-            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-            style={{
-                position: 'absolute',
-                top: '10%',
-                left: '20%',
-                width: '60vw',
-                height: '60vh',
-                borderRadius: '50%',
-                background: `radial-gradient(ellipse, ${mood?.accentColor || TOKENS.colors.gold}15 0%, transparent 70%)`,
-                filter: 'blur(80px)',
-            }}
-        />
-        <motion.div
-            animate={{
-                scale: [1.2, 1, 1.2],
-                opacity: [0.2, 0.4, 0.2],
+                scale: [1, 1.3, 1],
+                opacity: [0.15, 0.3, 0.15],
             }}
             transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
             style={{
                 position: 'absolute',
-                bottom: '10%',
-                right: '10%',
-                width: '50vw',
-                height: '50vh',
+                top: '5%',
+                left: '15%',
+                width: '70vw',
+                height: '70vh',
                 borderRadius: '50%',
-                background: `radial-gradient(ellipse, ${TOKENS.colors.champagne}10 0%, transparent 70%)`,
+                background: `radial-gradient(ellipse, ${mood?.accentColor || TOKENS.colors.gold}12 0%, transparent 70%)`,
                 filter: 'blur(100px)',
+            }}
+        />
+        <motion.div
+            animate={{
+                scale: [1.3, 1, 1.3],
+                opacity: [0.1, 0.25, 0.1],
+            }}
+            transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+            style={{
+                position: 'absolute',
+                bottom: '5%',
+                right: '5%',
+                width: '55vw',
+                height: '55vh',
+                borderRadius: '50%',
+                background: `radial-gradient(ellipse, ${TOKENS.colors.champagne}08 0%, transparent 70%)`,
+                filter: 'blur(120px)',
             }}
         />
     </div>
 );
 
 // ========================================
-// CIRCULAR PROGRESS
+// PULSING ORB LOADER
 // ========================================
-const CircularProgress = ({ progress = 0, size = 120 }) => {
-    const strokeWidth = 4;
-    const radius = (size - strokeWidth) / 2;
+const PulsingOrbLoader = ({ progress = 0 }) => {
+    const size = 100;
+    const strokeWidth = 1.5;
+    const radius = (size - strokeWidth * 2) / 2;
     const circumference = radius * 2 * Math.PI;
     const offset = circumference - (progress / 100) * circumference;
 
     return (
-        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-            <circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke={TOKENS.colors.umber}
-                strokeWidth={strokeWidth}
-            />
-            <motion.circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                fill="none"
-                stroke={TOKENS.colors.gold}
-                strokeWidth={strokeWidth}
-                strokeLinecap="round"
-                initial={{ strokeDashoffset: circumference }}
-                animate={{ strokeDashoffset: offset }}
+        <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {/* Ambient glow behind */}
+            <motion.div
+                animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.45, 0.2] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
                 style={{
-                    strokeDasharray: circumference,
+                    position: 'absolute',
+                    width: size * 1.6,
+                    height: size * 1.6,
+                    borderRadius: '50%',
+                    background: `radial-gradient(circle, ${TOKENS.colors.gold}20 0%, transparent 70%)`,
+                    filter: 'blur(20px)',
                 }}
             />
-        </svg>
+            {/* Progress ring */}
+            <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', position: 'relative', zIndex: 1 }}>
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth={strokeWidth} />
+                <motion.circle
+                    cx={size / 2} cy={size / 2} r={radius} fill="none"
+                    stroke={TOKENS.colors.gold} strokeWidth={strokeWidth} strokeLinecap="round"
+                    initial={{ strokeDashoffset: circumference }}
+                    animate={{ strokeDashoffset: offset }}
+                    transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
+                    style={{ strokeDasharray: circumference, filter: `drop-shadow(0 0 6px ${TOKENS.colors.gold}40)` }}
+                />
+            </svg>
+            {/* Center percentage */}
+            <span style={{
+                position: 'absolute',
+                fontFamily: TOKENS.fonts.body,
+                fontSize: '0.85rem',
+                fontWeight: 300,
+                color: 'rgba(255,255,255,0.5)',
+                letterSpacing: '0.05em',
+                fontVariantNumeric: 'tabular-nums',
+            }}>
+                {Math.round(progress)}%
+            </span>
+        </div>
     );
 };
 
 // ========================================
 // MAIN MANAGER COMPONENT
 // ========================================
-const CinematicManager = ({ initialPhotos = [], onClose }) => {
+const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
     const [photos, setPhotos] = useState([]);
     const [processedPhotos, setProcessedPhotos] = useState([]);
     const [music, setMusic] = useState(null);
@@ -421,8 +438,7 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
 
-    const audioRef = useRef(null);
-    const progressIntervalRef = useRef(null);
+
 
     const mood = MOOD_PRESETS[selectedMood];
 
@@ -488,8 +504,9 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
 
         let musicToUse = music;
         if (!musicToUse) {
-            selectDefaultMusic();
+            // Should be initialized by default, but fallback just in case
             musicToUse = DEFAULT_MUSIC_TRACKS[0];
+            setMusic(musicToUse);
         }
 
         // Analysis steps
@@ -595,141 +612,32 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
         return timeline[timeline.length - 1]?.endTime || 0;
     }, [timeline]);
 
-    // Track elapsed time for no-audio playback
-    const startTimeRef = useRef(null);
-
-    // Sync progress (works with or without audio)
-    useEffect(() => {
-        if (!isPlaying || timeline.length === 0) return;
-
-        const hasAudio = audioRef.current && music;
-
-        if (!hasAudio) {
-            // No audio - use timer-based progress
-            if (!startTimeRef.current) {
-                startTimeRef.current = Date.now() - (progress / 100) * totalDuration * 1000;
-            }
-        }
-
-        const updateProgress = () => {
-            let currentTime;
-
-            if (hasAudio) {
-                currentTime = audioRef.current.currentTime;
-                const duration = audioRef.current.duration || totalDuration;
-                setProgress((currentTime / duration) * 100);
-            } else {
-                // Timer-based progress
-                const elapsed = (Date.now() - startTimeRef.current) / 1000;
-                currentTime = elapsed;
-                setProgress(Math.min((elapsed / totalDuration) * 100, 100));
-
-                // Auto-end when complete
-                if (elapsed >= totalDuration) {
-                    setIsPlaying(false);
-                    setCurrentIndex(0);
-                    setProgress(0);
-                    startTimeRef.current = null;
-                    return;
-                }
-            }
-
-            const currentPhoto = timeline.findIndex(t =>
-                currentTime >= t.startTime && currentTime < t.endTime
-            );
-
-            if (currentPhoto !== -1 && currentPhoto !== currentIndex) {
-                setCurrentIndex(currentPhoto);
-            }
-        };
-
-        progressIntervalRef.current = setInterval(updateProgress, 50);
-
-        return () => {
-            if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
-        };
-    }, [isPlaying, currentIndex, timeline, music, totalDuration]);
-
-    // Audio playback
-    useEffect(() => {
-        if (!audioRef.current) return;
-        if (isPlaying) {
-            audioRef.current.play().catch(() => { });
-        } else {
-            audioRef.current.pause();
-        }
-    }, [isPlaying]);
+    // Simplified progress tracking for UI only (optional, since Player handles playback)
+    // We can keeps some state if we want to show a custom progress bar, but for now let's reliance on Player controls
+    // or just simple state if needed.
+    // For now, removing the complex manual sync logic.
 
     const handleAudioEnd = () => {
         setIsPlaying(false);
         setProgress(0);
         setCurrentIndex(0);
-        startTimeRef.current = null;
-        if (audioRef.current) audioRef.current.currentTime = 0;
     };
 
-    // Track elapsed time when pausing
-    const pausedAtRef = useRef(null);
-
-    const togglePlayPause = () => {
-        if (isPlaying) {
-            // Pausing - save the current progress for resume
-            if (!music) {
-                pausedAtRef.current = progress;
-            }
-        } else {
-            // Resuming - restore the timer based on saved progress
-            if (!music && pausedAtRef.current !== null) {
-                startTimeRef.current = Date.now() - (pausedAtRef.current / 100) * totalDuration * 1000;
-                pausedAtRef.current = null;
-            }
-        }
-        setIsPlaying(!isPlaying);
-    };
-
-    const handleSeek = (e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        if (!rect.width) return;
-
-        const x = e.clientX - rect.left;
-        const percent = Math.max(0, Math.min(1, x / rect.width));
-
-        if (audioRef.current && music) {
-            const duration = audioRef.current.duration;
-            if (Number.isFinite(duration) && duration > 0) {
-                audioRef.current.currentTime = percent * duration;
-            }
-        } else {
-            // For no-audio playback, update the startTimeRef
-            startTimeRef.current = Date.now() - (percent * totalDuration * 1000);
-        }
-        setProgress(percent * 100);
-
-        // Update current slide based on seek position
-        const seekTime = percent * totalDuration;
-        const targetSlide = timeline.findIndex(t =>
-            seekTime >= t.startTime && seekTime < t.endTime
-        );
-        if (targetSlide !== -1) setCurrentIndex(targetSlide);
-    };
-
-    const reset = () => {
-        setCurrentIndex(0);
-        setProgress(0);
-        startTimeRef.current = Date.now();
-        if (audioRef.current) audioRef.current.currentTime = 0;
-        setIsPlaying(true);
-    };
+    const isModal = mode === 'modal';
 
     return (
         <div style={{
-            position: 'fixed',
-            inset: 0,
+            position: isModal ? 'relative' : 'fixed',
+            inset: isModal ? 'auto' : 0,
+            width: isModal ? '100%' : 'auto',
+            height: isModal ? '100%' : 'auto',
+            minHeight: isModal ? '400px' : 'auto',
             background: TOKENS.colors.black,
             color: TOKENS.colors.gold,
             fontFamily: TOKENS.fonts.body,
-            zIndex: 2000,
-            overflow: 'hidden'
+            zIndex: isModal ? 1 : 2000,
+            overflow: 'hidden',
+            borderRadius: isModal ? '16px' : 0
         }}>
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
@@ -738,14 +646,7 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
             {/* Background Elements */}
             <AmbientBackground mood={mood} />
 
-            {/* Audio Element */}
-            {music && (
-                <audio
-                    ref={audioRef}
-                    src={music.url}
-                    onEnded={handleAudioEnd}
-                />
-            )}
+
 
             {/* Loading / Analysis Screen */}
             <AnimatePresence>
@@ -753,7 +654,7 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
+                        exit={{ opacity: 0, transition: { duration: 0.8 } }}
                         style={{
                             position: 'absolute',
                             inset: 0,
@@ -762,47 +663,56 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
                             alignItems: 'center',
                             justifyContent: 'center',
                             zIndex: 50,
-                            background: 'rgba(10,10,10,0.8)',
-                            backdropFilter: 'blur(20px)',
+                            gap: 32,
                         }}
                     >
-                        <CircularProgress progress={analysisStep.progress} />
-                        <motion.h2
-                            key={analysisStep.text}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            style={{
-                                marginTop: '2rem',
-                                fontFamily: TOKENS.fonts.display,
-                                fontSize: '1.5rem',
-                                color: TOKENS.colors.gold,
-                                textAlign: 'center'
-                            }}
-                        >
-                            {isInitializing ? 'Loading photos...' : analysisStep.text}
-                        </motion.h2>
+                        <PulsingOrbLoader progress={analysisStep.progress} />
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                            <AnimatePresence mode="wait">
+                                <motion.p
+                                    key={analysisStep.text}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -8 }}
+                                    transition={{ duration: 0.4 }}
+                                    style={{
+                                        fontFamily: TOKENS.fonts.body,
+                                        fontSize: '0.85rem',
+                                        color: 'rgba(255,255,255,0.45)',
+                                        letterSpacing: '0.08em',
+                                        textTransform: 'uppercase',
+                                        fontWeight: 400,
+                                        textAlign: 'center',
+                                        margin: 0,
+                                    }}
+                                >
+                                    {isInitializing ? 'Loading photos' : analysisStep.text}
+                                </motion.p>
+                            </AnimatePresence>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>
 
             {/* Main Player */}
-            <AnimatePresence>
-                {!isAnalyzing && !isInitializing && processedPhotos.length > 0 && (
-                    <PhotoPlayer
-                        processedPhotos={processedPhotos}
-                        currentIndex={currentIndex}
-                        isPlaying={isPlaying}
-                        progress={progress}
-                        mood={mood}
-                        selectedMood={selectedMood}
-                        onTogglePlay={togglePlayPause}
-                        onSeek={handleSeek}
-                        onReset={reset}
-                        onMoodChange={setSelectedMood}
-                    />
-                )}
-            </AnimatePresence>
+            {!isAnalyzing && !isInitializing && processedPhotos.length > 0 && (
+                <Player
+                    component={CinematicComposition}
+                    inputProps={{ processedPhotos, mood: { ...mood, music } }}
+                    durationInFrames={Math.floor(totalDuration * 30)}
+                    fps={30}
+                    compositionWidth={1920}
+                    compositionHeight={1080}
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        aspectRatio: '16/9'
+                    }}
+                    controls
+                    loop
+                    autoPlay
+                />
+            )}
 
             {/* Empty State - No photos loaded */}
             {!isAnalyzing && !isInitializing && photos.length === 0 && (
@@ -866,28 +776,33 @@ const CinematicManager = ({ initialPhotos = [], onClose }) => {
             {/* Close Button */}
             <motion.button
                 onClick={onClose}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
+                whileHover={{ scale: 1.08, background: 'rgba(255,255,255,0.12)' }}
+                whileTap={{ scale: 0.92 }}
                 style={{
                     position: 'absolute',
-                    top: 'calc(20px + env(safe-area-inset-top))',
-                    left: 'calc(20px + env(safe-area-inset-left))',
-                    width: 44,
-                    height: 44,
+                    top: 'calc(24px + env(safe-area-inset-top))',
+                    left: 'calc(24px + env(safe-area-inset-left))',
+                    width: 40,
+                    height: 40,
                     borderRadius: '50%',
-                    border: `1px solid ${TOKENS.colors.umber}`,
-                    background: 'rgba(0,0,0,0.5)',
-                    color: TOKENS.colors.gold,
-                    fontSize: '1.5rem',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(0,0,0,0.4)',
+                    backdropFilter: 'blur(20px)',
+                    WebkitBackdropFilter: 'blur(20px)',
+                    color: 'rgba(255,255,255,0.6)',
+                    fontSize: '1.2rem',
                     zIndex: 1000,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    transition: 'all 0.25s ease',
                 }}
                 title="Close"
             >
-                ×
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
             </motion.button>
         </div>
     );

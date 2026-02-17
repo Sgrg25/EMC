@@ -84,7 +84,7 @@ const Home = () => {
   return (
     <>
       <Hero />
-      
+
       {/* Features Section */}
       <section id="features" className="features-section">
         <div className="container">
@@ -99,7 +99,7 @@ const Home = () => {
               Built on cutting-edge AI technology with enterprise-grade reliability and security
             </p>
           </motion.div>
-          
+
           <div className="features-grid">
             {features.map((feature, index) => (
               <motion.div
@@ -135,7 +135,7 @@ const Home = () => {
               Powered by 50+ state-of-the-art computer vision models
             </p>
           </motion.div>
-          
+
           <div className="models-card-grid">
             {console.log("Rendering AI Models cards, count:", aiModels?.length)}
             {aiModels && aiModels.length > 0 ? (
@@ -195,7 +195,7 @@ const Home = () => {
               Discover our comprehensive suite of AI-powered computer vision models
             </p>
           </motion.div>
-          
+
           <div className="featured-models-grid">
             {featuredModels.map((model, index) => (
               <motion.div
@@ -234,16 +234,7 @@ const Home = () => {
               Discover how our AI vision systems can enhance safety, efficiency, and insights in your organization.
             </p>
             <div className="cta-buttons">
-              <Link to="/test-models" className="hero-button primary">
-                <span className="button-icon">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="16" x2="12" y2="12"></line>
-                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                  </svg>
-                </span>
-                View All Models
-              </Link>
+
             </div>
           </motion.div>
         </div>

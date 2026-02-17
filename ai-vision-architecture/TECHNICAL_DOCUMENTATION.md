@@ -6,10 +6,10 @@ This document provides technical details about the implementation of the Photo C
 
 The Photo Clustering System is built on a modern client-server architecture:
 
-### Backend (FastAPI)
-
+### Backend (Modular FastAPI)
 - **Framework**: FastAPI
 - **Database**: MySQL
+- **Architecture**: Service-oriented modular design
 - **Machine Learning**: PyTorch with face detection and recognition models
 - **Processing**: Background task processing for training jobs
 
@@ -43,55 +43,55 @@ The system uses a three-step pipeline for face processing:
 
 ### Face Detection and Recognition
 
-- **POST `/face/recognize`**: Recognize faces in an uploaded photo
+- **POST `/attendees/recognize`**: Recognize faces in an uploaded photo
   - Input: Image file
   - Output: Array of detected faces with bounding boxes and identity info
 
 ### Face Clustering
 
-- **GET `/face/clusters/{event_id}`**: Get all face clusters for an event
+- **GET `/clustering/clusters/{event_id}`**: Get all face clusters for an event
   - Output: Array of clusters with sample faces and counts
 
-- **GET `/face/clusters/{cluster_id}/faces`**: Get all faces in a specific cluster
+- **GET `/clustering/clusters/{cluster_id}/faces`**: Get all faces in a specific cluster
   - Parameters: Optional limit and offset for pagination
   - Output: Array of faces with photo URLs and metadata
 
-- **POST `/face/clusters/{cluster_id}/name`**: Update cluster name
+- **POST `/clustering/clusters/{cluster_id}/name`**: Update cluster name
   - Input: New name for the cluster
   - Output: Success status and updated cluster info
 
 ### Photo Management
 
-- **POST `/face/folders/upload`**: Upload folder of photos
+- **POST `/photos/upload`**: Upload folder of photos
   - Input: Multiple files, folder name, event ID, photographer ID
   - Output: Upload status and file details
 
-- **GET `/face/folders`**: Get list of photo folders for an event
+- **GET `/photos/folders`**: Get list of photo folders for an event
   - Output: Array of folders with photo counts and metadata
 
-- **GET `/face/folders/{folder_id}/photos`**: Get photos in a specific folder
+- **GET `/photos/folders/{folder_name}/photos`**: Get photos in a specific folder
   - Output: Array of photos with URLs and metadata
 
 ### Attendee Photo Matching
 
-- **GET `/face/attendee/photos/{attendee_id}`**: Get photos matching an attendee
+- **GET `/attendees/photos/{attendee_id}`**: Get photos matching an attendee
   - Parameters: Attendee ID and event ID
   - Output: Array of matched photos with similarity scores
 
-- **POST `/face/attendee/photos/download`**: Download attendee photos as ZIP
+- **POST `/attendees/photos/download-zip`**: Download attendee photos as ZIP
   - Input: Attendee ID and event ID
   - Output: ZIP file download URL
 
 ### Training Management
 
-- **GET `/face/training/metrics`**: Get training analytics
+- **GET `/clustering/metrics`**: Get training analytics
   - Output: Metrics about photos processed, faces detected, etc.
 
-- **POST `/face/training/start`**: Start training process
+- **POST `/clustering/start`**: Start training process
   - Input: Event ID and admin ID
   - Output: Training job status
 
-- **GET `/face/training/active`**: Get active training jobs
+- **GET `/clustering/active`**: Get active training jobs
   - Output: Array of active training jobs with progress info
 
 ## Database Schema
@@ -119,10 +119,11 @@ The database schema is designed to efficiently store and retrieve face and photo
   - `confidence`: Detection confidence
   - `embedding_path`: Path to face embedding file
 
-- **people_clusters**: Stores face clusters
+- **clusters**: Stores face clusters
   - `id`: Primary key
   - `event_id`: Foreign key to events table
   - `cluster_name`: Name of the cluster (identity)
+  - `signature`: Face embedding centroid (BLOB)
 
 - **training_jobs**: Tracks training jobs
   - `id`: Primary key

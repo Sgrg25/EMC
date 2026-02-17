@@ -52,12 +52,29 @@ export const eventAPI = {
      * Create a new event
      */
     create: async (eventData) => {
+        // Get the logged-in user's ID from localStorage
+        const userStr = localStorage.getItem('organizer_user');
+        if (!userStr) {
+            throw new Error('User not authenticated. Please log in to create an event.');
+        }
+
+        let userId;
+        try {
+            const user = JSON.parse(userStr);
+            userId = user.id;
+            if (!userId) {
+                throw new Error('User ID not found in session data.');
+            }
+        } catch (error) {
+            throw new Error('Invalid user session. Please log in again.');
+        }
+
         const formData = new FormData();
         formData.append('name', eventData.name || '');
         formData.append('date', eventData.date || '');
         formData.append('location', eventData.facility || eventData.location || '');
         formData.append('time', eventData.time || '');
-        formData.append('admin_id', '1'); // Default admin ID
+        formData.append('admin_id', userId.toString()); // Use actual logged-in user ID
         formData.append('description', `${eventData.type || 'Event'} - Contact: ${eventData.owner_name || ''} (${eventData.owner_email || ''})`);
         formData.append('photography_service', eventData.photography_service ? 'true' : 'false');
         formData.append('data_retention', eventData.data_retention || '3');
@@ -68,7 +85,7 @@ export const eventAPI = {
         // Pass the current origin to generate correct QR links
         formData.append('registration_url_base', window.location.origin);
 
-        return apiCall('/face/events/create', {
+        return apiCall('/events/create', {
             method: 'POST',
             body: formData,
         });
@@ -78,21 +95,21 @@ export const eventAPI = {
      * Get all events
      */
     getAll: async () => {
-        return apiCall('/face/events');
+        return apiCall('/events/');
     },
 
     /**
      * Get event by ID
      */
     getById: async (eventId) => {
-        return apiCall(`/face/events/${eventId}`);
+        return apiCall(`/events/${eventId}`);
     },
 
     /**
      * Delete an event
      */
     delete: async (eventId) => {
-        return apiCall(`/face/events/${eventId}`, {
+        return apiCall(`/events/${eventId}`, {
             method: 'DELETE',
         });
     },
@@ -117,7 +134,7 @@ export const attendeeAPI = {
             formData.append('selfie', selfieBlob, 'selfie.jpg');
         }
 
-        return apiCall('/face/register-attendee', {
+        return apiCall('/attendees/register', {
             method: 'POST',
             body: formData,
         });
@@ -128,7 +145,7 @@ export const attendeeAPI = {
      */
     getPhotos: async (attendeeId, eventId) => {
         const params = eventId ? `?event_id=${eventId}` : '';
-        return apiCall(`/face/attendee/${attendeeId}/photos${params}`);
+        return apiCall(`/attendees/${attendeeId}/photos${params}`);
     },
 
     /**
@@ -141,7 +158,7 @@ export const attendeeAPI = {
         const formData = new FormData();
         formData.append('attendee_id', attendeeId);
         formData.append('event_id', eventId);
-        return apiCall('/face/attendee/photos/download', {
+        return apiCall('/attendees/photos/download-zip', {
             method: 'POST',
             body: formData,
         });
@@ -191,7 +208,7 @@ export const photoAPI = {
                 reject(new Error('Upload failed'));
             });
 
-            xhr.open('POST', `${API_BASE}/face/folders/upload`);
+            xhr.open('POST', `${API_BASE}/photos/upload-folder`);
             xhr.send(formData);
         });
     },
@@ -200,25 +217,21 @@ export const photoAPI = {
      * Get folders for an event
      */
     getFolders: async (eventId) => {
-        return apiCall(`/face/folders?event_id=${eventId}`);
+        return apiCall(`/photos/folders?event_id=${eventId}`);
     },
 
     /**
      * Get photos in a folder
      */
     getFolderPhotos: async (folderId, eventId, folderName) => {
-        let url = `/face/folders/${folderId}/photos?event_id=${eventId}`;
-        if (folderName) {
-            url += `&folder_name=${encodeURIComponent(folderName)}`;
-        }
-        return apiCall(url);
+        return apiCall(`/photos/folders/${folderName}/photos?event_id=${eventId}`);
     },
 
     /**
      * Get upload history for an event
      */
     getUploadHistory: async (eventId) => {
-        return apiCall(`/face/events/${eventId}/uploads`);
+        return apiCall(`/events/${eventId}/uploads`);
     },
 };
 
@@ -235,7 +248,7 @@ export const trainingAPI = {
         formData.append('event_id', eventId);
         formData.append('admin_id', adminId);
 
-        return apiCall('/face/training/start', {
+        return apiCall('/clustering/start', {
             method: 'POST',
             body: formData,
         });
@@ -245,7 +258,7 @@ export const trainingAPI = {
      * Get training metrics
      */
     getMetrics: async (eventId) => {
-        const url = eventId ? `/face/training/metrics?event_id=${eventId}` : '/face/training/metrics';
+        const url = eventId ? `/clustering/metrics?event_id=${eventId}` : '/clustering/metrics';
         return apiCall(url);
     },
 
@@ -253,7 +266,7 @@ export const trainingAPI = {
      * Get active training jobs
      */
     getActiveJobs: async () => {
-        return apiCall('/face/training/active');
+        return apiCall('/clustering/active');
     },
 };
 
@@ -266,14 +279,14 @@ export const clusterAPI = {
      * Get all clusters for an event
      */
     getClusters: async (eventId) => {
-        return apiCall(`/face/clusters/${eventId}`);
+        return apiCall(`/clustering/clusters/${eventId}`);
     },
 
     /**
      * Get faces in a cluster
      */
     getClusterFaces: async (clusterId, limit = 100, offset = 0) => {
-        return apiCall(`/face/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`);
+        return apiCall(`/clustering/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`);
     },
 
     /**
@@ -283,7 +296,7 @@ export const clusterAPI = {
         const formData = new FormData();
         formData.append('name', name);
 
-        return apiCall(`/face/clusters/${clusterId}/name`, {
+        return apiCall('/clustering/clusters/rename', {
             method: 'PUT',
             body: formData,
         });
@@ -326,7 +339,7 @@ export const organizerAPI = {
             formData.append('role', data.role);
         }
 
-        return apiCall('/face/organizer/register', {
+        return apiCall('/auth/register', {
             method: 'POST',
             body: formData,
         });
@@ -337,44 +350,44 @@ export const organizerAPI = {
         formData.append('email', data.email);
         formData.append('password', data.password);
 
-        return apiCall('/face/organizer/login', {
+        return apiCall('/auth/login', {
             method: 'POST',
             body: formData,
         });
     },
 
     getEvents: async (userId) => {
-        return apiCall(`/face/organizer/events/${userId}`);
+        return apiCall(`/organizer/events/${userId}`);
     },
 
     updateEventStatus: async (eventId, status) => {
         const formData = new FormData();
         formData.append('status', status);
-        return apiCall(`/face/events/${eventId}/status`, {
+        return apiCall(`/events/${eventId}/status`, {
             method: 'PUT',
             body: formData
         });
     },
 
     getPhotographers: async () => {
-        return apiCall(`/face/organizer/photographers`);
+        return apiCall(`/organizer/photographers`);
     },
 
     getPhotographersByEvent: async (eventId) => {
-        return apiCall(`/face/organizer/photographers/${eventId}`);
+        return apiCall(`/organizer/photographers/${eventId}`);
     },
 
     assignPhotographerToEvent: async (eventId, photographerId) => {
         const formData = new FormData();
         formData.append('photographer_id', photographerId);
-        return apiCall(`/face/organizer/photographers/${eventId}/assign`, {
+        return apiCall(`/organizer/photographers/${eventId}/assign`, {
             method: 'POST',
             body: formData,
         });
     },
 
     removePhotographerFromEvent: async (eventId, photographerId) => {
-        return apiCall(`/face/organizer/photographers/${eventId}/remove/${photographerId}`, {
+        return apiCall(`/organizer/photographers/${eventId}/remove/${photographerId}`, {
             method: 'DELETE',
         });
     },
@@ -387,7 +400,7 @@ export const organizerAPI = {
         formData.append('password', data.password);
         formData.append('role', 'photographer');
 
-        return apiCall('/face/organizer/register', {
+        return apiCall('/auth/register', {
             method: 'POST',
             body: formData,
         });
@@ -400,15 +413,15 @@ export const photographerAPI = {
         formData.append('email', data.email); // Can be email or username
         formData.append('password', data.password);
 
-        return apiCall('/face/organizer/login', {
+        return apiCall('/auth/login', {
             method: 'POST',
             body: formData,
         });
     },
 
     getAssignedEvents: async (userId) => {
-        return apiCall(`/face/photographer/events/${userId}`);
-    }
+        return apiCall(`/photographer/events/${userId}`);
+    },
 };
 
 // Export base URL for static files
@@ -423,7 +436,7 @@ export const authAPI = {
         const formData = new FormData();
         formData.append('email', email);
         formData.append('event_id', eventId);
-        return apiCall('/face/auth/send-otp', {
+        return apiCall('/auth/send-otp', {
             method: 'POST',
             body: formData
         });
@@ -433,7 +446,7 @@ export const authAPI = {
         const formData = new FormData();
         formData.append('email', email);
         formData.append('otp', otp);
-        return apiCall('/face/auth/verify-otp', {
+        return apiCall('/auth/verify-otp', {
             method: 'POST',
             body: formData
         });
@@ -443,7 +456,7 @@ export const authAPI = {
         const formData = new FormData();
         formData.append('emails', emails);
         formData.append('event_id', eventId);
-        return apiCall('/face/auth/send-invitations', {
+        return apiCall('/auth/send-invitations', {
             method: 'POST',
             body: formData
         });

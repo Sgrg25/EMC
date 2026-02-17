@@ -7,7 +7,7 @@ export const API_BASE_URL = 'http://localhost:8000';
  */
 export const checkApiStatus = async () => {
   try {
-    const response = await fetch(`${API_BASE_URL}/`, { 
+    const response = await fetch(`${API_BASE_URL}/`, {
       method: 'GET',
       // Set a short timeout to avoid long waiting if API is down
       signal: AbortSignal.timeout(3000)
@@ -29,7 +29,7 @@ export const recognizeFace = async (imageBlob) => {
     const formData = new FormData();
     formData.append('file', imageBlob);
 
-    const response = await fetch(`${API_BASE_URL}/face/recognize`, {
+    const response = await fetch(`${API_BASE_URL}/attendees/recognize`, {
       method: 'POST',
       body: formData,
     });

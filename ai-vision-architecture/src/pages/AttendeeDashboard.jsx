@@ -192,13 +192,13 @@ const AttendeeDashboard = () => {
             const isRealCluster = !isNaN(parseInt(clusterId)) && !isDemoMode && !isAttendeeMode;
 
             if (isRealCluster) {
-                window.open(`${apiUrl}/face/clusters/${clusterId}/download-zip`, '_blank');
+                window.open(`${apiUrl}/clustering/clusters/${clusterId}/download-zip`, '_blank');
             } else if (isAttendeeMode) {
                 const photoIds = faces.map(f => f.photo_id).filter(Boolean);
                 if (photoIds.length > 0) {
                     const userName = cluster?.cluster_name || 'attendee';
                     const safeName = userName.replace(/[^a-zA-Z0-9]/g, '_');
-                    const response = await fetch(`${apiUrl}/face/photos/download-zip`, {
+                    const response = await fetch(`${apiUrl}/attendees/photos/download-zip`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ photo_ids: photoIds, filename: safeName })

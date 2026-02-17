@@ -22,7 +22,7 @@ This document provides an overview of all documentation files available for the 
 
 ## Testing
 
-- [test_face_detection.py](fastapi/test_face_detection.py): Script to test face detection
+- [test_face_detection.py](backend/test_face_detection.py): Script to test face detection
 - [test_training.py](test_training.py): Script to test the training process
 - [visualize_clusters.py](visualize_clusters.py): Script to visualize clustering results
 

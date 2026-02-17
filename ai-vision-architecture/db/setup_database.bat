@@ -11,14 +11,14 @@ echo  2. Create default admin user
 echo  3. Create default event
 echo.
 
-cd /d "%~dp0..\fastapi"
+cd /d "%~dp0..\backend"
 
 :: Activate virtual environment
 if exist "venv\Scripts\activate.bat" (
     call venv\Scripts\activate.bat
 ) else (
     echo ERROR: Virtual environment not found!
-    echo Please run: cd fastapi ^&^& start_api.bat
+    echo Please run: cd backend ^&^& start_api.bat
     pause
     exit /b 1
 )
@@ -55,7 +55,7 @@ echo DATABASE SETUP COMPLETE!
 echo ========================================
 echo.
 echo You can now:
-echo  1. Start the server: cd fastapi ^&^& python main.py
+echo  1. Start the server: cd backend ^&^& python main.py
 echo  2. Open the frontend: http://localhost:5174/ZAF/photo-clustering
 echo  3. Upload photos to event_id=1
 echo  4. Start training jobs

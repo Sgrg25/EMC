@@ -1,0 +1,174 @@
+import os
+import cv2
+import logging
+import uuid
+import numpy as np
+from datetime import datetime
+from PIL import Image
+
+# For absolute imports to work via sys.path set in main.py
+try:
+    from database import execute_query, execute_insert, execute_update
+    from services.face_service import face_service
+    from services.clustering_service import clustering_service
+    from services.notification_service import notification_service
+    from config import BASE_DIR
+except ImportError:
+    # Fallback for direct script execution or testing
+    from .database import execute_query, execute_insert, execute_update
+    from .services.face_service import face_service
+    from .services.clustering_service import clustering_service
+    from .services.notification_service import notification_service
+    from .config import BASE_DIR
+
+logger = logging.getLogger("training_service")
+
+class TrainingService:
+    def __init__(self):
+        self.metrics = {
+            "total_photos": 0,
+            "total_faces": 0,
+            "unique_identities": 0,
+            "completion_status": "0%",
+            "last_training_timestamp": None,
+            "training_in_progress": False
+        }
+
+    def process_training_job(self, training_job_id: int, event_id: int):
+        """Full training pipeline: Cleanup -> Detection -> Clustering -> Notification"""
+        logger.info(f"Starting training job {training_job_id} for event {event_id}")
+        self.metrics["training_in_progress"] = True
+        
+        try:
+            # 1. Cleanup old data
+            execute_update("DELETE FROM people_clusters WHERE event_id = %s", (event_id,))
+            
+            # 2. Load models
+            if not face_service.load_models():
+                raise Exception("Failed to load face models")
+
+            # 3. Get photos
+            photos = execute_query("SELECT id, file_path FROM photos WHERE event_id = %s", (event_id,))
+            if not photos:
+                logger.info("No photos to process.")
+                execute_update("UPDATE training_jobs SET status = 'completed', progress = 100 WHERE id = %s", (training_job_id,))
+                return
+
+            all_embeddings = []
+            face_records = []
+            
+            for idx, photo in enumerate(photos):
+                photo_path = os.path.join(BASE_DIR, photo['file_path'])
+                if not os.path.exists(photo_path): continue
+                
+                img = cv2.imread(photo_path)
+                if img is None: continue
+                
+                # Detect ALL faces in this photo
+                detected_faces = face_service.get_all_faces(img)
+                
+                for face_data in detected_faces:
+                    embedding = face_data['embedding']
+                    all_embeddings.append(embedding)
+                    face_records.append({
+                        "photo_id": photo["id"],
+                        "embedding": embedding,
+                        "bbox": face_data['bbox'],
+                        "confidence": face_data['confidence'],
+                        "quality": face_data.get('quality', 0.0)
+                    })
+                
+                # Update progress
+                progress = int((idx + 1) / len(photos) * 70)  # Detection = 0-70%
+                execute_update("UPDATE training_jobs SET progress = %s, photos_processed = %s, faces_detected = %s WHERE id = %s",
+                    (progress, idx + 1, len(face_records), training_job_id))
+            
+            logger.info(f"Detection complete: {len(face_records)} faces from {len(photos)} photos")
+            
+            # 4. Clustering with Chinese Whispers + merge_oversplit
+            unique_identities = 0
+            if len(all_embeddings) >= 2:
+                # Normalize embeddings for cosine similarity
+                embeddings_array = np.array(all_embeddings)
+                norm = np.linalg.norm(embeddings_array, axis=1, keepdims=True)
+                embeddings_array = embeddings_array / (norm + 1e-10)
+
+                # Compute Cosine Similarity Matrix
+                similarity_matrix = np.dot(embeddings_array, embeddings_array.T)
+                
+                # Step 1: Chinese Whispers clustering
+                labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.55, iterations=30)
+                logger.info(f"Chinese Whispers produced {len(np.unique(labels))} clusters")
+                
+                # Step 2: Merge over-split clusters using centroid similarity
+                labels = clustering_service.merge_oversplit(embeddings_array, labels, similarity_matrix, threshold=0.75)
+                logger.info(f"After merge_oversplit: {len(np.unique(labels))} clusters")
+                
+                unique_identities = len(np.unique(labels))
+                
+                # Update progress
+                execute_update("UPDATE training_jobs SET progress = 85 WHERE id = %s", (training_job_id,))
+                
+                # Save clusters and associate faces
+                cluster_map = {}  # Map label -> DB ID
+                cluster_thumbnails = {}  # Map label -> best quality face
+                
+                # First pass: find best quality face for each cluster (for thumbnail)
+                for i, label in enumerate(labels):
+                    fr = face_records[i]
+                    if label not in cluster_thumbnails or fr['quality'] > cluster_thumbnails[label]['quality']:
+                        cluster_thumbnails[label] = fr
+                
+                for label in np.unique(labels):
+                    cluster_name = f"Person_{int(label) + 1}"
+                    thumbnail_photo_id = cluster_thumbnails[label]['photo_id']
+                    cluster_id = execute_insert(
+                        "INSERT INTO people_clusters (event_id, cluster_name, thumbnail_photo_id) VALUES (%s, %s, %s)",
+                        (event_id, cluster_name, thumbnail_photo_id)
+                    )
+                    cluster_map[label] = cluster_id
+
+                # Update faces with cluster IDs
+                for i, label in enumerate(labels):
+                    cluster_id = cluster_map[label]
+                    face_record = face_records[i]
+                    
+                    x, y, w, h = face_record['bbox']
+                    confidence = face_record['confidence']
+                    quality = face_record['quality']
+
+                    # Check if face exists for this photo (may have multiple faces per photo now)
+                    existing = execute_query(
+                        "SELECT id FROM faces WHERE photo_id = %s AND x = %s AND y = %s",
+                        (face_record["photo_id"], x, y)
+                    )
+                    
+                    if existing:
+                        execute_update(
+                            "UPDATE faces SET person_cluster_id = %s, embedding_path = 'blob', width=%s, height=%s, confidence=%s, quality_score=%s WHERE id = %s",
+                            (cluster_id, w, h, confidence, quality, existing[0]['id'])
+                        )
+                    else:
+                        execute_insert(
+                            "INSERT INTO faces (photo_id, person_cluster_id, embedding_path, x, y, width, height, confidence, quality_score) VALUES (%s, %s, 'blob', %s, %s, %s, %s, %s, %s)",
+                            (face_record["photo_id"], cluster_id, x, y, w, h, confidence, quality)
+                        )
+
+            # 5. Success update
+            execute_update(
+                "UPDATE training_jobs SET status = 'completed', progress = 100, unique_identities = %s, completed_at = %s WHERE id = %s",
+                (unique_identities, datetime.now(), training_job_id)
+            )
+            
+            # 6. Notify
+            # notification_service.send_organizer_completion(...)
+
+        except Exception as e:
+            logger.error(f"Training failed: {e}")
+            execute_update("UPDATE training_jobs SET status = 'failed', error_message = %s WHERE id = %s", (str(e), training_job_id))
+        finally:
+            self.metrics["training_in_progress"] = False
+            self.metrics["last_training_timestamp"] = datetime.now().isoformat()
+
+# Singleton instance
+training_service = TrainingService()

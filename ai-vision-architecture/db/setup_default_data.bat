@@ -4,7 +4,7 @@
 echo Setting up default data for Photo Clustering System...
 echo.
 
-cd /d "%~dp0..\fastapi"
+cd /d "%~dp0..\backend"
 
 :: Activate virtual environment if it exists
 if exist "venv\Scripts\activate.bat" (

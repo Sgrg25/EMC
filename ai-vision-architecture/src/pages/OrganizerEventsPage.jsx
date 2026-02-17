@@ -31,7 +31,19 @@ const OrganizerEventsPage = () => {
             try {
                 // Get user from localStorage
                 const userStr = localStorage.getItem('organizer_user');
-                const user = userStr ? JSON.parse(userStr) : { id: 1 };
+                if (!userStr) {
+                    // User not logged in, redirect to login
+                    addToast('Please log in to view your events', 'error');
+                    navigate('/organizer/login');
+                    return;
+                }
+
+                const user = JSON.parse(userStr);
+                if (!user.id) {
+                    addToast('Invalid session. Please log in again.', 'error');
+                    navigate('/organizer/login');
+                    return;
+                }
 
                 // Fetch real events from API
                 const result = await organizerAPI.getEvents(user.id);

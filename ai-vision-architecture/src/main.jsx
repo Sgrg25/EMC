@@ -9,10 +9,9 @@ import './components/modelShowcaseImages.css'
 import './components/modelGrid.css'
 import App from './App.jsx'
 import PhotoClusteringPage from './pages/PhotoClusteringPage.jsx'
-import TestModels from './pages/TestModels.jsx'
 import ClusterGrid from './components/photoClustering/ui/ClusterGrid'
 import ClusterViewer from './components/photoClustering/ui/ClusterViewer'
-import ApiConnectivityTest from './components/ApiConnectivityTest'
+
 import { ToastProvider } from './context/ToastContext'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -21,10 +20,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Router basename="/ZAF">
         <Routes>
           <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
-          <Route path="/test-models" element={<TestModels />} />
           <Route path="/clusters/:eventId" element={<ClusterGrid />} />
           <Route path="/cluster/:clusterId" element={<ClusterViewer />} />
-          <Route path="/api-test" element={<ApiConnectivityTest />} />
           <Route path="/*" element={<App />} />
         </Routes>
       </Router>

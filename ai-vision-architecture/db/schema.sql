@@ -228,6 +228,20 @@ CREATE TABLE IF NOT EXISTS `upload_jobs` (
   CONSTRAINT `fk_upload_jobs_photographer_id` FOREIGN KEY (`photographer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Event Photographers (Many-to-Many)
+CREATE TABLE IF NOT EXISTS `event_photographers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `event_id` INT UNSIGNED NOT NULL,
+  `photographer_id` INT UNSIGNED NOT NULL,
+  `assigned_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `event_photographer_unique` (`event_id`, `photographer_id`),
+  KEY `event_photographers_event_id_index` (`event_id`),
+  KEY `event_photographers_photographer_id_index` (`photographer_id`),
+  CONSTRAINT `fk_event_photographers_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_event_photographers_photographer_id` FOREIGN KEY (`photographer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- -----------------------------------------------------
 -- 5. Seed Data
 -- -----------------------------------------------------

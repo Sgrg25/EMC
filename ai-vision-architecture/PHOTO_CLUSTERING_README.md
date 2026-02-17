@@ -34,7 +34,7 @@ The system consists of the following components:
 ## Getting Started
 
 ### Prerequisites
-- Python 3.9+ with required packages (see `fastapi/requirements.txt`)
+- Python 3.9+ with required packages (see `backend/requirements.txt`)
 - Node.js and npm for the React frontend
 - MySQL database server
 
@@ -48,13 +48,13 @@ The system consists of the following components:
 
 2. **Model Download**
    ```
-   cd ai-vision-architecture/fastapi
+   cd ai-vision-architecture/backend
    python download_models.py
    ```
 
 3. **Start FastAPI Backend**
    ```
-   cd ai-vision-architecture/fastapi
+   cd ai-vision-architecture/backend
    uvicorn main:app --reload
    ```
 
@@ -69,21 +69,21 @@ The system consists of the following components:
 
 ### Face Clustering Endpoints
 
-- `GET /face/clusters/{event_id}`: Get all face clusters for an event
-- `GET /face/clusters/{cluster_id}/faces`: Get all faces in a specific cluster
-- `POST /face/clusters/{cluster_id}/name`: Update the name of a face cluster
+- `GET /clustering/clusters/{event_id}`: Get all face clusters for an event
+- `GET /clustering/clusters/{cluster_id}/faces`: Get all faces in a specific cluster
+- `POST /clustering/clusters/{cluster_id}/name`: Update the name of a face cluster
 
 ### Training Endpoints
 
-- `GET /face/training/metrics`: Get training analytics metrics
-- `POST /face/training/start`: Start the face detection and clustering process
-- `GET /face/training/active`: Get all active training jobs
+- `GET /clustering/metrics`: Get training analytics metrics
+- `POST /clustering/start`: Start the face detection and clustering process
+- `GET /clustering/active`: Get all active training jobs
 
 ### Photo Management Endpoints
 
-- `POST /face/folders/upload`: Upload a folder of photos
-- `GET /face/folders`: Get list of photo folders
-- `GET /face/folders/{folder_id}/photos`: Get photos within a specific folder
+- `POST /photos/upload`: Upload a folder of photos
+- `GET /photos/folders`: Get list of photo folders
+- `GET /photos/folders/{folder_name}/photos`: Get photos within a specific folder
 
 ## Implementation Details
 

@@ -10,6 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@remotion/cli": "^4.0.423",
+    "@remotion/player": "^4.0.423",
+    "@remotion/renderer": "^4.0.423",
+    "@remotion/transitions": "^4.0.423",
     "dotenv": "^17.2.3",
     "file-saver": "^2.0.5",
     "framer-motion": "^12.27.2",
@@ -21,7 +25,8 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.12.0"
+    "react-router-dom": "^7.12.0",
+    "remotion": "^4.0.423"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

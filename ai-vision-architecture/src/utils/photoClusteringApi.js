@@ -8,6 +8,8 @@ import { API_BASE_URL } from './api';
 
 const PHOTO_CLUSTERING_BASE = `${API_BASE_URL}/face`;
 
+const CLUSTERING_ROUTER_BASE = `${API_BASE_URL}/clustering`;
+
 /**
  * Search/Match face against existing clusters
  */
@@ -16,7 +18,7 @@ export const searchFace = async (imageBlob, eventId = '1') => {
   formData.append('file', imageBlob);
   formData.append('event_id', eventId);
 
-  // Note: Adjust endpoint if backend differs, e.g., /face/recognize
+  // Note: Adjust endpoint if backend differs, e.g., /recognize
   const response = await fetch(`${PHOTO_CLUSTERING_BASE}/search`, {
     method: 'POST',
     body: formData
@@ -34,8 +36,8 @@ export const searchFace = async (imageBlob, eventId = '1') => {
  */
 export const getTrainingMetrics = async (eventId = null) => {
   const url = eventId
-    ? `${PHOTO_CLUSTERING_BASE}/training/metrics?event_id=${eventId}`
-    : `${PHOTO_CLUSTERING_BASE}/training/metrics`;
+    ? `${CLUSTERING_ROUTER_BASE}/metrics?event_id=${eventId}`
+    : `${CLUSTERING_ROUTER_BASE}/metrics`;
 
   const response = await fetch(url);
   if (!response.ok) throw new Error('Failed to fetch training metrics');
@@ -67,7 +69,7 @@ export const startTraining = async (eventId, adminId) => {
   formData.append('event_id', eventId);
   formData.append('admin_id', adminId);
 
-  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/training/start`, {
+  const response = await fetch(`${CLUSTERING_ROUTER_BASE}/start`, {
     method: 'POST',
     body: formData
   });
@@ -84,10 +86,10 @@ export const startTraining = async (eventId, adminId) => {
  * Get active trainings with progress
  */
 export const getActiveTrainings = async () => {
-  const response = await fetch(`${PHOTO_CLUSTERING_BASE}/training/active`);
+  const response = await fetch(`${CLUSTERING_ROUTER_BASE}/active`);
   if (!response.ok) throw new Error('Failed to fetch active trainings');
   const data = await response.json();
-  return data.trainings || [];
+  return data || [];
 };
 
 /**
@@ -144,7 +146,7 @@ export const getAttendeePhotos = async (attendeeId, eventId) => {
  * Get attendee details (name, email, etc.)
  */
 export const getAttendeeDetails = async (attendeeId) => {
-  const response = await fetch(`${API_BASE_URL}/face/attendees/${attendeeId}`);
+  const response = await fetch(`${API_BASE_URL}/attendees/${attendeeId}`);
   if (!response.ok) throw new Error('Failed to fetch attendee details');
   return await response.json();
 };
@@ -215,9 +217,9 @@ export const getPhotoUrl = (filePath) => {
  */
 export const getClusterList = async (eventId) => {
   console.log('🔍 Fetching clusters for event:', eventId);
-  console.log('🌐 API URL:', `${API_BASE_URL}/face/clusters/${eventId}`);
+  console.log('🌐 API URL:', `${API_BASE_URL}/clustering/clusters/${eventId}`);
 
-  const response = await fetch(`${API_BASE_URL}/face/clusters/${eventId}`);
+  const response = await fetch(`${API_BASE_URL}/clustering/clusters/${eventId}`);
 
   console.log('📡 Response status:', response.status);
   console.log('📡 Response OK:', response.ok);
@@ -254,7 +256,7 @@ export const getClusterList = async (eventId) => {
  */
 export const getClusterFaces = async (clusterId, limit = 100, offset = 0) => {
   const response = await fetch(
-    `${API_BASE_URL}/face/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`
+    `${API_BASE_URL}/clustering/clusters/${clusterId}/faces?limit=${limit}&offset=${offset}`
   );
   if (!response.ok) throw new Error('Failed to fetch cluster faces');
   return await response.json();
@@ -267,7 +269,7 @@ export const updateClusterName = async (clusterId, newName) => {
   const formData = new FormData();
   formData.append('name', newName);
 
-  const response = await fetch(`${API_BASE_URL}/face/clusters/${clusterId}/name`, {
+  const response = await fetch(`${API_BASE_URL}/clustering/clusters/rename`, {
     method: 'POST',
     body: formData
   });

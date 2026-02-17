@@ -24,7 +24,7 @@ Currently, the API does not require authentication tokens. For production use, i
 
 Detects and recognizes faces in an uploaded photo.
 
-- **URL**: `/face/recognize`
+- **URL**: `/attendees/recognize`
 - **Method**: `POST`
 - **Content-Type**: `multipart/form-data`
 - **Parameters**:
@@ -68,7 +68,7 @@ Detects and recognizes faces in an uploaded photo.
 
 Retrieves all face clusters for a specific event.
 
-- **URL**: `/face/clusters/{event_id}`
+- **URL**: `/clustering/clusters/{event_id}`
 - **Method**: `GET`
 - **Parameters**:
   - `event_id`: ID of the event (path parameter)
@@ -118,7 +118,7 @@ Retrieves all face clusters for a specific event.
 
 Retrieves all faces belonging to a specific cluster.
 
-- **URL**: `/face/clusters/{cluster_id}/faces`
+- **URL**: `/clustering/clusters/{cluster_id}/faces`
 - **Method**: `GET`
 - **Parameters**:
   - `cluster_id`: ID of the cluster (path parameter)
@@ -172,7 +172,7 @@ Retrieves all faces belonging to a specific cluster.
 
 Updates the name of a face cluster.
 
-- **URL**: `/face/clusters/{cluster_id}/name`
+- **URL**: `/clustering/clusters/{cluster_id}/name`
 - **Method**: `POST`
 - **Content-Type**: `application/x-www-form-urlencoded`
 - **Parameters**:
@@ -208,7 +208,7 @@ Updates the name of a face cluster.
 
 Uploads a folder of photos to an event.
 
-- **URL**: `/face/folders/upload`
+- **URL**: `/photos/upload`
 - **Method**: `POST`
 - **Content-Type**: `multipart/form-data`
 - **Parameters**:
@@ -260,7 +260,7 @@ Uploads a folder of photos to an event.
 
 Retrieves a list of photo folders for an event.
 
-- **URL**: `/face/folders`
+- **URL**: `/photos/folders`
 - **Method**: `GET`
 - **Parameters**:
   - `event_id`: Event ID (optional, defaults to 1)
@@ -309,7 +309,7 @@ Retrieves a list of photo folders for an event.
 
 Retrieves all photos within a specific folder.
 
-- **URL**: `/face/folders/{folder_id}/photos`
+- **URL**: `/photos/folders/{folder_name}/photos`
 - **Method**: `GET`
 - **Parameters**:
   - `folder_id`: Folder ID (path parameter)
@@ -362,7 +362,7 @@ Retrieves all photos within a specific folder.
 
 Retrieves photos that match a specific attendee's face.
 
-- **URL**: `/face/attendee/photos/{attendee_id}`
+- **URL**: `/attendees/photos/{attendee_id}`
 - **Method**: `GET`
 - **Parameters**:
   - `attendee_id`: Attendee ID (path parameter)
@@ -420,7 +420,7 @@ Retrieves photos that match a specific attendee's face.
 
 Generates a ZIP file of photos matching an attendee.
 
-- **URL**: `/face/attendee/photos/download`
+- **URL**: `/attendees/photos/download-zip`
 - **Method**: `POST`
 - **Content-Type**: `application/x-www-form-urlencoded`
 - **Parameters**:
@@ -456,7 +456,7 @@ Generates a ZIP file of photos matching an attendee.
 
 Retrieves training analytics metrics.
 
-- **URL**: `/face/training/metrics`
+- **URL**: `/clustering/metrics`
 - **Method**: `GET`
 - **Parameters**:
   - `event_id`: Event ID (optional, for specific event metrics)
@@ -487,7 +487,7 @@ Retrieves training analytics metrics.
 
 Starts the face detection and clustering training process.
 
-- **URL**: `/face/training/start`
+- **URL**: `/clustering/start`
 - **Method**: `POST`
 - **Content-Type**: `application/x-www-form-urlencoded`
 - **Parameters**:
@@ -525,7 +525,7 @@ Starts the face detection and clustering training process.
 
 Retrieves all active and queued training jobs.
 
-- **URL**: `/face/training/active`
+- **URL**: `/clustering/active`
 - **Method**: `GET`
 
 #### Response
@@ -568,7 +568,7 @@ Retrieves all active and queued training jobs.
 
 Retrieves a list of all events.
 
-- **URL**: `/face/events`
+- **URL**: `/events`
 - **Method**: `GET`
 
 #### Response
@@ -605,7 +605,7 @@ Retrieves a list of all events.
 
 Creates a new event.
 
-- **URL**: `/face/events/create`
+- **URL**: `/events/create`
 - **Method**: `POST`
 - **Content-Type**: `application/x-www-form-urlencoded`
 - **Parameters**:

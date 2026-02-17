@@ -283,7 +283,7 @@ const OrganizerDashboard = () => {
         try {
             const folderName = `Upload_${new Date().toISOString().split('T')[0]}_${files.length}`;
             await photoAPI.uploadFolder(
-                files, folderName, activeEvent.id, '1',
+                files, folderName, activeEvent.id, user?.id?.toString() || '1',
                 (percent) => setUploadProgress(percent)
             );
             loadEvents(user.id);
@@ -359,7 +359,7 @@ const OrganizerDashboard = () => {
         if (!activeEvent) return;
         addToast("Preparing download package...", "processing");
         const API_BASE = 'http://localhost:8000';
-        window.location.href = `${API_BASE}/face/events/${activeEvent.id}/download-zip`;
+        window.location.href = `${API_BASE}/events/${activeEvent.id}/download-zip`;
     };
 
     const fetchPhotographers = async () => {
