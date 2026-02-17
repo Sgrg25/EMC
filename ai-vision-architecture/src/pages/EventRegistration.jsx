@@ -246,13 +246,31 @@ function EventRegistration() {
     if (submitted) {
         return (
             <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+                <style>
+                    {`
+                        @media (max-width: 960px) {
+                            .success-flex { flex-direction: column !important; }
+                            .success-col { 
+                                min-width: 0 !important; 
+                                width: 100% !important; 
+                                border: none !important; 
+                                padding: 2rem 1rem !important;
+                                align-items: center !important;
+                                text-align: center !important;
+                            }
+                            .banner-window { max-width: 90% !important; height: auto !important; aspect-ratio: 4/3 !important; }
+                            .qr-container { padding: 1.5rem !important; width: 100% !important; max-width: 300px !important; }
+                            .success-title { font-size: 1.5rem !important; }
+                        }
+                    `}
+                </style>
                 <BackgroundDecoration />
-                <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '2rem', paddingTop: '8rem' }}>
+                <div style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', padding: '1.5rem', paddingTop: '8rem' }}>
                     <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ width: '100%', maxWidth: '1080px' }}>
-                        <StandardCard style={{ display: 'flex', flexDirection: 'row', minHeight: '650px', flexWrap: 'wrap', overflow: 'hidden' }}>
-                            <div ref={posterRef} style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', width: '100%', background: 'white' }}>
+                        <StandardCard style={{ display: 'flex', flexDirection: 'row', minHeight: '650px', overflow: 'hidden' }}>
+                            <div ref={posterRef} className="success-flex" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', width: '100%', background: 'white' }}>
                                 {/* Left Side: Floating Banner Window & Name */}
-                                <div style={{ flex: '1.2', minWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', background: 'white' }}>
+                                <div className="success-col" style={{ flex: '1.2', minWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem', background: 'white' }}>
                                     <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#059669', background: '#ECFDF5', padding: '0.5rem 1rem', borderRadius: '100px', fontWeight: '700', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                                         <CheckCircle size={16} /> Event Created
                                     </div>
@@ -260,6 +278,7 @@ function EventRegistration() {
                                         initial={{ y: 20, opacity: 0 }}
                                         animate={{ y: 0, opacity: 1 }}
                                         whileHover={{ y: -5, transition: { duration: 0.2 } }}
+                                        className="banner-window"
                                         style={{
                                             width: '100%',
                                             maxWidth: '400px',
@@ -284,7 +303,7 @@ function EventRegistration() {
                                     </motion.div>
 
                                     <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-                                        <h3 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: '0 0 0.5rem 0' }}>
+                                        <h3 className="success-title" style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: '0 0 0.5rem 0' }}>
                                             {formData.eventName}
                                         </h3>
                                         {(formData.eventDate || formData.eventTime) && (
@@ -301,9 +320,9 @@ function EventRegistration() {
                                 </div>
 
                                 {/* Right Side: QR & Actions */}
-                                <div style={{ flex: '1', minWidth: '400px', display: 'flex', flexDirection: 'column', background: 'white' }}>
+                                <div className="success-col" style={{ flex: '1', minWidth: '400px', display: 'flex', flexDirection: 'column', background: 'white' }}>
                                     <div style={{ padding: '3rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                        <div style={{ background: '#F8FAFC', padding: '2rem', borderRadius: '32px', border: '1px dashed #CBD5E1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+                                        <div className="qr-container" style={{ background: '#F8FAFC', padding: '2.5rem', borderRadius: '32px', border: '1px dashed #CBD5E1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
                                             {qrCodeUrl && (
                                                 <img src={qrCodeUrl} alt="QR" style={{ width: '220px', height: '220px', borderRadius: '16px', background: 'white', padding: '12px', boxShadow: '0 8px 16px rgba(0,0,0,0.05)' }} />
                                             )}

@@ -129,7 +129,7 @@ const ClusterViewButton = ({ onClick, uniqueIdentities }) => {
             e.currentTarget.style.boxShadow = '0 4px 10px rgba(99, 102, 241, 0.25)';
           }}
         >
-          View Clusters
+          View Groups
           <svg 
             width="18" 
             height="18" 

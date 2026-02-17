@@ -95,9 +95,19 @@ async def upload_folder(
             photo_data_batch
         )
 
-    execute_update("UPDATE upload_jobs SET status = 'completed', completed_at = %s WHERE id = %s", (datetime.now(), upload_job_id))
+    # Finalize job stats to ensure they are correct even for small batches
+    # Using len(results) as it's the most reliable count of successfully processed items
+    final_uploaded = len(results)
+    final_processed = final_uploaded + failed_count
     
-    return {"status": "success", "uploaded": uploaded_count, "failed": failed_count, "job_id": upload_job_id}
+    logger.info(f"Finalizing Job {upload_job_id}: {final_uploaded} uploaded, {failed_count} failed")
+    
+    execute_update(
+        "UPDATE upload_jobs SET status = 'completed', completed_at = %s, photos_processed = %s, photos_uploaded = %s, photos_failed = %s, progress = 100 WHERE id = %s",
+        (datetime.now(), final_processed, final_uploaded, failed_count, upload_job_id)
+    )
+    
+    return {"status": "success", "uploaded": final_uploaded, "failed": failed_count, "job_id": upload_job_id}
 
 @router.get("/folders")
 async def get_folders(event_id: Optional[int] = None):
@@ -111,8 +121,78 @@ async def get_folders(event_id: Optional[int] = None):
 @router.get("/folders/{folder_name}/photos")
 async def get_folder_photos(folder_name: str, event_id: int):
     """Get all photos in a specific folder for an event"""
-    # Simplified: finding photos whose path contains the folder name
-    # In production, we'd join with upload_jobs or use a more explicit mapping
-    query = "SELECT * FROM photos WHERE event_id = %s AND file_path LIKE %s"
-    params = (event_id, f"%%/{folder_name}/%%")
-    return execute_query(query, params)
+    # Using a more permissive LIKE pattern to handle both / and \
+    # We look for the folder name as a directory component
+    query = """
+        SELECT * FROM photos 
+        WHERE event_id = %s 
+        AND (file_path LIKE %s OR file_path LIKE %s OR file_path LIKE %s)
+    """
+    # Patterns: /folder/, \folder\, or starting with folder/ (less likely but safe)
+    params = (event_id, f"%%/{folder_name}/%%", f"%%\\{folder_name}\\%%", f"%%{folder_name}/%%")
+    results = execute_query(query, params)
+    
+    # Final fallback: just match the string anywhere in the path for this event
+    if not results:
+        query = "SELECT * FROM photos WHERE event_id = %s AND file_path LIKE %s"
+        params = (event_id, f"%%{folder_name}%%")
+        results = execute_query(query, params)
+        
+    return results
+@router.delete("/folders/{folder_name}")
+async def delete_folder(folder_name: str, event_id: int):
+    """Delete a folder of photos from filesystem and database"""
+    logger.info(f"Deleting folder {folder_name} for event {event_id}")
+    
+    # 1. Get all photos in this folder
+    query = """
+        SELECT id, file_path FROM photos 
+        WHERE event_id = %s 
+        AND (file_path LIKE %s OR file_path LIKE %s)
+    """
+    params = (event_id, f"%%/{folder_name}/%%", f"%%\\{folder_name}\\%%")
+    photos = execute_query(query, params)
+    
+    if not photos:
+        # Fallback search
+        query = "SELECT id, file_path FROM photos WHERE event_id = %s AND file_path LIKE %s"
+        params = (event_id, f"%%{folder_name}%%")
+        photos = execute_query(query, params)
+    
+    if not photos:
+        # Check if there's an empty upload job at least
+        execute_update("DELETE FROM upload_jobs WHERE event_id = %s AND folder_name = %s", (event_id, folder_name))
+        return {"status": "success", "message": "No photos found, job record removed if existed"}
+
+    # 2. Delete files from disk
+    deleted_count = 0
+    for photo in photos:
+        rel_path = photo['file_path']
+        abs_path = os.path.join(BASE_DIR, rel_path)
+        try:
+            if os.path.exists(abs_path):
+                os.remove(abs_path)
+                deleted_count += 1
+        except Exception as e:
+            logger.error(f"Failed to delete file {abs_path}: {e}")
+
+    # 3. Clean up the directory if it's empty
+    event_folder_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", folder_name)
+    try:
+        if os.path.exists(event_folder_path) and not os.listdir(event_folder_path):
+            os.rmdir(event_folder_path)
+    except Exception as e:
+        logger.error(f"Failed to remove directory {event_folder_path}: {e}")
+
+    # 4. Delete entries from database
+    photo_ids = [p['id'] for p in photos]
+    if photo_ids:
+        # Using a simple loop or IN clause. execute_update handles one query.
+        # Better to use many or format a string for IN
+        id_placeholders = ', '.join(['%s'] * len(photo_ids))
+        execute_update(f"DELETE FROM photos WHERE id IN ({id_placeholders})", tuple(photo_ids))
+
+    # 5. Delete from upload_jobs
+    execute_update("DELETE FROM upload_jobs WHERE event_id = %s AND folder_name = %s", (event_id, folder_name))
+
+    return {"status": "success", "deleted_files": deleted_count, "db_records": len(photo_ids)}

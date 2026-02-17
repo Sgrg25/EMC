@@ -87,7 +87,7 @@ const TrainingAnalytics = ({ metrics, eventId = 1, onRefresh }) => {
             value={metrics.uniqueIdentities || metrics.unique_identities || '—'}
             clickable={hasIdentities}
             onClick={hasIdentities ? viewClusters : null}
-            hoverText={hasIdentities ? "Click to view clusters" : ""}
+            hoverText={hasIdentities ? "Click to view groups" : ""}
           />
           <MetricCard 
             title="Training Completion Status"

@@ -613,7 +613,7 @@ const OrganizerDashboard = () => {
                                     label="Guests Identified"
                                     value={trainingMetrics.unique_identities || 0}
                                     icon={Users}
-                                    subtext={`${trainingMetrics.attendee_count || stats.guests || 0} Expected`}
+                                    subtext={`${trainingMetrics.attendee_count || stats.guests || 0} Registered`}
                                     trend="up"
                                 />
                                 <MetricCard
@@ -649,7 +649,7 @@ const OrganizerDashboard = () => {
                                         <Play size={20} color="white" />
                                     </div>
                                     <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
-                                        <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '0.1rem' }}>Process Photos</h3>
+                                        <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'white', marginBottom: '0.1rem' }}>Identify People</h3>
                                         <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>Process photos to identify guest identities.</p>
                                     </div>
                                     {isTraining && (
@@ -685,7 +685,7 @@ const OrganizerDashboard = () => {
                                     </div>
                                     <div style={{ marginTop: 'auto' }}>
                                         <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.1rem' }}>
-                                            View Clusters
+                                            View Groups
                                         </h3>
                                         <p style={{ color: '#64748B', fontSize: '0.85rem' }}>Review identified identities.</p>
                                     </div>

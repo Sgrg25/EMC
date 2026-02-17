@@ -117,6 +117,48 @@ const PhotographerEventPage = () => {
     const [showCompleteModal, setShowCompleteModal] = useState(false);
     const [isMarkingComplete, setIsMarkingComplete] = useState(false);
 
+    // Folder View/Delete State
+    const [showViewModal, setShowViewModal] = useState(false);
+    const [selectedFolder, setSelectedFolder] = useState(null);
+    const [folderPhotos, setFolderPhotos] = useState([]);
+    const [loadingPhotos, setLoadingPhotos] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [folderToDelete, setFolderToDelete] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleViewFolder = async (folderName) => {
+        setSelectedFolder(folderName);
+        setShowViewModal(true);
+        setLoadingPhotos(true);
+        try {
+            const data = await photoAPI.getFolderPhotos(null, eventId, folderName);
+            setFolderPhotos(data || []);
+        } catch (error) {
+            console.error("Failed to load photos:", error);
+            addToast("Failed to load photos", "error");
+        } finally {
+            setLoadingPhotos(false);
+        }
+    };
+
+    const handleDeleteFolder = async () => {
+        if (!folderToDelete) return;
+        setIsDeleting(true);
+        try {
+            await photoAPI.deleteFolder(folderToDelete, eventId);
+            addToast("Folder deleted successfully", "success");
+            setShowDeleteModal(false);
+            setFolderToDelete(null);
+            await loadUploadHistory();
+            await loadEventData();
+        } catch (error) {
+            console.error("Failed to delete folder:", error);
+            addToast("Failed to delete folder", "error");
+        } finally {
+            setIsDeleting(false);
+        }
+    };
+
 
     useEffect(() => {
         const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
@@ -442,7 +484,8 @@ const PhotographerEventPage = () => {
                                             <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>SOURCE</th>
                                             <th style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>COUNT</th>
                                             <th className="hide-mobile" style={{ textAlign: 'left', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>DATE</th>
-                                            <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
+                                            <th style={{ textAlign: 'center', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>STATUS</th>
+                                            <th style={{ textAlign: 'right', padding: '1rem 1.5rem', fontWeight: '600', color: '#64748B', fontSize: '0.75rem', letterSpacing: '0.05em' }}>ACTIONS</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -461,7 +504,7 @@ const PhotographerEventPage = () => {
                                                     <td className="hide-mobile" style={{ padding: '1rem 1.5rem', color: '#94A3B8' }}>
                                                         {formatTime(job.created_at)}
                                                     </td>
-                                                    <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
+                                                    <td style={{ padding: '1rem 1.5rem', textAlign: 'center' }}>
                                                         {(() => {
                                                             const status = job.status?.toLowerCase() || '';
                                                             const isDone = status === 'completed' || status === 'success' || status === 'done';
@@ -480,6 +523,26 @@ const PhotographerEventPage = () => {
                                                                 </span>
                                                             );
                                                         })()}
+                                                    </td>
+                                                    <td style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>
+                                                        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                                            <button
+                                                                onClick={() => handleViewFolder(job.folder_name)}
+                                                                style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white', color: '#64748B', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                                title="View Photos"
+                                                            >
+                                                                <Eye size={16} />
+                                                            </button>
+                                                            {event?.photos_upload_complete !== 1 && !job.id?.toString().startsWith('virtual-') && (
+                                                                <button
+                                                                    onClick={() => { setFolderToDelete(job.folder_name); setShowDeleteModal(true); }}
+                                                                    style={{ padding: '0.4rem', borderRadius: '8px', border: '1px solid #FEE2E2', background: '#FEF2F2', color: '#DC2626', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                                    title="Delete Folder"
+                                                                >
+                                                                    <Trash2 size={16} />
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))
@@ -719,6 +782,132 @@ const PhotographerEventPage = () => {
                                             <>
                                                 <CheckCircle size={18} />
                                                 Yes, Finalize Upload
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Folder Photos Modal */}
+            <AnimatePresence>
+                {showViewModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{
+                            position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.7)',
+                            backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center',
+                            justifyContent: 'center', zIndex: 300, padding: '2rem'
+                        }}
+                        onClick={() => setShowViewModal(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.95, opacity: 0 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                background: 'white', borderRadius: '24px', width: '100%',
+                                maxWidth: '1000px', maxHeight: '85vh', display: 'flex',
+                                flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                            }}
+                        >
+                            <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>{selectedFolder}</h3>
+                                    <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.25rem' }}>{folderPhotos.length} Photos in this batch</div>
+                                </div>
+                                <button onClick={() => setShowViewModal(false)} style={{ background: '#F1F5F9', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748B' }}>
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div style={{ flex: 1, overflowY: 'auto', padding: '2rem' }}>
+                                {loadingPhotos ? (
+                                    <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        <AILoader active={true} text="FETCHING PHOTOS" />
+                                    </div>
+                                ) : (
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1.5rem' }}>
+                                        {folderPhotos.map((photo, i) => (
+                                            <motion.div
+                                                key={photo.id}
+                                                initial={{ opacity: 0, y: 10 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ delay: i * 0.05 }}
+                                                style={{ aspectRatio: '1', borderRadius: '12px', overflow: 'hidden', background: '#F8FAFC', border: '1px solid #F1F5F9' }}
+                                            >
+                                                <img
+                                                    src={`http://localhost:8000/${photo.file_path.replace(/\\/g, '/')}`}
+                                                    alt={photo.original_filename}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                    onError={(e) => e.target.src = 'https://via.placeholder.com/300?text=Error+Loading+Photo'}
+                                                />
+                                            </motion.div>
+                                        ))}
+                                        {folderPhotos.length === 0 && (
+                                            <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '4rem', color: '#94A3B8' }}>
+                                                <ImageIcon size={48} style={{ marginBottom: '1rem', opacity: 0.3 }} />
+                                                <p>No photos found in this folder.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Delete Folder Confirmation Modal */}
+            <AnimatePresence>
+                {showDeleteModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 300, padding: '1rem' }}
+                        onClick={() => !isDeleting && setShowDeleteModal(false)}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ background: 'white', borderRadius: '16px', maxWidth: '450px', width: '100%', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}
+                        >
+                            <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    <Trash2 size={24} />
+                                </div>
+                                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Delete Folder?</h3>
+                            </div>
+                            <div style={{ padding: '1.5rem' }}>
+                                <p style={{ fontSize: '0.95rem', color: '#64748B', lineHeight: 1.6, margin: 0 }}>
+                                    Are you sure you want to delete <strong style={{ color: '#1E293B' }}>{folderToDelete}</strong>?
+                                    This will permanently remove all photos in this folder from the event and the server.
+                                </p>
+                                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
+                                    <button
+                                        onClick={() => setShowDeleteModal(false)}
+                                        disabled={isDeleting}
+                                        style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', background: 'white', border: '1px solid #E2E8F0', color: '#64748B', fontSize: '0.9rem', fontWeight: '600', cursor: isDeleting ? 'not-allowed' : 'pointer' }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleDeleteFolder}
+                                        disabled={isDeleting}
+                                        style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', background: isDeleting ? '#94A3B8' : '#DC2626', border: 'none', color: 'white', fontSize: '0.9rem', fontWeight: '600', cursor: isDeleting ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                    >
+                                        {isDeleting ? 'Deleting...' : (
+                                            <>
+                                                <Trash2 size={18} /> Delete Folder
                                             </>
                                         )}
                                     </button>

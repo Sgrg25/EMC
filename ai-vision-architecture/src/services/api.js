@@ -228,6 +228,15 @@ export const photoAPI = {
     },
 
     /**
+     * Delete a folder and its photos
+     */
+    deleteFolder: async (folderName, eventId) => {
+        return apiCall(`/photos/folders/${folderName}?event_id=${eventId}`, {
+            method: 'DELETE',
+        });
+    },
+
+    /**
      * Get upload history for an event
      */
     getUploadHistory: async (eventId) => {
