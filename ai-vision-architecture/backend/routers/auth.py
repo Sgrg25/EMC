@@ -119,7 +119,7 @@ async def send_invitations(
     # 3. Queue background tasks for sending emails
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 
     # or we could make it a config. Using localhost:5173 as verified in other files.
-    frontend_origin = "http://localhost:5173" 
+    frontend_origin = "https://events.digitalnexusai.com" 
     
     count = 0
     for email in email_list:
