@@ -52,7 +52,7 @@ const AttendeeLogin = () => {
                     addToast("Welcome back!", "success");
                     // Add a small delay for the user to see the success state
                     setTimeout(() => {
-                        navigate(`/attendee/dashboard/attendee-${result.attendee_id}`);
+                        navigate(`/attendee/welcome/${result.attendee_id}`);
                     }, 800);
                 } else {
                     addToast("Email verified, but no account found.", "warning");

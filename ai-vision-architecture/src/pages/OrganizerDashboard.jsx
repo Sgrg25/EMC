@@ -358,7 +358,7 @@ const OrganizerDashboard = () => {
     const handleDownload = () => {
         if (!activeEvent) return;
         addToast("Preparing download package...", "processing");
-        const API_BASE = 'https://events.digitalnexusai.com/api';
+        const API_BASE = 'http://localhost:8000';
         window.location.href = `${API_BASE}/events/${activeEvent.id}/download-zip`;
     };
 
@@ -692,41 +692,84 @@ const OrganizerDashboard = () => {
                                 </motion.button>
                             </div>
 
-                            <div style={{
-                                background: 'white',
-                                border: '1px solid #E2E8F0',
-                                borderRadius: '16px',
-                                padding: '1.5rem', // Consistent padding
-                                flex: 1,
-                                minHeight: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                overflow: 'hidden'
-                            }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                    <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B' }}>Recent Activity</h3>
-                                    <button style={{ color: '#6366F1', background: 'none', border: 'none', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer' }}>View All</button>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+                                {/* Guest Uploads Card */}
+                                <div style={{
+                                    background: 'white',
+                                    border: '1px solid #E2E8F0',
+                                    borderRadius: '16px',
+                                    padding: '1.5rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    overflow: 'hidden',
+                                    height: '300px'
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                        <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                            <User size={16} /> Guest Uploads
+                                        </h3>
+                                        <span style={{ fontSize: '0.75rem', color: '#64748B', background: '#F1F5F9', padding: '0.2rem 0.6rem', borderRadius: '100px' }}>
+                                            {uploadHistory.filter(j => j.attendee_id).length} Uploads
+                                        </span>
+                                    </div>
+
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0', overflowY: 'auto' }}>
+                                        {uploadHistory.filter(j => j.attendee_id).length > 0 ? (
+                                            uploadHistory.filter(j => j.attendee_id).slice(0, 10).map((job, i) => (
+                                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.75rem 0', borderBottom: '1px solid #F1F5F9' }}>
+                                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                        <ImageIcon size={14} color="#6366F1" />
+                                                    </div>
+                                                    <div style={{ flex: 1 }}>
+                                                        <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>Guest Event Photo</div>
+                                                        <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos • {formatActivityTime(job.created_at)}</div>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.9rem' }}>
+                                                No guest uploads yet.
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
 
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0', overflowY: 'auto' }}>
-                                    {uploadHistory.length > 0 ? (
-                                        uploadHistory.slice(0, 10).map((job, i) => (
-                                            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.75rem 0', borderBottom: '1px solid #F1F5F9' }}>
-                                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                    <ImageIcon size={14} color="#64748B" />
+                                {/* Recent Activity Card */}
+                                <div style={{
+                                    background: 'white',
+                                    border: '1px solid #E2E8F0',
+                                    borderRadius: '16px',
+                                    padding: '1.5rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    overflow: 'hidden',
+                                    height: '300px'
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                        <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B' }}>Recent Activity</h3>
+                                        <button style={{ color: '#6366F1', background: 'none', border: 'none', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer' }}>View All</button>
+                                    </div>
+
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0', overflowY: 'auto' }}>
+                                        {uploadHistory.filter(j => !j.attendee_id).length > 0 ? (
+                                            uploadHistory.filter(j => !j.attendee_id).slice(0, 10).map((job, i) => (
+                                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.75rem 0', borderBottom: '1px solid #F1F5F9' }}>
+                                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                        <ImageIcon size={14} color="#64748B" />
+                                                    </div>
+                                                    <div style={{ flex: 1 }}>
+                                                        <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>{job.folder_name || 'Manual Upload'}</div>
+                                                        <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos uploaded</div>
+                                                    </div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatActivityTime(job.created_at)}</div>
                                                 </div>
-                                                <div style={{ flex: 1 }}>
-                                                    <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>{job.folder_name || 'Manual Upload'}</div>
-                                                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos uploaded</div>
-                                                </div>
-                                                <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatActivityTime(job.created_at)}</div>
+                                            ))
+                                        ) : (
+                                            <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.9rem' }}>
+                                                No recent upload activity.
                                             </div>
-                                        ))
-                                    ) : (
-                                        <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.9rem' }}>
-                                            No recent upload activity.
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             </div>
 
@@ -744,7 +787,7 @@ const OrganizerDashboard = () => {
                                 <div style={{ padding: '1rem', display: 'flex', justifyContent: 'center', background: 'white' }}>
                                     {activeEvent && (
                                         <img
-                                            src={activeEvent.qr_code_path ? `https://events.digitalnexusai.com/api${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                            src={activeEvent.qr_code_path ? `http://localhost:8000${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
                                             style={{ width: '140px', height: '140px', mixBlendMode: 'multiply' }}
                                             alt="QR"
                                         />
@@ -848,7 +891,7 @@ const OrganizerDashboard = () => {
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
                                             <img
-                                                src={activeEvent.qr_code_path ? `https://events.digitalnexusai.com/api${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                                src={activeEvent.qr_code_path ? `http://localhost:8000${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
                                                 alt="QR Code"
                                                 style={{ width: '200px', height: '200px', mixBlendMode: 'multiply' }}
                                             />

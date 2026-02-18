@@ -3,7 +3,7 @@
  * Connects frontend to FastAPI backend
  */
 
-const API_BASE = 'https://events.digitalnexusai.com/api';
+const API_BASE = 'http://localhost:8000';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}) {
@@ -161,6 +161,49 @@ export const attendeeAPI = {
         return apiCall('/attendees/photos/download-zip', {
             method: 'POST',
             body: formData,
+        });
+    },
+
+    /**
+     * Upload photos for an attendee
+     */
+    uploadPhotos: async (attendeeId, eventId, files, onProgress) => {
+        const formData = new FormData();
+        if (eventId) {
+            formData.append('event_id', eventId);
+        }
+
+        if (files) {
+            Array.from(files).forEach((file) => {
+                formData.append('files', file);
+            });
+        }
+
+        // Use XMLHttpRequest for progress tracking
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable && onProgress) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    onProgress(percent);
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve(JSON.parse(xhr.responseText));
+                } else {
+                    reject(new Error(`Upload failed: ${xhr.status}`));
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                reject(new Error('Upload failed'));
+            });
+
+            xhr.open('POST', `${API_BASE}/attendees/${attendeeId}/upload`);
+            xhr.send(formData);
         });
     },
 };

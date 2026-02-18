@@ -154,6 +154,9 @@ class TrainingService:
                             (face_record["photo_id"], cluster_id, x, y, w, h, confidence, quality)
                         )
 
+                # 4b. Match Clusters to Attendees
+                self.match_attendees_to_clusters(event_id, labels, face_records, cluster_map)
+
             # 5. Success update
             execute_update(
                 "UPDATE training_jobs SET status = 'completed', progress = 100, unique_identities = %s, completed_at = %s WHERE id = %s",
@@ -169,6 +172,65 @@ class TrainingService:
         finally:
             self.metrics["training_in_progress"] = False
             self.metrics["last_training_timestamp"] = datetime.now().isoformat()
+
+    def match_attendees_to_clusters(self, event_id, labels, face_records, cluster_map):
+        """Link attendees to discovered clusters based on embedding similarity"""
+        try:
+            logger.info("Matching attendees to clusters...")
+            # 1. Calculate Cluster Centroids
+            cluster_centroids = {}
+            cluster_counts = {}
+            
+            for idx, label in enumerate(labels):
+                if label not in cluster_centroids:
+                    cluster_centroids[label] = np.zeros_like(face_records[idx]['embedding'])
+                    cluster_counts[label] = 0
+                cluster_centroids[label] += face_records[idx]['embedding']
+                cluster_counts[label] += 1
+                
+            for label in cluster_centroids:
+                cluster_centroids[label] /= cluster_counts[label]
+                # Normalize centroid
+                norm = np.linalg.norm(cluster_centroids[label])
+                if norm > 0:
+                    cluster_centroids[label] /= norm
+
+            # 2. Get Attendees
+            attendees = execute_query("SELECT id, face_embedding_path FROM attendees WHERE event_id = %s AND face_embedding_path IS NOT NULL", (event_id,))
+            
+            for attendee in attendees:
+                full_path = os.path.join(BASE_DIR, attendee['face_embedding_path'])
+                if not os.path.exists(full_path): continue
+                
+                try:
+                    attendee_embedding = np.load(full_path)
+                    # Normalize attendee embedding
+                    attendee_norm = np.linalg.norm(attendee_embedding)
+                    if attendee_norm > 0:
+                        attendee_embedding /= attendee_norm
+                        
+                    best_match_label = None
+                    min_dist = 0.6 # Strict threshold for identity matching
+                    
+                    for label, centroid in cluster_centroids.items():
+                        dist = np.linalg.norm(attendee_embedding - centroid)
+                        if dist < min_dist:
+                            min_dist = dist
+                            best_match_label = label
+                            
+                    if best_match_label is not None:
+                        cluster_id = cluster_map[best_match_label]
+                        execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
+                        logger.info(f"Matched attendee {attendee['id']} to cluster {cluster_id}")
+                    else:
+                        pass
+                        # logger.info(f"No match found for attendee {attendee['id']}")
+                        
+                except Exception as e:
+                    logger.error(f"Error matching attendee {attendee['id']}: {e}")
+                    
+        except Exception as e:
+             logger.error(f"Error in match_attendees_to_clusters: {e}")
 
 # Singleton instance
 training_service = TrainingService()

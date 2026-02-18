@@ -164,14 +164,14 @@ function EventRegistration() {
             }
 
             if (result?.qr_code_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 

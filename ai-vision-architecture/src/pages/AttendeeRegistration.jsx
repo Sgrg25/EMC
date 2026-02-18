@@ -144,10 +144,15 @@ function AttendeeRegistration() {
             const blob = await response.blob();
             const { attendeeAPI } = await import('../services/api.js');
             const result = await attendeeAPI.register(formData, blob);
-            setSubmitted(true);
-            addToast("Registration complete. Welcome.", "success");
 
-            // Removed auto-redirect to allow user to see success message and login manually later.
+            if (result.status === 'success' && result.id) {
+                addToast("Registration complete. Welcome!", "success");
+                setTimeout(() => {
+                    navigate(`/attendee/welcome/${result.id}`);
+                }, 800);
+            } else {
+                throw new Error(result.message || 'Registration failed');
+            }
 
         } catch (err) {
             console.error('Registration error:', err);

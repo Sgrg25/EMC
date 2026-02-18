@@ -13,6 +13,7 @@ import HomePage from './pages/HomePage';
 import EventRegistration from './pages/EventRegistration';
 import AttendeeRegistration from './pages/AttendeeRegistration';
 import AttendeeLogin from './pages/AttendeeLogin';
+import AttendeeWelcome from './pages/AttendeeWelcome';
 import AttendeeDashboard from './pages/AttendeeDashboard';
 import PhotoUpload from './pages/PhotoUpload';
 import Dashboard from './pages/Dashboard';
@@ -98,6 +99,7 @@ function App() {
         <Route path="/event-registration" element={<EventRegistration />} />
         <Route path="/attendee-registration" element={<AttendeeRegistration />} />
         <Route path="/attendee/login" element={<AttendeeLogin />} />
+        <Route path="/attendee/welcome/:attendeeId" element={<AttendeeWelcome />} />
         <Route path="/attendee/dashboard/:clusterId" element={<AttendeeDashboard />} />
         <Route path="/photo-upload" element={<PhotoUpload />} />
         <Route path="/dashboard" element={<Dashboard />} />

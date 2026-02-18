@@ -64,16 +64,48 @@ async def register_attendee(
         logger.error(f"Attendee registration failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/{attendee_id}")
+async def get_attendee_details(attendee_id: int):
+    """Get attendee details by ID"""
+    query = "SELECT * FROM attendees WHERE id = %s"
+    results = execute_query(query, (attendee_id,))
+    if not results:
+        raise HTTPException(status_code=404, detail="Attendee not found")
+    return {"status": "success", "attendee": results[0]}
+
 @router.get("/{attendee_id}/photos")
-async def get_attendee_photos(attendee_id: str, event_id: Optional[int] = None):
-    """Get photos for an attendee via face matching"""
-    # Simplified logic: fetching from face_matches table
-    query = """
-        SELECT photo_id FROM face_matches WHERE attendee_id = %s
-    """
-    matches = execute_query(query, (attendee_id,))
-    photo_ids = [m['photo_id'] for m in matches]
-    return {"status": "success", "faces": photo_ids, "total": len(photo_ids)}
+async def get_attendee_photos(attendee_id: int, event_id: Optional[int] = None):
+    """Get photos for an attendee via face matching (linked cluster)"""
+    try:
+        # 1. Get attendee's cluster_id
+        attendee = execute_query("SELECT cluster_id FROM attendees WHERE id = %s", (attendee_id,))
+        if not attendee:
+            raise HTTPException(status_code=404, detail="Attendee not found")
+        
+        cluster_id = attendee[0].get('cluster_id')
+        faces = []
+        
+        # 2. If cluster_id exists, fetch matching faces
+        if cluster_id:
+            query = """
+                SELECT f.id, p.file_path as photo_url 
+                FROM faces f 
+                JOIN photos p ON f.photo_id = p.id 
+                WHERE f.person_cluster_id = %s
+            """
+            # Note: Assuming 'person_cluster_id' is the column name in faces table as seen in clustering.py
+            results = execute_query(query, (cluster_id,))
+            faces.extend(results)
+            
+        # 3. Optionally include photos uploaded by this attendee (if desired)
+        # query_uploads = "SELECT id, file_path as photo_url FROM photos WHERE attendee_id = %s"
+        # uploads = execute_query(query_uploads, (attendee_id,))
+        # faces.extend(uploads)
+        
+        return {"status": "success", "faces": faces, "total": len(faces)}
+    except Exception as e:
+        logger.error(f"Error fetching attendee photos: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/recognize")
 async def recognize_attendee(file: UploadFile = File(...)):
@@ -137,3 +169,97 @@ async def download_attendee_photos_zip(photo_ids: List[int], filename: str = "ph
                     zipf.write(full_path, os.path.basename(full_path))
     
     return FileResponse(zip_path, filename=f"{filename}.zip")
+
+@router.post("/{attendee_id}/upload")
+async def upload_attendee_photos(
+    attendee_id: int,
+    event_id: Optional[int] = Form(None),
+    files: List[UploadFile] = File(...)
+):
+    """Upload photos from an attendee"""
+    try:
+        # 0. If event_id is missing, look it up
+        if event_id is None:
+            attendee = execute_query("SELECT event_id FROM attendees WHERE id = %s", (attendee_id,))
+            if not attendee:
+                raise HTTPException(status_code=404, detail="Attendee not found")
+            event_id = attendee[0]['event_id']
+
+        # 1. Create Upload Job
+        # We use a distinct folder name convention for attendee uploads
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        folder_name = f"attendee_{attendee_id}_{timestamp}"
+        
+        upload_job_id = execute_insert(
+            "INSERT INTO upload_jobs (event_id, attendee_id, folder_name, status, total_photos, started_at) VALUES (%s, %s, %s, %s, %s, %s)",
+            (event_id, attendee_id, folder_name, 'in_progress', len(files), datetime.now())
+        )
+
+        # 2. Setup Directory
+        from config import UPLOADS_DIR
+        event_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", "attendee_uploads", folder_name)
+        os.makedirs(event_path, exist_ok=True)
+
+        uploaded_count = 0
+        failed_count = 0
+        photo_data_batch = []
+        
+        for file in files:
+            try:
+                ext = os.path.splitext(file.filename)[1].lower()
+                if ext not in ['.jpg', '.jpeg', '.png', '.webp']:
+                    failed_count += 1
+                    continue
+                
+                unique_name = f"{uuid.uuid4()}{ext}"
+                file_path = os.path.join(event_path, unique_name)
+                
+                # Save file
+                with open(file_path, "wb") as buffer:
+                    content = await file.read()
+                    buffer.write(content)
+                
+                # Prepare DB record
+                relative_path = os.path.relpath(file_path, BASE_DIR)
+                size = os.path.getsize(file_path)
+                
+                photo_data_batch.append((
+                    event_id, 
+                    relative_path, 
+                    file.filename, 
+                    file.content_type or 'image/jpeg', 
+                    size, 
+                    datetime.now(),
+                    attendee_id # populate attendee_id column in photos
+                ))
+                uploaded_count += 1
+            except Exception as e:
+                logger.error(f"Failed to save {file.filename}: {e}")
+                failed_count += 1
+        
+        # 3. Batch Insert into Photos
+        if photo_data_batch:
+            from database import execute_many
+            # Note: Added attendee_id to the insert columns
+            execute_many(
+                "INSERT INTO photos (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date, attendee_id) VALUES (%s, NULL, %s, %s, %s, %s, %s, %s)",
+                photo_data_batch
+            )
+
+        # 4. Update Job Status
+        status = 'completed' if failed_count == 0 else 'completed_with_errors'
+        execute_update(
+            "UPDATE upload_jobs SET status = %s, progress = 100, photos_processed = %s, photos_uploaded = %s, photos_failed = %s, completed_at = %s WHERE id = %s",
+            (status, len(files), uploaded_count, failed_count, datetime.now(), upload_job_id)
+        )
+        
+        return {
+            "status": "success", 
+            "uploaded": uploaded_count, 
+            "failed": failed_count, 
+            "job_id": upload_job_id
+        }
+        
+    except Exception as e:
+        logger.error(f"Attendee upload failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
