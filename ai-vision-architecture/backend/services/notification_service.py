@@ -45,7 +45,8 @@ class NotificationService:
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly with /ZAF/ base path
             # registration_url_base is https://events.digitalnexusai.com
-            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
+            # Redirect to Single Event Landing page: /event/{event_id}
+            registration_url = f"{registration_url_base}/ZAF/event/{event_id}?email={email}"
                         
             args = ["node", script_path, email, subject, event_name, registration_url]
             if qr_code_path:
@@ -93,6 +94,36 @@ class NotificationService:
         except Exception as e:
             logger.error(f"Error sending OTP email: {e}")
             return False
+
+    @staticmethod
+    def send_organizer_processing_complete(email: str, event_name: str, dashboard_url: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "completion_service.js")
+            result = subprocess.run(
+                ["node", script_path, email, event_name, dashboard_url],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Organizer processing completion email sent to {email}")
+            else:
+                logger.error(f"Failed to send organizer processing notification: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in organizer processing notification: {e}")
+
+    @staticmethod
+    def send_attendee_processing_complete(email: str, attendee_name: str, event_name: str, dashboard_url: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "attendee_notification.js")
+            result = subprocess.run(
+                ["node", script_path, email, attendee_name, event_name, dashboard_url],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Attendee processing completion email sent to {email}")
+            else:
+                logger.error(f"Failed to send attendee processing notification: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in attendee processing notification: {e}")
 
 # Singleton instance
 notification_service = NotificationService()

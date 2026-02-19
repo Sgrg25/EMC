@@ -41,10 +41,12 @@ async def register_attendee(
         # For now, we perform detection here as in the monolith
         
         # InsightFace expects BGR (which cv2.imdecode returns)
-        # Previously we converted to RGB which caused poor detection
-        embedding = face_service.get_embedding(img)
-        if embedding is None:
+        # Get embedding from face record
+        face_record = face_service.get_embedding(img)
+        if face_record is None:
             raise HTTPException(status_code=400, detail="No face detected")
+        
+        embedding = face_record['embedding']
 
         # Save Embedding
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -64,16 +66,44 @@ async def register_attendee(
         logger.error(f"Attendee registration failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/{attendee_id}")
+async def get_attendee(attendee_id: int):
+    """Get attendee details"""
+    attendee = execute_query("SELECT id, name, email FROM attendees WHERE id = %s", (attendee_id,))
+    if not attendee:
+        raise HTTPException(status_code=404, detail="Attendee not found")
+    return {"status": "success", "attendee": attendee[0]}
+
 @router.get("/{attendee_id}/photos")
 async def get_attendee_photos(attendee_id: str, event_id: Optional[int] = None):
     """Get photos for an attendee via face matching"""
-    # Simplified logic: fetching from face_matches table
+    # Use the cluster_id link established in training_service
     query = """
-        SELECT photo_id FROM face_matches WHERE attendee_id = %s
+        SELECT p.id as photo_id, p.file_path 
+        FROM faces f 
+        JOIN photos p ON f.photo_id = p.id
+        WHERE f.person_cluster_id = (SELECT cluster_id FROM attendees WHERE id = %s)
     """
     matches = execute_query(query, (attendee_id,))
-    photo_ids = [m['photo_id'] for m in matches]
-    return {"status": "success", "faces": photo_ids, "total": len(photo_ids)}
+    
+    # Format for frontend (AttendeeDashboard.jsx expects faces array with photo_url)
+    formatted_faces = []
+    for m in matches:
+        formatted_faces.append({
+            "photo_id": m['photo_id'],
+            "photo_url": m['file_path'] # Return the path (e.g. uploads/event_1/...)
+        })
+
+    # Fetch attendee name for the dashboard
+    attendee = execute_query("SELECT name FROM attendees WHERE id = %s", (attendee_id,))
+    attendee_name = attendee[0]['name'] if attendee else "Guest"
+
+    return {
+        "status": "success", 
+        "faces": formatted_faces, 
+        "total": len(formatted_faces),
+        "attendee_name": attendee_name
+    }
 
 @router.post("/recognize")
 async def recognize_attendee(file: UploadFile = File(...)):
@@ -84,10 +114,12 @@ async def recognize_attendee(file: UploadFile = File(...)):
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         
-        # 2. Get embedding
-        embedding = face_service.get_embedding(img)
-        if embedding is None:
+        # 2. Get embedding from face record
+        face_record = face_service.get_embedding(img)
+        if face_record is None:
             return {"status": "error", "message": "No face detected in photo"}
+            
+        embedding = face_record['embedding']
             
         # 3. Search for matches in clusters
         # Logic: find clusters whose centroids are close to this embedding

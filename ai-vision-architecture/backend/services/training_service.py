@@ -109,6 +109,14 @@ class TrainingService:
                 # Update progress
                 execute_update("UPDATE training_jobs SET progress = 85 WHERE id = %s", (training_job_id,))
                 
+                # Calculate cluster centroids for signatures and matching
+                centroids = {}
+                for label in np.unique(labels):
+                    mask = labels == label
+                    c_vars = embeddings_array[mask]
+                    centroid = np.mean(c_vars, axis=0)
+                    centroids[label] = centroid / (np.linalg.norm(centroid) + 1e-10)
+
                 # Save clusters and associate faces
                 cluster_map = {}  # Map label -> DB ID
                 cluster_thumbnails = {}  # Map label -> best quality face
@@ -122,9 +130,10 @@ class TrainingService:
                 for label in np.unique(labels):
                     cluster_name = f"Person_{int(label) + 1}"
                     thumbnail_photo_id = cluster_thumbnails[label]['photo_id']
+                    signature = centroids[label].astype(np.float32).tobytes() # Convert centroid to bytes
                     cluster_id = execute_insert(
-                        "INSERT INTO people_clusters (event_id, cluster_name, thumbnail_photo_id) VALUES (%s, %s, %s)",
-                        (event_id, cluster_name, thumbnail_photo_id)
+                        "INSERT INTO people_clusters (event_id, cluster_name, thumbnail_photo_id, signature) VALUES (%s, %s, %s, %s)",
+                        (event_id, cluster_name, thumbnail_photo_id, signature)
                     )
                     cluster_map[label] = cluster_id
 
@@ -160,8 +169,93 @@ class TrainingService:
                 (unique_identities, datetime.now(), training_job_id)
             )
             
-            # 6. Notify
-            # notification_service.send_organizer_completion(...)
+            # 6. Notify Organizer
+            try:
+                event_info = execute_query(
+                    "SELECT e.name, u.email FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
+                    (event_id,)
+                )
+                if event_info:
+                    notification_service.send_organizer_processing_complete(
+                        event_info[0]['email'],
+                        event_info[0]['name'],
+                        f"https://events.digitalnexusai.com/ZAF/organizer/dashboard"
+                    )
+            except Exception as e:
+                logger.error(f"Failed to notify organizer: {e}")
+
+            # 7. Notify Attendees
+            try:
+                # Re-fetch event name just in case Step 6 was skipped or failed
+                event_name = "Your Event"
+                event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
+                if event_res: event_name = event_res[0]['name']
+
+                # Reuse pre-calculated centroids for attendee matching
+                if np.unique(labels).size > 0:
+                    attendees = execute_query(
+                        "SELECT id, name, email, face_embedding_path FROM attendees WHERE event_id = %s",
+                        (event_id,)
+                    )
+                    
+                    if attendees:
+                        logger.info(f"Checking matching for {len(attendees)} attendees and {len(centroids)} clusters")
+                        for attendee in attendees:
+                            emb_path = attendee['face_embedding_path']
+                            full_emb_path = os.path.join(BASE_DIR, emb_path)
+                            if not os.path.exists(full_emb_path):
+                                logger.warning(f"Embedding file not found for attendee {attendee['email']} at {full_emb_path}")
+                                continue
+                            
+                            try:
+                                # allow_pickle=True handles legacy registrations that saved dicts
+                                attendee_data = np.load(full_emb_path, allow_pickle=True)
+                                
+                                # Safety: handle both 0-d object arrays (pickled dict) and raw arrays
+                                if attendee_data.ndim == 0:
+                                    # If it's a 0-d array, it's likely the pickled face_record dict
+                                    data_item = attendee_data.item()
+                                    if isinstance(data_item, dict) and 'embedding' in data_item:
+                                        attendee_emb = np.array(data_item['embedding'])
+                                    else:
+                                        attendee_emb = np.array(data_item)
+                                else:
+                                    # Regular array
+                                    attendee_emb = attendee_data
+
+                                # Normalize for cosine similarity
+                                attendee_emb = attendee_emb.astype(np.float32)
+                                attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
+                                
+                                best_label = None
+                                max_sim = 0.65 # Matching threshold
+                                
+                                for label, centroid in centroids.items():
+                                    sim = np.dot(attendee_emb, centroid)
+                                    if sim > max_sim:
+                                        max_sim = sim
+                                        best_label = label
+                                
+                                if best_label is not None:
+                                    cluster_id = cluster_map[best_label]
+                                    logger.info(f"Match found! Attendee {attendee['email']} matched with cluster {best_label} (Sim: {max_sim:.4f})")
+                                    
+                                    # Link attendee to cluster
+                                    execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
+                                    
+                                    # Send notification
+                                    notification_service.send_attendee_processing_complete(
+                                        attendee['email'],
+                                        attendee['name'],
+                                        event_name,
+                                        "https://events.digitalnexusai.com/ZAF/attendee/login"
+                                    )
+                                else:
+                                    logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")
+                            except Exception as e:
+                                logger.error(f"Error processing attendee {attendee['email']}: {e}")
+            except Exception as e:
+                logger.error(f"Failed to notify attendees: {e}")
 
         except Exception as e:
             logger.error(f"Training failed: {e}")

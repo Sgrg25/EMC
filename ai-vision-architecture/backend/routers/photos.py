@@ -9,6 +9,7 @@ from typing import List, Optional
 
 from config import BASE_DIR, UPLOADS_DIR
 from database import execute_query, execute_insert, execute_update
+from services.notification_service import notification_service
 
 logger = logging.getLogger("photos_router")
 
@@ -107,6 +108,23 @@ async def upload_folder(
         (datetime.now(), final_processed, final_uploaded, failed_count, upload_job_id)
     )
     
+    # Notify Organizer
+    try:
+        event_data = execute_query(
+            "SELECT e.name, u.email as organizer_email, (SELECT full_name FROM users WHERE id = %s) as photographer_name "
+            "FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
+            (int(photographer_id), int(event_id))
+        )
+        if event_data:
+            notification_service.send_organizer_upload_complete(
+                event_data[0]['organizer_email'],
+                event_data[0]['name'],
+                event_data[0]['photographer_name'] or "Photographer",
+                "https://events.digitalnexusai.com/ZAF/organizer/dashboard"
+            )
+    except Exception as e:
+        logger.error(f"Failed to trigger organizer notification: {e}")
+
     return {"status": "success", "uploaded": final_uploaded, "failed": failed_count, "job_id": upload_job_id}
 
 @router.get("/folders")

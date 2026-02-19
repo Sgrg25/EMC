@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, MapPin, Mail, ArrowRight, Lock, CheckCircle, AlertCircle, QrCode, Download, Camera, Clock } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -40,6 +40,7 @@ function SingleEventLanding() {
     const { eventId } = useParams();
     const navigate = useNavigate();
     const { addToast } = useToast();
+    const location = useLocation();
 
     const [event, setEvent] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -76,10 +77,11 @@ function SingleEventLanding() {
         const fetchEvent = async () => {
             try {
                 const result = await eventAPI.getById(eventId);
-                if (result.status === 'success') {
-                    setEvent(result.event);
-                    if (result.event.qr_code_path) {
-                        setQrCodeUrl(`${apiUrl}${result.event.qr_code_path}`);
+                // Fix: The API returns the event object directly, not wrapped in {status: 'success', event: ...}
+                if (result && result.id) {
+                    setEvent(result);
+                    if (result.qr_code_path) {
+                        setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
                     } else {
                         await generateQRCode(eventId);
                     }
@@ -96,6 +98,17 @@ function SingleEventLanding() {
 
         if (eventId) fetchEvent();
     }, [eventId]);
+
+    // Handle email query parameter
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        const emailParam = params.get('email');
+        if (emailParam) {
+            setEmail(emailParam);
+            setShowAuth(true);
+            addToast(`Welcome! Identity verification started for ${emailParam}`, 'info');
+        }
+    }, [location.search]);
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -239,7 +252,7 @@ function SingleEventLanding() {
                                 }}
                             >
                                 <Mail size={20} />
-                                Access Your Gallery
+                                Access my Gallery
                             </motion.button>
                         </div>
                     </motion.div>

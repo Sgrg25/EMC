@@ -113,11 +113,14 @@ CREATE TABLE IF NOT EXISTS `attendees` (
     `email` VARCHAR(255) NOT NULL,
     `phone` VARCHAR(50),
     `face_embedding_path` VARCHAR(255),
+    `cluster_id` INT UNSIGNED NULL,
     `consent` BOOLEAN DEFAULT FALSE,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `attendees_event_id_index` (`event_id`),
-    CONSTRAINT `fk_attendees_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
+    KEY `attendees_cluster_id_index` (`cluster_id`),
+    CONSTRAINT `fk_attendees_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_attendees_cluster_id` FOREIGN KEY (`cluster_id`) REFERENCES `people_clusters` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------
@@ -152,7 +155,8 @@ CREATE TABLE IF NOT EXISTS `people_clusters` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `event_id` INT UNSIGNED NOT NULL,
   `cluster_name` VARCHAR(255) NULL,
-  `thumbnail_photo_id` INT UNSIGNED NULL, -- Added
+  `thumbnail_photo_id` INT UNSIGNED NULL,
+  `signature` BLOB NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -188,6 +192,7 @@ CREATE TABLE IF NOT EXISTS `faces` (
 CREATE TABLE IF NOT EXISTS `training_jobs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `event_id` INT UNSIGNED NOT NULL,
+  `admin_id` INT UNSIGNED NULL,
   `status` VARCHAR(50) DEFAULT 'queued',
   `progress` INT DEFAULT 0,
   `photos_processed` INT DEFAULT 0,
@@ -200,8 +205,10 @@ CREATE TABLE IF NOT EXISTS `training_jobs` (
   `error_message` TEXT NULL,
   PRIMARY KEY (`id`),
   KEY `training_jobs_event_id_index` (`event_id`),
+  KEY `training_jobs_admin_id_index` (`admin_id`),
   KEY `training_jobs_status_index` (`status`),
-  CONSTRAINT `fk_training_jobs_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_training_jobs_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_training_jobs_admin_id` FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Upload Jobs
