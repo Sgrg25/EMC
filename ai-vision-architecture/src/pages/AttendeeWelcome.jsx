@@ -18,10 +18,14 @@ const AttendeeWelcome = () => {
 
 
     useEffect(() => {
+        let isMounted = true;
+
         const fetchDetails = async () => {
             try {
                 const data = await attendeeAPI.getDetails(attendeeId);
-                if (data.status === 'success' && data.attendee) {
+                if (isMounted && data.status === 'success' && data.attendee) {
+                    console.log("Fetched attendee:", data.attendee);
+                    console.log("Event Status:", data.attendee.event_status);
                     setEventStatus(data.attendee.event_status || 'active');
                     setEventName(data.attendee.event_name || 'Event');
                 }
@@ -32,8 +36,17 @@ const AttendeeWelcome = () => {
 
         if (attendeeId) {
             fetchDetails();
-        }
 
+            // Poll for status updates every 5 seconds
+            const pollInterval = setInterval(fetchDetails, 5000);
+            return () => {
+                isMounted = false;
+                clearInterval(pollInterval);
+            };
+        }
+    }, [attendeeId]);
+
+    useEffect(() => {
         // Trigger confetti on mount
         const duration = 3000;
         const animationEnd = Date.now() + duration;
@@ -54,7 +67,7 @@ const AttendeeWelcome = () => {
         }, 250);
 
         return () => clearInterval(interval);
-    }, [attendeeId]);
+    }, []);
 
     const handleGoToGallery = () => {
         navigate(`/attendee/dashboard/attendee-${attendeeId}`);
@@ -246,9 +259,10 @@ const AttendeeWelcome = () => {
             buttonDisabled = true;
             message = "We are getting everything ready! The gallery will be available once the event begins. Stay tuned for some amazing clicks.";
         } else if (eventStatus === 'active') {
-            buttonText = "Gallery Coming Soon";
-            buttonDisabled = true;
-            message = "The event is live! We are curating the best moments. The gallery will be available soon.";
+            // Treat 'active' as ready/enabled if not explicitly 'pre-event' or 'processing'
+            buttonText = "Go to My Gallery";
+            buttonDisabled = false;
+            message = "The event is live! You can view the gallery now.";
         } else if (eventStatus === 'processing') {
             buttonText = "Processing the photos";
             buttonDisabled = true;
@@ -272,6 +286,7 @@ const AttendeeWelcome = () => {
     };
 
     const { buttonText, buttonDisabled, buttonIcon, message } = getStatusContent();
+    const isUploadDisabled = isUploading || eventStatus === 'processing' || eventStatus === 'completed';
 
     return (
         <div style={{
@@ -362,32 +377,30 @@ const AttendeeWelcome = () => {
                             multiple
                             accept="image/*"
                             onChange={handleFileSelect}
+                            disabled={isUploadDisabled}
                         />
                         <motion.button
-                            whileHover={!buttonDisabled ? { scale: 1.02, translateY: -2 } : {}} // Optional: strictly restrict upload too?
-                            // User asked to disable "Go to my Photos". Did they want to disable upload too?
-                            // "When the state is pre-event disable the button "Go to my Photos", and also add some professional, soft and user friendly text in that page"
-                            // Usually pre-event means users CAN register and upload selfies/photos, but gallery isn't ready.
-                            // So I will keep Upload enabled unless specified otherwise.
-                            whileTap={{ scale: 0.98 }}
-                            onClick={handleUploadClick}
-                            disabled={isUploading}
+                            whileHover={!isUploadDisabled ? { scale: 1.02, translateY: -2 } : {}}
+                            whileTap={!isUploadDisabled ? { scale: 0.98 } : {}}
+                            onClick={!isUploadDisabled ? handleUploadClick : undefined}
+                            disabled={isUploadDisabled}
                             style={{
                                 width: '100%',
                                 padding: '1.25rem',
                                 borderRadius: '16px',
                                 background: 'white',
-                                color: '#1E293B',
+                                color: isUploadDisabled ? '#94A3B8' : '#1E293B',
                                 border: '2px solid #E2E8F0',
                                 fontSize: '1.1rem',
                                 fontWeight: '600',
-                                cursor: 'pointer',
+                                cursor: isUploadDisabled ? 'not-allowed' : 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                transition: 'all 0.2s'
+                                transition: 'all 0.2s',
+                                opacity: isUploadDisabled ? 0.7 : 1
                             }}
                         >
                             {isUploading ? <Loader2 size={24} className="spin-slow" /> : <Upload size={24} />}
-                            Upload Photos
+                            {eventStatus === 'processing' || eventStatus === 'completed' ? 'Uploads Closed' : 'Upload Photos'}
                         </motion.button>
                     </div>
                 </div>

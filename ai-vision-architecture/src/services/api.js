@@ -141,6 +141,13 @@ export const attendeeAPI = {
     },
 
     /**
+     * Get attendee details
+     */
+    getDetails: async (attendeeId) => {
+        return apiCall(`/attendees/${attendeeId}`);
+    },
+
+    /**
      * Get attendee's matched photos
      */
     getPhotos: async (attendeeId, eventId) => {

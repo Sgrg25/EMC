@@ -335,8 +335,19 @@ function AttendeeRegistration() {
                                             placeholder="EVT-XXXXXX"
                                             value={formData.eventId}
                                             onChange={handleChange}
+                                            readOnly={!!searchParams.get('eventId')}
                                             required
-                                            style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC' }}
+                                            style={{
+                                                width: '100%',
+                                                padding: '0.75rem 1rem',
+                                                borderRadius: '8px',
+                                                border: '1px solid #E2E8F0',
+                                                fontSize: '1rem',
+                                                outline: 'none',
+                                                background: searchParams.get('eventId') ? '#F1F5F9' : '#F8FAFC',
+                                                cursor: searchParams.get('eventId') ? 'not-allowed' : 'text',
+                                                color: searchParams.get('eventId') ? '#94A3B8' : '#1E293B'
+                                            }}
                                         />
                                     </div>
 

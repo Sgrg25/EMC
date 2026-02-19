@@ -40,6 +40,9 @@ class TrainingService:
         self.metrics["training_in_progress"] = True
         
         try:
+            # Update event status to processing
+            execute_update("UPDATE events SET status = 'processing' WHERE id = %s", (event_id,))
+
             # 1. Cleanup old data
             execute_update("DELETE FROM people_clusters WHERE event_id = %s", (event_id,))
             
@@ -171,6 +174,9 @@ class TrainingService:
                 "UPDATE training_jobs SET status = 'completed', progress = 100, unique_identities = %s, completed_at = %s WHERE id = %s",
                 (unique_identities, datetime.now(), training_job_id)
             )
+
+            # Update event status to completed
+            execute_update("UPDATE events SET status = 'completed' WHERE id = %s", (event_id,))
             
             # 6. Notify Organizer
             try:

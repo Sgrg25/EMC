@@ -132,7 +132,8 @@ async def get_folders(event_id: Optional[int] = None):
     """Get list of photo folders for an event"""
     # Simplified logic based on DB photos grouped by path prefix or similar
     # In the original app, it scans directories or queries upload_jobs
-    query = "SELECT DISTINCT folder_name FROM upload_jobs WHERE event_id = %s"
+    # Filter out attendee uploads (folders starting with attendee_)
+    query = "SELECT DISTINCT folder_name FROM upload_jobs WHERE event_id = %s AND folder_name NOT LIKE 'attendee_%'"
     folders = execute_query(query, (event_id,))
     return folders
 
