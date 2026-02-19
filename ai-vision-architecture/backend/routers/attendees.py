@@ -59,6 +59,29 @@ async def register_attendee(
         query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding_path, consent) VALUES (%s, %s, %s, %s, %s, TRUE)"
         attendee_id = execute_insert(query, (event_id, name, email, phone, rel_path))
         
+        # Send Registration Email
+        try:
+            import subprocess
+            
+            # Fetch event name
+            event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
+            event_name = event_res[0]['name'] if event_res else "Event"
+            
+            login_url = "http://localhost:5173/ZAF/attendee/login"
+            script_path = os.path.join(BASE_DIR, "backend", "attendee_registration_email.js")
+            
+            subprocess.Popen([
+                "node", 
+                script_path, 
+                email, 
+                name, 
+                event_name, 
+                login_url
+            ], cwd=BASE_DIR)
+            
+        except Exception as e:
+            logger.error(f"Failed to trigger registration email: {e}")
+
         return {"status": "success", "id": attendee_id, "message": "Registered successfully"}
     except Exception as e:
         logger.error(f"Attendee registration failed: {e}")
@@ -66,8 +89,13 @@ async def register_attendee(
 
 @router.get("/{attendee_id}")
 async def get_attendee_details(attendee_id: int):
-    """Get attendee details by ID"""
-    query = "SELECT * FROM attendees WHERE id = %s"
+    """Get attendee details by ID with event status"""
+    query = """
+        SELECT a.*, e.status as event_status, e.name as event_name 
+        FROM attendees a 
+        JOIN events e ON a.event_id = e.id 
+        WHERE a.id = %s
+    """
     results = execute_query(query, (attendee_id,))
     if not results:
         raise HTTPException(status_code=404, detail="Attendee not found")

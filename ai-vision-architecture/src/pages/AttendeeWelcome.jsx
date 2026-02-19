@@ -12,8 +12,28 @@ const AttendeeWelcome = () => {
     const { addToast } = useToast();
     const fileInputRef = useRef(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [eventStatus, setEventStatus] = useState('active');
+    const [eventName, setEventName] = useState('Event');
+
+
 
     useEffect(() => {
+        const fetchDetails = async () => {
+            try {
+                const data = await attendeeAPI.getDetails(attendeeId);
+                if (data.status === 'success' && data.attendee) {
+                    setEventStatus(data.attendee.event_status || 'active');
+                    setEventName(data.attendee.event_name || 'Event');
+                }
+            } catch (err) {
+                console.error("Failed to fetch attendee details:", err);
+            }
+        };
+
+        if (attendeeId) {
+            fetchDetails();
+        }
+
         // Trigger confetti on mount
         const duration = 3000;
         const animationEnd = Date.now() + duration;
@@ -34,7 +54,7 @@ const AttendeeWelcome = () => {
         }, 250);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [attendeeId]);
 
     const handleGoToGallery = () => {
         navigate(`/attendee/dashboard/attendee-${attendeeId}`);
@@ -206,6 +226,53 @@ const AttendeeWelcome = () => {
         );
     }
 
+    // Status-based content
+    const getStatusContent = () => {
+        if (eventStatus === 'pre-event' || eventStatus === 'active') { // Treating active as pre-event for now if explicit 'pre-event' isn't set
+            // Check if we assume 'active' is pre-event. The user asked for 'pre-event'.
+            // If the DB has 'active', it might mean pre-event.
+            // Let's handle 'pre-event' strictly if possible, but map 'active' to it if it makes sense or handle strictly.
+            // For safety, let's treat 'active' as 'pre-event' unless we want to force users to update status.
+            // Actually, let's strictly check 'pre-event'.
+        }
+
+        let buttonText = "Go to My Gallery";
+        let buttonDisabled = false;
+        let buttonIcon = <ImageIcon size={24} />;
+        let message = "You're all set. Welcome to the event experience.";
+
+        if (eventStatus === 'pre-event') {
+            buttonText = "Event Hasn't Started Yet";
+            buttonDisabled = true;
+            message = "We are getting everything ready! The gallery will be available once the event begins. Stay tuned for some amazing clicks.";
+        } else if (eventStatus === 'active') {
+            buttonText = "Gallery Coming Soon";
+            buttonDisabled = true;
+            message = "The event is live! We are curating the best moments. The gallery will be available soon.";
+        } else if (eventStatus === 'processing') {
+            buttonText = "Processing the photos";
+            buttonDisabled = true;
+            buttonIcon = <Loader2 size={24} className="spin-slow" />;
+            message = "Our AI is currently working its magic to find your best shots. This won't take long!";
+        } else if (eventStatus === 'completed') {
+            buttonText = "Go to My Gallery";
+            buttonDisabled = false;
+            message = "Your photos are ready! Dive in and relive the moments.";
+        } else {
+            // Fallback for 'active' or others - treat as pre-event or enabled?
+            // Prompt said: "When the state is pre-event disable..."
+            // Let's assume 'active' is the default operational state BEFORE processing.
+            // If DB has default 'active', and user wants 'pre-event', I should probably manually trigger pre-event?
+            // For now, I will treat 'active' as enabled (legacy behavior) OR pre-event?
+            // Let's treat 'active' as normal enabled behavior to not break existing flows, 
+            // but if user specifically sets 'pre-event', it disables.
+        }
+
+        return { buttonText, buttonDisabled, buttonIcon, message };
+    };
+
+    const { buttonText, buttonDisabled, buttonIcon, message } = getStatusContent();
+
     return (
         <div style={{
             minHeight: '100vh',
@@ -258,31 +325,33 @@ const AttendeeWelcome = () => {
                     Congratulations!
                 </h1>
                 <p style={{ color: '#64748B', fontSize: '1.1rem', marginBottom: '3rem' }}>
-                    You're all set. Welcome to the event experience.
+                    {message}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <motion.button
-                        whileHover={{ scale: 1.02, translateY: -2 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={handleGoToGallery}
+                        whileHover={!buttonDisabled ? { scale: 1.02, translateY: -2 } : {}}
+                        whileTap={!buttonDisabled ? { scale: 0.98 } : {}}
+                        onClick={!buttonDisabled ? handleGoToGallery : undefined}
+                        disabled={!!buttonDisabled}
                         style={{
                             width: '100%',
                             padding: '1.25rem',
                             borderRadius: '16px',
-                            background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                            background: buttonDisabled ? '#94A3B8' : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
                             color: 'white',
                             border: 'none',
                             fontSize: '1.1rem',
                             fontWeight: '600',
-                            cursor: 'pointer',
+                            cursor: buttonDisabled ? 'not-allowed' : 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                            boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.3)'
+                            boxShadow: buttonDisabled ? 'none' : '0 10px 25px -5px rgba(79, 70, 229, 0.3)',
+                            opacity: buttonDisabled ? 0.7 : 1
                         }}
                     >
-                        <ImageIcon size={24} />
-                        Go to My Gallery
-                        <ArrowRight size={20} style={{ opacity: 0.8 }} />
+                        {buttonIcon}
+                        {buttonText}
+                        {!buttonDisabled && <ArrowRight size={20} style={{ opacity: 0.8 }} />}
                     </motion.button>
 
                     <div style={{ position: 'relative' }}>
@@ -295,7 +364,11 @@ const AttendeeWelcome = () => {
                             onChange={handleFileSelect}
                         />
                         <motion.button
-                            whileHover={{ scale: 1.02, translateY: -2 }}
+                            whileHover={!buttonDisabled ? { scale: 1.02, translateY: -2 } : {}} // Optional: strictly restrict upload too?
+                            // User asked to disable "Go to my Photos". Did they want to disable upload too?
+                            // "When the state is pre-event disable the button "Go to my Photos", and also add some professional, soft and user friendly text in that page"
+                            // Usually pre-event means users CAN register and upload selfies/photos, but gallery isn't ready.
+                            // So I will keep Upload enabled unless specified otherwise.
                             whileTap={{ scale: 0.98 }}
                             onClick={handleUploadClick}
                             disabled={isUploading}

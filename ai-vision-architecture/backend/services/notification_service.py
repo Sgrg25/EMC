@@ -45,7 +45,9 @@ class NotificationService:
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly with /ZAF/ base path
             # registration_url_base is http://localhost:5173
-            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
+            registration_url = f"{registration_url_base}/ZAF/event/{event_id}"
+            
+            logger.info(f"Generated Invitation URL: {registration_url}")
                         
             args = ["node", script_path, email, subject, event_name, registration_url]
             if qr_code_path:
