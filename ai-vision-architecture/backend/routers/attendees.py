@@ -7,7 +7,7 @@ from PIL import Image
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from typing import Optional, List
 
-from config import BASE_DIR
+from config import BASE_DIR, FRONTEND_URL
 from database import execute_query, execute_insert, execute_update
 from services.face_service import face_service
 from fastapi.responses import FileResponse
@@ -67,7 +67,7 @@ async def register_attendee(
             event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
             event_name = event_res[0]['name'] if event_res else "Event"
             
-            login_url = "http://localhost:5173/ZAF/attendee/login"
+            login_url = f"{FRONTEND_URL}/ZAF/attendee/login"
             script_path = os.path.join(BASE_DIR, "backend", "attendee_registration_email.js")
             
             subprocess.Popen([
