@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Camera, User, Mail, Phone, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2 } from 'lucide-react';
+import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2 } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
+import { authAPI } from '../services/api';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -40,6 +41,13 @@ function AttendeeRegistration() {
     const [videoReady, setVideoReady] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
+
+    // OTP State
+    const [otp, setOtp] = useState('');
+    const [isOtpSent, setIsOtpSent] = useState(false);
+    const [isOtpSending, setIsOtpSending] = useState(false);
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
+
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
     const streamRef = useRef(null);
@@ -53,6 +61,50 @@ function AttendeeRegistration() {
             [name]: type === 'checkbox' ? checked : value
         }));
     };
+
+    const handleSendOtp = async () => {
+        if (!formData.email || !formData.email.includes('@')) {
+            addToast('Please enter a valid email address.', 'error');
+            return;
+        }
+
+        setIsOtpSending(true);
+        try {
+            // We use '0' as eventId for generic OTP if the backend supports it, 
+            // or we use the actual eventId if available. 
+            // authAPI.sendOtp expects email and eventId
+            await authAPI.sendOtp(formData.email, formData.eventId || '0');
+            setIsOtpSent(true);
+            addToast('OTP sent to your email.', 'success');
+        } catch (error) {
+            console.error(error);
+            addToast(error.message || 'Failed to send OTP.', 'error');
+        } finally {
+            setIsOtpSending(false);
+        }
+    };
+
+    const handleVerifyOtp = async () => {
+        if (!otp || otp.length < 6) {
+            addToast('Please enter a valid 6-digit OTP.', 'error');
+            return;
+        }
+
+        try {
+            const response = await authAPI.verifyOtp(formData.email, otp);
+            if (response.verified) {
+                setIsEmailVerified(true);
+                addToast('Email verified successfully!', 'success');
+            } else {
+                addToast('Invalid OTP. Please try again.', 'error');
+            }
+        } catch (error) {
+            console.error(error);
+            addToast('OTP verification failed.', 'error');
+        }
+    };
+
+
 
     const startCamera = async () => {
         try {
@@ -118,6 +170,12 @@ function AttendeeRegistration() {
 
     const handleNextStep = (e) => {
         e.preventDefault();
+
+        if (!isEmailVerified) {
+            addToast("Please verify your email to continue.", "error");
+            return;
+        }
+
         if (!formData.eventId || !formData.fullName || !formData.email || (!formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService)) {
             addToast("Please fill in all required fields and provide consent.", "error");
             return;
@@ -144,10 +202,15 @@ function AttendeeRegistration() {
             const blob = await response.blob();
             const { attendeeAPI } = await import('../services/api.js');
             const result = await attendeeAPI.register(formData, blob);
-            setSubmitted(true);
-            addToast("Registration complete. Welcome.", "success");
 
-            // Removed auto-redirect to allow user to see success message and login manually later.
+            if (result.status === 'success' && result.id) {
+                addToast("Registration complete. Welcome!", "success");
+                setTimeout(() => {
+                    navigate(`/attendee/welcome/${result.id}`);
+                }, 800);
+            } else {
+                throw new Error(result.message || 'Registration failed');
+            }
 
         } catch (err) {
             console.error('Registration error:', err);
@@ -295,35 +358,78 @@ function AttendeeRegistration() {
 
                                     <div style={{ marginBottom: '1.25rem' }}>
                                         <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Email</label>
-                                        <div style={{ position: 'relative' }}>
-                                            <input
-                                                type="email"
-                                                name="email"
-                                                placeholder="jane@example.com"
-                                                value={formData.email}
-                                                onChange={handleChange}
-                                                required
-                                                style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC' }}
-                                            />
-                                            <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            <div style={{ position: 'relative', flex: 1 }}>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    placeholder="jane@example.com"
+                                                    value={formData.email}
+                                                    onChange={handleChange}
+                                                    disabled={isEmailVerified}
+                                                    required
+                                                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: isEmailVerified ? '#F1F5F9' : '#F8FAFC' }}
+                                                />
+                                                <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                            </div>
+                                            {!isEmailVerified && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSendOtp}
+                                                    disabled={!formData.email || isOtpSending}
+                                                    style={{
+                                                        padding: '0 1.25rem',
+                                                        borderRadius: '8px',
+                                                        background: '#1E293B',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        fontWeight: '600',
+                                                        cursor: (!formData.email || isOtpSending) ? 'not-allowed' : 'pointer',
+                                                        whiteSpace: 'nowrap'
+                                                    }}
+                                                >
+                                                    {isOtpSending ? <Loader2 size={16} className="spin-slow" /> : (isOtpSent ? "Resend" : "Send OTP")}
+                                                </button>
+                                            )}
                                         </div>
+                                        {isEmailVerified && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#059669', fontSize: '0.875rem', fontWeight: '500' }}>
+                                                <CheckCircle size={14} /> Email Verified
+                                            </div>
+                                        )}
                                     </div>
 
-                                    <div style={{ marginBottom: '1.5rem' }}>
-                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Phone</label>
-                                        <div style={{ position: 'relative' }}>
-                                            <input
-                                                type="tel"
-                                                name="phone"
-                                                placeholder="+1 (555) 000-0000"
-                                                value={formData.phone}
-                                                onChange={handleChange}
-                                                required
-                                                style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC' }}
-                                            />
-                                            <Phone size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                    {isOtpSent && !isEmailVerified && (
+                                        <div style={{ marginBottom: '1.25rem' }}>
+                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
+                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                <input
+                                                    type="text"
+                                                    value={otp}
+                                                    onChange={(e) => setOtp(e.target.value)}
+                                                    placeholder="123456"
+                                                    maxLength={6}
+                                                    style={{ flex: 1, padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC', letterSpacing: '2px', textAlign: 'center' }}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={handleVerifyOtp}
+                                                    disabled={!otp || otp.length < 6}
+                                                    style={{
+                                                        padding: '0 1.25rem',
+                                                        borderRadius: '8px',
+                                                        background: '#4F46E5',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        fontWeight: '600',
+                                                        cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer'
+                                                    }}
+                                                >
+                                                    Verify
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
                                         {[
@@ -357,8 +463,8 @@ function AttendeeRegistration() {
 
                                     <button
                                         type="submit"
-                                        disabled={!formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService}
-                                        style={{ width: '100%', background: (formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                                        disabled={!isEmailVerified || !formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService}
+                                        style={{ width: '100%', background: (isEmailVerified && formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (isEmailVerified && formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
                                     >
                                         Continue to Biometrics <ArrowRight size={18} />
                                     </button>

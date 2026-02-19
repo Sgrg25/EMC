@@ -1,5 +1,5 @@
 // API configuration
-export const API_BASE_URL = 'https://events.digitalnexusai.com/api';
+export const API_BASE_URL = 'http://localhost:8000';
 
 /**
  * Checks if the API is running by pinging the root endpoint

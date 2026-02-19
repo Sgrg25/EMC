@@ -206,7 +206,7 @@ const PhotographerEventPage = () => {
     const loadUploadHistory = async () => {
         try {
             // Using a mock fetch wrapper if API not explicit, assuming equivalent to previous code
-            const response = await fetch(`https://events.digitalnexusai.com/api/events/${eventId}/uploads`);
+            const response = await fetch(`http://localhost:8000/events/${eventId}/uploads`);
             if (response.ok) {
                 const data = await response.json();
                 const serverJobs = data.uploads || [];
@@ -318,7 +318,7 @@ const PhotographerEventPage = () => {
         try {
             const formData = new FormData();
             formData.append('status', 'completed');
-            const response = await fetch(`https://events.digitalnexusai.com/api/events/${eventId}/status`, {
+            const response = await fetch(`http://localhost:8000/events/${eventId}/status`, {
                 method: 'PUT',
                 body: formData
             });
@@ -843,7 +843,7 @@ const PhotographerEventPage = () => {
                                                 style={{ aspectRatio: '1', borderRadius: '12px', overflow: 'hidden', background: '#F8FAFC', border: '1px solid #F1F5F9' }}
                                             >
                                                 <img
-                                                    src={`https://events.digitalnexusai.com/api/${photo.file_path.replace(/\\/g, '/')}`}
+                                                    src={`http://localhost:8000/${photo.file_path.replace(/\\/g, '/')}`}
                                                     alt={photo.original_filename}
                                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                                     onError={(e) => e.target.src = 'https://via.placeholder.com/300?text=Error+Loading+Photo'}

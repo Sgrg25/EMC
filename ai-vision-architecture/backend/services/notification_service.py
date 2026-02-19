@@ -44,9 +44,10 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly with /ZAF/ base path
-            # registration_url_base is https://events.digitalnexusai.com
-            # Redirect to Single Event Landing page: /event/{event_id}
-            registration_url = f"{registration_url_base}/ZAF/event/{event_id}?email={email}"
+            # registration_url_base is http://localhost:5173
+            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
+            
+            logger.info(f"Generated Invitation URL: {registration_url}")
                         
             args = ["node", script_path, email, subject, event_name, registration_url]
             if qr_code_path:

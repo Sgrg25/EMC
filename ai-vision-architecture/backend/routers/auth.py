@@ -4,6 +4,8 @@ import random
 from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
 from typing import Optional
 
+from config import FRONTEND_URL
+
 from database import execute_insert, execute_query, get_connection
 from services.notification_service import notification_service
 from schemas.auth import OrganizerRegister, OrganizerLogin, SendOTP, VerifyOTP
@@ -119,7 +121,7 @@ async def send_invitations(
     # 3. Queue background tasks for sending emails
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 
     # or we could make it a config. Using localhost:5173 as verified in other files.
-    frontend_origin = "https://events.digitalnexusai.com" 
+    frontend_origin = FRONTEND_URL 
     
     count = 0
     for email in email_list:

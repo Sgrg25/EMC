@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getClusterFaces, updateClusterName, getPhotoUrl, getAttendeeDetails } from '../utils/photoClusteringApi';
+import { attendeeAPI } from '../services/api';
 import '../components/photoClustering/ui/ClusterViewer.css';
 import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
 import CollageManager from '../components/photoClustering/ui/collage/CollageManager';
-import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft } from 'lucide-react';
+import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
 import JSZip from 'jszip';
@@ -31,7 +32,6 @@ const AttendeeDashboard = () => {
     const { clusterId } = useParams();
     const navigate = useNavigate();
     const { addToast } = useToast();
-
     const [faces, setFaces] = useState([]);
     const [cluster, setCluster] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -47,7 +47,7 @@ const AttendeeDashboard = () => {
     const [isDownloading, setIsDownloading] = useState(false);
 
     const facesPerPage = 50;
-    const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
     const [searchParams] = useSearchParams();
     const eventId = searchParams.get('eventId');
@@ -62,7 +62,6 @@ const AttendeeDashboard = () => {
                 if (clusterId.startsWith('attendee-')) {
                     const attendeeId = clusterId.replace('attendee-', '');
                     try {
-                        const { attendeeAPI } = await import('../services/api');
                         const attData = await getAttendeeDetails(attendeeId);
 
                         if (attData.status === 'success' && attData.attendee) {
@@ -181,6 +180,8 @@ const AttendeeDashboard = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [selectedFace, faces]);
 
+
+
     const handleDownloadAll = async () => {
         if (isDownloading || faces.length === 0) return;
         setIsDownloading(true);
@@ -284,6 +285,7 @@ const AttendeeDashboard = () => {
                         </div>
 
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
+
                             <button
                                 onClick={() => setShowMemories(true)}
                                 style={{
