@@ -241,45 +241,27 @@ const AttendeeWelcome = () => {
 
     // Status-based content
     const getStatusContent = () => {
-        if (eventStatus === 'pre-event' || eventStatus === 'active') { // Treating active as pre-event for now if explicit 'pre-event' isn't set
-            // Check if we assume 'active' is pre-event. The user asked for 'pre-event'.
-            // If the DB has 'active', it might mean pre-event.
-            // Let's handle 'pre-event' strictly if possible, but map 'active' to it if it makes sense or handle strictly.
-            // For safety, let's treat 'active' as 'pre-event' unless we want to force users to update status.
-            // Actually, let's strictly check 'pre-event'.
-        }
-
+        // Default values
         let buttonText = "Go to My Gallery";
-        let buttonDisabled = false;
+        let buttonDisabled = false; // Always enabled as per user request
         let buttonIcon = <ImageIcon size={24} />;
         let message = "You're all set. Welcome to the event experience.";
 
         if (eventStatus === 'pre-event') {
-            buttonText = "Event Hasn't Started Yet";
-            buttonDisabled = true;
-            message = "We are getting everything ready! The gallery will be available once the event begins. Stay tuned for some amazing clicks.";
+            // buttonText = "Event Hasn't Started Yet"; // Changed to allow access
+            message = "We are getting everything ready! You can visit the gallery, but photos might not be available yet.";
         } else if (eventStatus === 'active') {
             // Treat 'active' as ready/enabled if not explicitly 'pre-event' or 'processing'
             buttonText = "Go to My Gallery";
             buttonDisabled = false;
             message = "The event is live! You can view the gallery now.";
         } else if (eventStatus === 'processing') {
-            buttonText = "Processing the photos";
-            buttonDisabled = true;
+            buttonText = "Go to My Gallery (Processing)";
             buttonIcon = <Loader2 size={24} className="spin-slow" />;
-            message = "Our AI is currently working its magic to find your best shots. This won't take long!";
+            message = "Our AI is currently working its magic. You can visit the gallery to see photos as they appear.";
         } else if (eventStatus === 'completed') {
             buttonText = "Go to My Gallery";
-            buttonDisabled = false;
             message = "Your photos are ready! Dive in and relive the moments.";
-        } else {
-            // Fallback for 'active' or others - treat as pre-event or enabled?
-            // Prompt said: "When the state is pre-event disable..."
-            // Let's assume 'active' is the default operational state BEFORE processing.
-            // If DB has default 'active', and user wants 'pre-event', I should probably manually trigger pre-event?
-            // For now, I will treat 'active' as enabled (legacy behavior) OR pre-event?
-            // Let's treat 'active' as normal enabled behavior to not break existing flows, 
-            // but if user specifically sets 'pre-event', it disables.
         }
 
         return { buttonText, buttonDisabled, buttonIcon, message };
