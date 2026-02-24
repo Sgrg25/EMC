@@ -212,18 +212,17 @@ function EventRegistration() {
 
     const cardRef = React.useRef(null);
     const posterRef = React.useRef(null);
+    const hiddenPosterRef = React.useRef(null);
 
     const downloadQRCode = async () => {
-        if (posterRef.current) {
+        if (hiddenPosterRef.current) {
             try {
-                const dataUrl = await import('html-to-image').then(mod => mod.toPng(posterRef.current, {
+                const dataUrl = await import('html-to-image').then(mod => mod.toPng(hiddenPosterRef.current, {
                     cacheBust: true,
-                    pixelRatio: 2,
+                    pixelRatio: 1, // High resolution inherently because container is 1080x1920
                     filter: (node) => {
                         const isIgnored = node.getAttribute?.('data-html2canvas-ignore') === 'true';
-                        const isButton = node.tagName === 'BUTTON';
-                        const isLink = node.tagName === 'A';
-                        return !isIgnored && !isButton && !isLink;
+                        return !isIgnored;
                     }
                 }));
                 const link = document.createElement('a');
@@ -408,6 +407,62 @@ function EventRegistration() {
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {/* HIDDEN 1080x1920 POSTER CONTAINER FOR HIGH-RES EXPORT */}
+                <div style={{ position: 'fixed', left: '-9999px', top: 0, opacity: 0, pointerEvents: 'none', zIndex: -1 }}>
+                    <div ref={hiddenPosterRef} style={{ width: '1080px', height: '1920px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+
+                        {/* 1. Header Banner */}
+                        <div style={{ width: '100%', height: '700px', backgroundColor: '#F8FAFC', position: 'relative' }}>
+                            {bannerUrl ? (
+                                <img src={bannerUrl} alt="Event Banner" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            ) : (
+                                <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #10B981 0%, #06B6D4 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                                    <Camera size={120} opacity={0.5} />
+                                </div>
+                            )}
+                            {/* Gradient Overlay for Text Readability if we wanted text over image, but we put it below */}
+                            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '150px', background: 'linear-gradient(to top, rgba(255,255,255,1), rgba(255,255,255,0))' }} />
+                        </div>
+
+                        {/* 2. Event Name, Date, Time (Main Content) */}
+                        <div style={{ flex: 1, padding: '80px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+                            <h1 style={{ fontSize: '72px', fontWeight: '800', color: '#0F172A', margin: '0 0 20px 0', lineHeight: '1.1' }}>
+                                {formData.eventName}
+                            </h1>
+                            {(formData.eventDate || formData.eventTime) && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', color: '#475569', fontSize: '36px', fontWeight: '600', marginBottom: '80px' }}>
+                                    <Calendar size={48} color="#6366F1" />
+                                    <span>
+                                        {formData.eventDate && new Date(formData.eventDate).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                                        {formData.eventDate && formData.eventTime && ' • '}
+                                        {formData.eventTime && new Date(`1970-01-01T${formData.eventTime}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* 3. QR Code */}
+                            {qrCodeUrl && (
+                                <div style={{ background: '#F8FAFC', padding: '60px', borderRadius: '48px', border: '2px dashed #CBD5E1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '30px' }}>
+                                    <img src={qrCodeUrl} alt="QR Code" style={{ width: '400px', height: '400px', borderRadius: '32px', background: 'white', padding: '24px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)' }} />
+                                    <div style={{ fontSize: '32px', color: '#64748B', fontWeight: '500' }}>Scan to Experience</div>
+                                </div>
+                            )}
+
+                            {/* 4. Registration Link (Footer) */}
+                            <div style={{ marginTop: 'auto', marginBottom: '40px', paddingTop: '40px', borderTop: '2px solid #E2E8F0', width: '100%' }}>
+                                <p style={{ fontSize: '24px', color: '#64748B', fontWeight: '500', margin: '0 0 10px 0' }}>Join us at:</p>
+                                <p style={{ fontSize: '32px', color: '#4F46E5', fontWeight: '700', margin: 0 }}>
+                                    {window.location.origin}/attendee-registration?eventId={eventId}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Top Accent Line */}
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '16px', background: 'linear-gradient(90deg, #6366F1 0%, #10B981 100%)' }} />
+                    </div>
+                </div>
+
             </div>
         );
     }

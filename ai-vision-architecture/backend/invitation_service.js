@@ -33,10 +33,10 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
             cid: 'qrcode'
         });
         qrHtml = `
-            <div style="margin: 35px 0; padding: 30px; background-color: #f0fdfa; border-radius: 16px; border-left: 4px solid #0d9488; text-align: center;">
+            <div style="margin: 35px 0; padding: 20px 15px; background-color: #f0fdfa; border-radius: 16px; border-left: 4px solid #0d9488; text-align: center; box-sizing: border-box; width: 100%;">
                 <p style="font-size: 15px; color: #115e59; margin-bottom: 20px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;">Digital Access Key</p>
-                <div style="background-color: #ffffff; padding: 15px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(13, 148, 136, 0.1); border: 1px solid #ccfbf1;">
-                    <img src="cid:qrcode" alt="Event QR Code" style="width: 190px; height: 190px; display: block;" />
+                <div style="background-color: #ffffff; padding: 15px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(13, 148, 136, 0.1); border: 1px solid #ccfbf1; box-sizing: border-box; max-width: 100%;">
+                    <img src="cid:qrcode" alt="Event QR Code" style="width: 100%; max-width: 190px; height: auto; display: block; margin: 0 auto;" />
                 </div>
                 <p style="margin-top: 15px; font-size: 13px; color: #5fb3b1;">Scan this at the entrance for instant check-in</p>
             </div>
@@ -53,14 +53,14 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
                 <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 24px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);">
                     
                     <!-- Gradient Header Card -->
-                    <div style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); padding: 50px 40px; text-align: center;">
+                    <div style="background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%); padding: 40px 20px; text-align: center;">
                         <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px;">
                             <span style="font-size: 32px; vertical-align: middle; margin-right: 10px;">✨</span> You're on the Guest List!
                         </h1>
                         <p style="color: rgba(255,255,255,0.9); margin-top: 12px; font-size: 16px; font-weight: 500;">Your Journey into AI Vision Begins</p>
                     </div>
 
-                    <div style="padding: 40px;">
+                    <div style="padding: 30px 20px;">
                         <h2 style="margin-top: 0; font-size: 22px; font-weight: 700; color: #0f172a; margin-bottom: 20px;">Greetings,</h2>
                         <p style="margin-bottom: 28px; font-size: 16px; color: #475569;">
                             We are delighted to confirm your invitation to <strong style="color: #0d9488;">${eventName}</strong>. Get ready for a seamless experience where your moments are captured with cutting-edge precision.
@@ -100,7 +100,7 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
                         </div>
                     </div>
 
-                    <div style="background-color: #1a202c; padding: 40px 30px; text-align: center;">
+                    <div style="background-color: #1a202c; padding: 30px 20px; text-align: center;">
                         <p style="margin: 0 0 15px; font-size: 14px; color: #718096; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;">Event Management Company</p>
                         <p style="margin: 0; font-size: 12px; color: #4a5568;">
                             &copy; ${new Date().getFullYear()} Event Management Company. Crafted for exclusivity and intelligence.
