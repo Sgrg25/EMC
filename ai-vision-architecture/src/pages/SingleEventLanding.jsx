@@ -211,9 +211,7 @@ function SingleEventLanding() {
             </div>
 
             <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 1rem', maxWidth: '1200px', position: 'relative', zIndex: 1 }}>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 1fr) minmax(300px, 1fr)', gap: '4rem', alignItems: 'center', width: '100%' }}>
-
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '4rem', alignItems: 'center', width: '100%' }}>
                     {/* Left: Content */}
                     <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }}>
                         <div style={{ display: 'inline-block', padding: '0.5rem 1rem', background: '#EFF6FF', color: '#2563EB', borderRadius: '100px', fontSize: '0.85rem', fontWeight: '700', marginBottom: '1.5rem', letterSpacing: '0.05em' }}>
