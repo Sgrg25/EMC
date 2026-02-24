@@ -539,9 +539,17 @@ function EventRegistration() {
                                                     </div>
                                                     <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
                                                         <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Contact Details</h3>
+                                                        <style>
+                                                            {`
+                                                                .contact-input::placeholder {
+                                                                    color: #64748B;
+                                                                    opacity: 1;
+                                                                }
+                                                            `}
+                                                        </style>
                                                         <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                                            <input className="form-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
-                                                            <input className="form-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
+                                                            <input className="form-input contact-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
+                                                            <input className="form-input contact-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
                                                         </div>
                                                     </div>
                                                 </div>

@@ -96,16 +96,16 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', fontSize: '1rem', color: '#64748B' }}>
                         <span>Activation Fee</span>
-                        <span style={{ fontWeight: '600', color: '#1E293B' }}>₹849.00</span>
+                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$16.99</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', fontSize: '1rem', color: '#64748B' }}>
                         <span>Processing Fee & Tax</span>
-                        <span style={{ fontWeight: '600', color: '#1E293B' }}>₹150.00</span>
+                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$3.00</span>
                     </div>
                     <div style={{ height: '1px', background: '#F1F5F9', marginBottom: '1.5rem' }} />
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0F172A' }}>Total</span>
-                        <span style={{ fontSize: '1.5rem', fontWeight: '800', color: '#6366F1' }}>₹999.00</span>
+                        <span style={{ fontSize: '1.5rem', fontWeight: '800', color: '#6366F1' }}>$19.99</span>
                     </div>
                 </div>
 
