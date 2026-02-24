@@ -243,24 +243,26 @@ const AttendeeWelcome = () => {
     const getStatusContent = () => {
         // Default values
         let buttonText = "Go to My Gallery";
-        let buttonDisabled = false; // Always enabled as per user request
+        let buttonDisabled = true; // Disabled by default, only enabled when completed
         let buttonIcon = <ImageIcon size={24} />;
         let message = "You're all set. Welcome to the event experience.";
 
         if (eventStatus === 'pre-event') {
-            // buttonText = "Event Hasn't Started Yet"; // Changed to allow access
-            message = "We are getting everything ready! You can visit the gallery, but photos might not be available yet.";
+            buttonText = "Event Hasn't Started Yet";
+            buttonDisabled = true;
+            message = "We are getting everything ready! The gallery will be available once the event is completed.";
         } else if (eventStatus === 'active') {
-            // Treat 'active' as ready/enabled if not explicitly 'pre-event' or 'processing'
-            buttonText = "Go to My Gallery";
-            buttonDisabled = false;
-            message = "The event is live! You can view the gallery now.";
+            buttonText = "Gallery Not Ready";
+            buttonDisabled = true;
+            message = "The event is live! Upload photos now, and view your gallery once the event is completed.";
         } else if (eventStatus === 'processing') {
-            buttonText = "Go to My Gallery (Processing)";
+            buttonText = "Gallery Processing";
+            buttonDisabled = true;
             buttonIcon = <Loader2 size={24} className="spin-slow" />;
-            message = "Our AI is currently working its magic. You can visit the gallery to see photos as they appear.";
+            message = "Our AI is currently working its magic. Your photos will be ready soon.";
         } else if (eventStatus === 'completed') {
             buttonText = "Go to My Gallery";
+            buttonDisabled = false;
             message = "Your photos are ready! Dive in and relive the moments.";
         }
 
