@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
     Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key
@@ -101,6 +101,7 @@ const StatBadge = ({ icon: Icon, label, value }) => (
 const OrganizerDashboard = () => {
     const { eventId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const [user, setUser] = useState(null);
     const [events, setEvents] = useState([]);
     const [activeEvent, setActiveEvent] = useState(null);
@@ -134,8 +135,10 @@ const OrganizerDashboard = () => {
             const userData = JSON.parse(storedUser);
             setUser(userData);
             loadEvents(userData.id);
+        } else {
+            navigate(`/organizer/login?redirect=${encodeURIComponent(location.pathname)}`);
         }
-    }, [eventId]);
+    }, [eventId, navigate, location.pathname]);
 
     const loadEvents = async (userId) => {
         try {
@@ -569,17 +572,21 @@ const OrganizerDashboard = () => {
                                 <h1 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
                                     {activeEvent?.name || "Loading..."}
                                 </h1>
-                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#64748B' }}>
-                                    {activeEvent?.event_id}
-                                </span>
-                                <span style={{
-                                    fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em',
-                                    padding: '0.2rem 0.5rem', borderRadius: '4px',
-                                    background: activeEvent?.status === 'active' ? '#DCFCE7' : '#F1F5F9',
-                                    color: activeEvent?.status === 'active' ? '#166534' : '#64748B'
-                                }}>
-                                    {activeEvent?.status === 'active' ? 'Live' : 'Closed'}
-                                </span>
+                                {activeEvent && (
+                                    <>
+                                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: '#64748B' }}>
+                                            {activeEvent.event_id}
+                                        </span>
+                                        <span style={{
+                                            fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em',
+                                            padding: '0.2rem 0.5rem', borderRadius: '4px',
+                                            background: activeEvent.status === 'active' ? '#DCFCE7' : '#F1F5F9',
+                                            color: activeEvent.status === 'active' ? '#166534' : '#64748B'
+                                        }}>
+                                            {activeEvent.status === 'active' ? 'Live' : 'Closed'}
+                                        </span>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>

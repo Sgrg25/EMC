@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 
 const OrganizerLogin = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [formData, setFormData] = useState({
         email: '',
         password: ''
@@ -33,7 +34,10 @@ const OrganizerLogin = () => {
                 // Store user session (simple LS for POC)
                 localStorage.setItem('organizer_user', JSON.stringify(result.user));
                 addToast("Authentication Successful. Access Granted.", "success");
-                setTimeout(() => navigate('/organizer/dashboard'), 500);
+
+                const searchParams = new URLSearchParams(location.search);
+                const redirectUrl = searchParams.get('redirect') || '/organizer/dashboard';
+                setTimeout(() => navigate(redirectUrl), 500);
             } else {
                 throw new Error(result.message || 'Login failed');
             }
