@@ -70,7 +70,8 @@ function EventRegistration() {
         dataRetention: '3',
         photographerId: '',
         photographerIds: [],
-        requireConsent: true
+        requireConsent: true,
+        eventSize: '1-300'
     });
 
     const [submitted, setSubmitted] = useState(false);
@@ -82,6 +83,7 @@ function EventRegistration() {
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [inviteEmails, setInviteEmails] = useState('');
     const [isSendingInvites, setIsSendingInvites] = useState(false);
+    const [showInviteSuccessModal, setShowInviteSuccessModal] = useState(false);
     const [showPayment, setShowPayment] = useState(false);
     const [bannerUrl, setBannerUrl] = useState(null);
 
@@ -338,14 +340,16 @@ function EventRegistration() {
 
                                     <div style={{ padding: '0 3rem 3rem' }} data-html2canvas-ignore="true">
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                            <button onClick={handleShare} style={{ background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '12px', fontSize: '1rem', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}>
-                                                <Share2 size={20} /> Share Event Access
-                                            </button>
-
                                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                                                <button onClick={() => setShowInviteModal(true)} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.875rem', borderRadius: '12px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s' }}>
-                                                    <Mail size={18} /> Invite Guests
+                                                <button onClick={() => setShowInviteModal(true)} style={{ background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '12px', fontSize: '1rem', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', transition: 'all 0.2s', boxShadow: '0 4px 12px rgba(79, 70, 229, 0.2)' }}>
+                                                    <Mail size={20} /> Invite Guests
                                                 </button>
+                                                <button onClick={handleShare} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.875rem', borderRadius: '12px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s' }}>
+                                                    <Share2 size={18} /> Share Event Access
+                                                </button>
+                                            </div>
+
+                                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
                                                 <button onClick={downloadQRCode} style={{ background: 'white', color: '#1E293B', border: '1px solid #E2E8F0', padding: '0.875rem', borderRadius: '12px', fontSize: '0.95rem', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', transition: 'all 0.2s' }}>
                                                     <Download size={18} /> Download Poster
                                                 </button>
@@ -394,7 +398,7 @@ function EventRegistration() {
                                                 await authAPI.sendInvitations(inviteEmails, eventDbId);
                                                 setShowInviteModal(false);
                                                 setInviteEmails('');
-                                                addToast('Invitations sent successfully!', 'success');
+                                                setShowInviteSuccessModal(true);
                                             }
                                             catch (err) {
                                                 console.error(err);
@@ -406,6 +410,31 @@ function EventRegistration() {
                                         style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontWeight: '700', cursor: 'pointer' }}
                                     >
                                         {isSendingInvites ? "Sending..." : "Send Invitations"}
+                                    </button>
+                                </StandardCard>
+                            </motion.div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                    {showInviteSuccessModal && (
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+                            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ width: '100%', maxWidth: '400px' }}>
+                                <StandardCard style={{ padding: '2.5rem', position: 'relative', textAlign: 'center' }}>
+                                    <button onClick={() => setShowInviteSuccessModal(false)} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}>
+                                        <X size={24} />
+                                    </button>
+                                    <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
+                                        <CheckCircle size={32} />
+                                    </div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Success</h3>
+                                    <p style={{ color: '#64748B', marginBottom: '2rem' }}>Emails have been sent. They will now be able to register to the event</p>
+                                    <button
+                                        onClick={() => setShowInviteSuccessModal(false)}
+                                        style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontWeight: '700', cursor: 'pointer' }}
+                                    >
+                                        Close
                                     </button>
                                 </StandardCard>
                             </motion.div>
@@ -472,7 +501,7 @@ function EventRegistration() {
         );
     }
 
-    const tabs = ["Basic Info", "Configuration", "Final Details"];
+    const tabs = ["Basic Info", "Configuration", "Additional Details"];
 
     return (
         <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif', position: 'relative', overflow: 'hidden' }}>
@@ -567,6 +596,19 @@ function EventRegistration() {
                                                         </select>
                                                     </div>
 
+                                                    {/* Event Size */}
+                                                    <div style={{ padding: '1.25rem', backgroundColor: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                                                        <div>
+                                                            <div style={{ fontWeight: '600', color: '#1E293B' }}>Size of the event</div>
+                                                            <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '4px' }}>Expected number of attendees.</div>
+                                                        </div>
+                                                        <select name="eventSize" value={formData.eventSize} onChange={handleChange} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                                            <option value="1-300">1-300</option>
+                                                            <option value="300-800">300-800</option>
+                                                            <option value="800+">800+</option>
+                                                        </select>
+                                                    </div>
+
                                                     <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Optional)</label>
                                                     <div style={{
                                                         display: 'grid',
@@ -626,7 +668,7 @@ function EventRegistration() {
                                                         </select>
                                                     </div>
                                                     <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
-                                                        <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Contact Details</h3>
+                                                        <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Event Owner Details</h3>
                                                         <style>
                                                             {`
                                                                 .contact-input::placeholder {
@@ -636,8 +678,8 @@ function EventRegistration() {
                                                             `}
                                                         </style>
                                                         <div style={{ display: 'grid', gap: '1.25rem' }}>
-                                                            <input className="form-input contact-input" placeholder="Organizer Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
-                                                            <input className="form-input contact-input" placeholder="Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
+                                                            <input className="form-input contact-input" placeholder="Event Owner Name" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerName" value={formData.ownerName} onChange={handleChange} />
+                                                            <input className="form-input contact-input" placeholder="Event Owner Email Address" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', color: '#1E293B' }} name="ownerEmail" value={formData.ownerEmail} onChange={handleChange} />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -664,7 +706,7 @@ function EventRegistration() {
                                             disabled={isSubmitting}
                                             style={{ flex: '2 1 200px', padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}
                                         >
-                                            {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Create Event' : 'Continue')}
+                                            {isSubmitting ? 'Creating...' : (activeTab === tabs.length - 1 ? 'Proceed to Payment' : 'Continue')}
                                         </button>
                                     </div>
                                 </form>

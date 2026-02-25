@@ -139,7 +139,12 @@ async def get_cluster_faces(cluster_id: int, limit: int = 100, offset: int = 0):
     """Get faces belonging to a specific cluster with full photo details"""
     # Get cluster info
     cluster_row = execute_query(
-        "SELECT id, cluster_name, event_id, thumbnail_photo_id FROM people_clusters WHERE id = %s",
+        """
+        SELECT pc.id, pc.cluster_name, pc.event_id, pc.thumbnail_photo_id, e.name as event_name 
+        FROM people_clusters pc
+        LEFT JOIN events e ON pc.event_id = e.id
+        WHERE pc.id = %s
+        """,
         (cluster_id,)
     )
     if not cluster_row:
@@ -180,7 +185,8 @@ async def get_cluster_faces(cluster_id: int, limit: int = 100, offset: int = 0):
         "cluster": {
             "id": cluster_row[0]['id'],
             "cluster_name": cluster_row[0]['cluster_name'],
-            "event_id": cluster_row[0]['event_id']
+            "event_id": cluster_row[0]['event_id'],
+            "event_name": cluster_row[0]['event_name']
         },
         "total": total
     }

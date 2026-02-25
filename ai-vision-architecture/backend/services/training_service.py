@@ -214,68 +214,72 @@ class TrainingService:
                 if event_res: event_name = event_res[0]['name']
 
                 # Reuse pre-calculated centroids for attendee matching
-                if np.unique(labels).size > 0:
-                    attendees = execute_query(
-                        "SELECT id, name, email, face_embedding_path FROM attendees WHERE event_id = %s",
-                        (event_id,)
-                    )
-                    
-                    if attendees:
-                        logger.info(f"Checking matching for {len(attendees)} attendees and {len(centroids)} clusters")
-                        for attendee in attendees:
+                attendees = execute_query(
+                    "SELECT id, name, email, face_embedding_path FROM attendees WHERE event_id = %s",
+                    (event_id,)
+                )
+                
+                if attendees:
+                    logger.info(f"Checking matching for {len(attendees)} attendees and {len(centroids) if 'centroids' in locals() else 0} clusters")
+                    for attendee in attendees:
+                        has_matches = False
+                        best_label = None
+                        
+                        # Only try matching if we actually found clusters
+                        if 'centroids' in locals() and len(centroids) > 0 and attendee['face_embedding_path']:
                             emb_path = attendee['face_embedding_path']
                             full_emb_path = os.path.join(BASE_DIR, emb_path)
-                            if not os.path.exists(full_emb_path):
-                                logger.warning(f"Embedding file not found for attendee {attendee['email']} at {full_emb_path}")
-                                continue
-                            
-                            try:
-                                # allow_pickle=True handles legacy registrations that saved dicts
-                                attendee_data = np.load(full_emb_path, allow_pickle=True)
-                                
-                                # Safety: handle both 0-d object arrays (pickled dict) and raw arrays
-                                if attendee_data.ndim == 0:
-                                    # If it's a 0-d array, it's likely the pickled face_record dict
-                                    data_item = attendee_data.item()
-                                    if isinstance(data_item, dict) and 'embedding' in data_item:
-                                        attendee_emb = np.array(data_item['embedding'])
+                            if os.path.exists(full_emb_path):
+                                try:
+                                    # allow_pickle=True handles legacy registrations that saved dicts
+                                    attendee_data = np.load(full_emb_path, allow_pickle=True)
+                                    
+                                    # Safety: handle both 0-d object arrays (pickled dict) and raw arrays
+                                    if attendee_data.ndim == 0:
+                                        # If it's a 0-d array, it's likely the pickled face_record dict
+                                        data_item = attendee_data.item()
+                                        if isinstance(data_item, dict) and 'embedding' in data_item:
+                                            attendee_emb = np.array(data_item['embedding'])
+                                        else:
+                                            attendee_emb = np.array(data_item)
                                     else:
-                                        attendee_emb = np.array(data_item)
-                                else:
-                                    # Regular array
-                                    attendee_emb = attendee_data
+                                        # Regular array
+                                        attendee_emb = attendee_data
 
-                                # Normalize for cosine similarity
-                                attendee_emb = attendee_emb.astype(np.float32)
-                                attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
-                                
-                                best_label = None
-                                max_sim = 0.55 # Matching threshold
-                                
-                                for label, centroid in centroids.items():
-                                    sim = np.dot(attendee_emb, centroid)
-                                    if sim > max_sim:
-                                        max_sim = sim
-                                        best_label = label
-                                
-                                if best_label is not None:
-                                    cluster_id = cluster_map[best_label]
-                                    logger.info(f"Match found! Attendee {attendee['email']} matched with cluster {best_label} (Sim: {max_sim:.4f})")
+                                    # Normalize for cosine similarity
+                                    attendee_emb = attendee_emb.astype(np.float32)
+                                    attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
                                     
-                                    # Link attendee to cluster
-                                    execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
+                                    max_sim = 0.55 # Matching threshold
                                     
-                                    # Send notification
-                                    notification_service.send_attendee_processing_complete(
-                                        attendee['email'],
-                                        attendee['name'],
-                                        event_name,
-                                        "http://localhost:5173/ZAF/attendee/login"
-                                    )
-                                else:
-                                    logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")
-                            except Exception as e:
-                                logger.error(f"Error processing attendee {attendee['email']}: {e}")
+                                    for label, centroid in centroids.items():
+                                        sim = np.dot(attendee_emb, centroid)
+                                        if sim > max_sim:
+                                            max_sim = sim
+                                            best_label = label
+                                    
+                                    if best_label is not None:
+                                        cluster_id = cluster_map[best_label]
+                                        logger.info(f"Match found! Attendee {attendee['email']} matched with cluster {best_label} (Sim: {max_sim:.4f})")
+                                        
+                                        # Link attendee to cluster
+                                        execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
+                                        has_matches = True
+                                    else:
+                                        logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")
+                                except Exception as e:
+                                    logger.error(f"Error processing attendee {attendee['email']}: {e}")
+                            else:
+                                logger.warning(f"Embedding file not found for attendee {attendee['email']} at {full_emb_path}")
+
+                        # Send notification whether match found or not
+                        notification_service.send_attendee_processing_complete(
+                            attendee['email'],
+                            attendee['name'],
+                            event_name,
+                            "http://localhost:5173/ZAF/attendee/login",
+                            has_matches
+                        )
             except Exception as e:
                 logger.error(f"Failed to notify attendees: {e}")
 

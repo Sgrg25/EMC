@@ -65,7 +65,7 @@ const AttendeeDashboard = () => {
                         const attData = await getAttendeeDetails(attendeeId);
 
                         if (attData.status === 'success' && attData.attendee) {
-                            setCluster({ cluster_name: attData.attendee.name });
+                            setCluster({ cluster_name: attData.attendee.name, event_name: attData.attendee.event_name });
                         } else {
                             setCluster({ cluster_name: 'Attendee' });
                         }
@@ -80,7 +80,11 @@ const AttendeeDashboard = () => {
                                 setFaces(formattedFaces);
                                 setTotalFaces(photoData.total || 0);
                                 if (photoData.attendee_name) {
-                                    setCluster({ cluster_name: photoData.attendee_name });
+                                    setCluster(prev => ({
+                                        ...prev,
+                                        cluster_name: photoData.attendee_name,
+                                        event_name: prev?.event_name || photoData.event_name
+                                    }));
                                 }
                             }
                         } catch (e) {
@@ -446,41 +450,11 @@ const AttendeeDashboard = () => {
                         }}
                         onClick={e => e.stopPropagation()}
                     >
-                        <div style={{
-                            position: 'absolute', top: '1.5rem', right: '1.5rem',
-                            display: 'flex', gap: '0.75rem', zIndex: 50
-                        }}>
-                            <button
-                                onClick={(e) => { e.stopPropagation(); handleDownloadAll(); }}
-                                disabled={isDownloading || faces.length === 0}
-                                style={{
-                                    background: 'rgba(0, 0, 0, 0.5)', border: '1px solid rgba(255,255,255,0.1)',
-                                    borderRadius: '8px', padding: '0 1rem',
-                                    color: 'white', cursor: isDownloading ? 'not-allowed' : 'pointer',
-                                    display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    backdropFilter: 'blur(4px)', fontWeight: '500', fontSize: '0.9rem'
-                                }}
-                            >
-                                {isDownloading ? <Loader2 size={16} className="spin-slow" /> : <Download size={16} />}
-                                Download Photos
-                            </button>
-                            <button
-                                onClick={() => setShowMemories(false)}
-                                style={{
-                                    background: 'rgba(0, 0, 0, 0.5)', border: '1px solid rgba(255,255,255,0.1)',
-                                    borderRadius: '50%', width: '40px', height: '40px',
-                                    color: 'white', cursor: 'pointer',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    backdropFilter: 'blur(4px)'
-                                }}
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
                         <CinematicManager
                             initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                             onClose={() => setShowMemories(false)}
                             mode="modal"
+                            eventName={cluster?.event_name || cluster?.cluster_name || "Event Memory"}
                         />
                     </div>
                 </div>

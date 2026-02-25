@@ -447,23 +447,11 @@ const ClusterViewer = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <button
-              onClick={() => setShowMemories(false)}
-              style={{
-                position: 'absolute', top: '1.5rem', right: '1.5rem',
-                background: 'rgba(0, 0, 0, 0.5)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: '50%', width: '40px', height: '40px',
-                color: 'white', cursor: 'pointer', zIndex: 50,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                backdropFilter: 'blur(4px)'
-              }}
-            >
-              <X size={20} />
-            </button>
             <CinematicManager
               initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
               onClose={() => setShowMemories(false)}
               mode="modal"
+              eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}
             />
           </div>
         </div>

@@ -512,6 +512,16 @@ export const authAPI = {
         });
     },
 
+    verifyAttendee: async (email, eventId) => {
+        const formData = new FormData();
+        formData.append('email', email);
+        formData.append('event_id', eventId);
+        return apiCall('/auth/verify-attendee', {
+            method: 'POST',
+            body: formData
+        });
+    },
+
     sendInvitations: async (emails, eventId) => {
         const formData = new FormData();
         formData.append('emails', emails);

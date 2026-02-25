@@ -425,7 +425,7 @@ const PulsingOrbLoader = ({ progress = 0 }) => {
 // ========================================
 // MAIN MANAGER COMPONENT
 // ========================================
-const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
+const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventName }) => {
     const [photos, setPhotos] = useState([]);
     const [processedPhotos, setProcessedPhotos] = useState([]);
     const [music, setMusic] = useState(null);
@@ -795,7 +795,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
                     <Player
                         ref={playerRef}
                         component={CinematicComposition}
-                        inputProps={{ processedPhotos, mood: { ...mood, music } }}
+                        inputProps={{ processedPhotos, mood: { ...mood, music }, eventName: eventName || "Cinematic Memory" }}
                         durationInFrames={Math.floor(totalDuration * 30)}
                         fps={30}
                         compositionWidth={1920}
@@ -848,66 +848,69 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
                         )}
                     </motion.button>
                 </>
-            )}
+            )
+            }
 
             {/* Empty State - No photos loaded */}
-            {!isAnalyzing && !isInitializing && photos.length === 0 && (
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    style={{
-                        position: 'absolute',
-                        inset: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        zIndex: 50,
-                        paddingTop: 'env(safe-area-inset-top)',
-                        paddingBottom: 'env(safe-area-inset-bottom)',
-                        paddingLeft: 'env(safe-area-inset-left)',
-                        paddingRight: 'env(safe-area-inset-right)',
-                    }}
-                >
-                    <div style={{
-                        fontSize: '4rem',
-                        marginBottom: '1rem'
-                    }}>📷</div>
-                    <h2 style={{
-                        fontFamily: TOKENS.fonts.display,
-                        fontSize: '1.5rem',
-                        color: TOKENS.colors.gold,
-                        marginBottom: '0.5rem'
-                    }}>
-                        No Photos Available
-                    </h2>
-                    <p style={{
-                        color: TOKENS.colors.champagne,
-                        opacity: 0.7,
-                        textAlign: 'center',
-                        maxWidth: '300px'
-                    }}>
-                        Unable to load photos for this memory. Please try again or check if photos exist for this person.
-                    </p>
-                    <motion.button
-                        onClick={onClose}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+            {
+                !isAnalyzing && !isInitializing && photos.length === 0 && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
                         style={{
-                            marginTop: '1.5rem',
-                            padding: '0.75rem 1.5rem',
-                            borderRadius: '8px',
-                            border: `1px solid ${TOKENS.colors.gold}`,
-                            background: 'transparent',
-                            color: TOKENS.colors.gold,
-                            cursor: 'pointer',
-                            fontFamily: TOKENS.fonts.body
+                            position: 'absolute',
+                            inset: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 50,
+                            paddingTop: 'env(safe-area-inset-top)',
+                            paddingBottom: 'env(safe-area-inset-bottom)',
+                            paddingLeft: 'env(safe-area-inset-left)',
+                            paddingRight: 'env(safe-area-inset-right)',
                         }}
                     >
-                        Go Back
-                    </motion.button>
-                </motion.div>
-            )}
+                        <div style={{
+                            fontSize: '4rem',
+                            marginBottom: '1rem'
+                        }}>📷</div>
+                        <h2 style={{
+                            fontFamily: TOKENS.fonts.display,
+                            fontSize: '1.5rem',
+                            color: TOKENS.colors.gold,
+                            marginBottom: '0.5rem'
+                        }}>
+                            No Photos Available
+                        </h2>
+                        <p style={{
+                            color: TOKENS.colors.champagne,
+                            opacity: 0.7,
+                            textAlign: 'center',
+                            maxWidth: '300px'
+                        }}>
+                            Unable to load photos for this memory. Please try again or check if photos exist for this person.
+                        </p>
+                        <motion.button
+                            onClick={onClose}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            style={{
+                                marginTop: '1.5rem',
+                                padding: '0.75rem 1.5rem',
+                                borderRadius: '8px',
+                                border: `1px solid ${TOKENS.colors.gold}`,
+                                background: 'transparent',
+                                color: TOKENS.colors.gold,
+                                cursor: 'pointer',
+                                fontFamily: TOKENS.fonts.body
+                            }}
+                        >
+                            Go Back
+                        </motion.button>
+                    </motion.div>
+                )
+            }
 
             {/* Close Button */}
             <motion.button
@@ -940,7 +943,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
                     <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
             </motion.button>
-        </div>
+        </div >
     );
 };
 

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, CheckCircle, Smartphone, ShieldCheck, Camera } from 'lucide-react'; // Using Camera for logo
+import { Mail, Lock, ArrowRight, CheckCircle, Smartphone, ShieldCheck, Camera, ArrowLeft } from 'lucide-react'; // Using Camera for logo
 import '../landing.css';
 import { authAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -14,7 +14,11 @@ const AttendeeLogin = () => {
     const [loading, setLoading] = useState(false);
 
     // Email Auth State
-    const [email, setEmail] = useState(() => new URLSearchParams(location.search).get('email') || '');
+    const searchParams = new URLSearchParams(location.search);
+    const initialEmail = searchParams.get('email') || '';
+    const eventId = searchParams.get('eventId');
+
+    const [email, setEmail] = useState(initialEmail);
     const [otp, setOtp] = useState('');
     const [authStep, setAuthStep] = useState('email'); // 'email' | 'otp'
 
@@ -22,7 +26,28 @@ const AttendeeLogin = () => {
         e.preventDefault();
         if (!email) return;
         setLoading(true);
+
         try {
+            // Direct Login Bypass Check
+            if (eventId) {
+                try {
+                    const verifyResult = await authAPI.verifyAttendee(email, eventId);
+                    if (verifyResult.status === 'success' && verifyResult.verified && verifyResult.attendee_id) {
+                        addToast("Welcome back!", "success");
+                        setTimeout(() => {
+                            // Navigate to the newly requested simple upload page
+                            navigate(`/attendee/${verifyResult.attendee_id}/upload/${eventId}`);
+                        }, 800);
+                        return; // Stop execution
+                    }
+                } catch (verifyErr) {
+                    addToast("You are not registered for this event.", "error");
+                    setLoading(false);
+                    return; // Reject login if OTP bypass fails because they aren't registered
+                }
+            }
+
+            // Normal OTP Flow
             const result = await authAPI.sendOtp(email, 'LOGIN');
             if (result.status === 'success') {
                 if (result.email_sent) {
@@ -75,11 +100,36 @@ const AttendeeLogin = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontFamily: '"Inter", sans-serif',
+            padding: '2rem 1rem',
             position: 'relative',
-            overflow: 'hidden'
+            overflow: 'hidden',
+            fontFamily: '"Inter", sans-serif'
         }}>
-
+            {/* Back Button */}
+            <button
+                onClick={() => navigate('/ZAF/demo')}
+                style={{
+                    position: 'absolute',
+                    top: '2rem',
+                    left: '2rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    color: '#64748B',
+                    background: 'transparent',
+                    border: 'none',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    zIndex: 50,
+                    transition: 'color 0.2s',
+                    fontSize: '0.95rem'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
+                onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+            >
+                <ArrowLeft size={18} />
+                Back to Demo
+            </button>
             {/* Dynamic Background Elements */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                 <div style={{

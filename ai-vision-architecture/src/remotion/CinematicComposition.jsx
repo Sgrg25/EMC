@@ -209,7 +209,7 @@ const SlideContainer = ({ children, index }) => {
     );
 };
 
-export const CinematicComposition = ({ processedPhotos, mood }) => {
+export const CinematicComposition = ({ processedPhotos, mood, eventName }) => {
     const { fps } = useVideoConfig();
 
     return (
@@ -264,7 +264,7 @@ export const CinematicComposition = ({ processedPhotos, mood }) => {
                 </>
             )}
 
-            <TextOverlay title="Cinematic Memory" />
+            <TextOverlay title={eventName || "Cinematic Memory"} />
             {mood && mood.music && <Audio src={mood.music.url} volume={0.5} />}
         </div>
     );

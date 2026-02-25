@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { CheckCircle, Image as ImageIcon, Upload, PartyPopper, ArrowRight, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CheckCircle, Image as ImageIcon, Upload, PartyPopper, ArrowRight, Loader2, Shield, X, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import demoVideo from '../../videos/EMC.mp4';
 import { attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 
@@ -14,6 +15,7 @@ const AttendeeWelcome = () => {
     const [isUploading, setIsUploading] = useState(false);
     const [eventStatus, setEventStatus] = useState('active');
     const [eventName, setEventName] = useState('Event');
+    const [showVideo, setShowVideo] = useState(false);
 
 
 
@@ -258,11 +260,11 @@ const AttendeeWelcome = () => {
         if (eventStatus === 'pre-event') {
             buttonText = "Event Hasn't Started Yet";
             buttonDisabled = true;
-            message = "We are getting everything ready! The gallery will be available once the event is completed.";
+            message = `You have been successfully registered for ${eventName}. We look forward to see you there!`;
         } else if (eventStatus === 'active') {
             buttonText = "Gallery Not Ready";
             buttonDisabled = true;
-            message = "The event is live! Upload photos now, and view your gallery once the event is completed.";
+            message = `You have been successfully registered for ${eventName}. We look forward to see you there!`;
         } else if (eventStatus === 'processing') {
             buttonText = "Gallery Processing";
             buttonDisabled = true;
@@ -335,7 +337,47 @@ const AttendeeWelcome = () => {
                     {message}
                 </p>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+
+                    <div style={{
+                        background: '#FEF9C3',
+                        border: '1px solid #FEF08A',
+                        borderRadius: '12px',
+                        padding: '1rem',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '0.75rem',
+                        textAlign: 'left'
+                    }}>
+                        <Shield style={{ color: '#EAB308', flexShrink: 0, marginTop: '2px' }} size={20} />
+                        <p style={{ margin: 0, color: '#854D0E', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                            <strong>Privacy Assured:</strong> Your data is safe. We only store the numerical embeddings of your face for matching purposes, not the actual photo.
+                        </p>
+                    </div>
+
+                    <motion.button
+                        whileHover={{ scale: 1.02, translateY: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setShowVideo(true)}
+                        style={{
+                            width: '100%',
+                            padding: '1.25rem',
+                            borderRadius: '16px',
+                            background: 'white',
+                            color: '#4F46E5',
+                            border: '2px solid #4F46E5',
+                            fontSize: '1.1rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
+                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.1)',
+                            transition: 'all 0.2s'
+                        }}
+                    >
+                        <Play size={20} fill="currentColor" />
+                        Attend Event
+                    </motion.button>
+
                     {!buttonDisabled && (
                         <motion.button
                             whileHover={{ scale: 1.02, translateY: -2 }}
@@ -361,46 +403,75 @@ const AttendeeWelcome = () => {
                             <ArrowRight size={20} style={{ opacity: 0.8 }} />
                         </motion.button>
                     )}
-
-                    {!isUploadDisabled && (
-                        <div style={{ position: 'relative' }}>
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                style={{ display: 'none' }}
-                                multiple
-                                accept="image/*"
-                                onChange={handleFileSelect}
-                            />
-                            <motion.button
-                                whileHover={{ scale: 1.02, translateY: -2 }}
-                                whileTap={{ scale: 0.98 }}
-                                onClick={handleUploadClick}
-                                style={{
-                                    width: '100%',
-                                    padding: '1.25rem',
-                                    borderRadius: '16px',
-                                    background: 'white',
-                                    color: '#1E293B',
-                                    border: '2px solid #E2E8F0',
-                                    fontSize: '1.1rem',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                    transition: 'all 0.2s',
-                                    opacity: 1
-                                }}
-                            >
-                                {isUploading ? <Loader2 size={24} className="spin-slow" /> : <Upload size={24} />}
-                                Upload Photos
-                            </motion.button>
-                        </div>
-                    )}
                 </div>
 
-                <p style={{ marginTop: '2rem', fontSize: '0.9rem', color: '#94A3B8' }}>
-                    Upload your own photos to share them with the organizer.
-                </p>
+                {/* Video Modal */}
+                <AnimatePresence>
+                    {showVideo && (
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            style={{
+                                position: 'fixed',
+                                inset: 0,
+                                zIndex: 9999,
+                                backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                                backdropFilter: 'blur(8px)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '2rem'
+                            }}
+                            onClick={() => setShowVideo(false)}
+                        >
+                            <motion.div
+                                initial={{ scale: 0.95, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                exit={{ scale: 0.95, opacity: 0 }}
+                                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                                style={{
+                                    position: 'relative',
+                                    width: '100%',
+                                    maxWidth: '1200px',
+                                    aspectRatio: '16/9',
+                                    backgroundColor: 'black',
+                                    borderRadius: '1rem',
+                                    overflow: 'hidden',
+                                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <button
+                                    onClick={() => setShowVideo(false)}
+                                    style={{
+                                        position: 'absolute',
+                                        top: '1rem',
+                                        right: '1rem',
+                                        zIndex: 10,
+                                        background: 'rgba(0,0,0,0.5)',
+                                        border: 'none',
+                                        color: 'white',
+                                        padding: '0.5rem',
+                                        borderRadius: '50%',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}
+                                >
+                                    <X size={24} />
+                                </button>
+                                <video
+                                    src={demoVideo}
+                                    controls
+                                    autoPlay
+                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                            </motion.div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </motion.div>
 
             <style>{`

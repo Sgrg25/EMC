@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key
+    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -562,11 +562,35 @@ const OrganizerDashboard = () => {
                     zIndex: 10
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <Link to="/organizer/events" style={{
-                            padding: '0.5rem', borderRadius: '8px', color: '#64748B', hover: { background: '#F1F5F9' }, transition: 'all 0.2s', display: 'flex'
-                        }}>
-                            <ChevronRight size={20} style={{ transform: 'rotate(180deg)' }} />
-                        </Link>
+                        <button
+                            onClick={() => navigate('/organizer/events')}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                color: '#64748B',
+                                background: 'transparent',
+                                border: 'none',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                                transition: 'color 0.2s',
+                                fontSize: '0.95rem',
+                                padding: '0.5rem',
+                                borderRadius: '8px',
+                            }}
+                            onMouseOver={(e) => {
+                                e.currentTarget.style.color = '#1E293B';
+                                e.currentTarget.style.background = '#F1F5F9';
+                            }}
+                            onMouseOut={(e) => {
+                                e.currentTarget.style.color = '#64748B';
+                                e.currentTarget.style.background = 'transparent';
+                            }}
+                        >
+                            <ArrowLeft size={18} />
+                            Back
+                        </button>
+                        <div style={{ height: '32px', width: '1px', background: '#E2E8F0', margin: '0 0.5rem' }} />
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                 <h1 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
@@ -728,7 +752,9 @@ const OrganizerDashboard = () => {
                                                         <ImageIcon size={14} color="#6366F1" />
                                                     </div>
                                                     <div style={{ flex: 1 }}>
-                                                        <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>Guest Event Photo</div>
+                                                        <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>
+                                                            {job.attendee_name || job.attendee_email || "Guest Upload"}
+                                                        </div>
                                                         <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos • {formatActivityTime(job.created_at)}</div>
                                                     </div>
                                                 </div>

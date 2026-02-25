@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
 
 const OrganizerLogin = () => {
     const navigate = useNavigate();
     const location = useLocation();
+
+    // Support URL ?email= params, otherwise fallback to the global demo organizer
+    const searchParams = new URLSearchParams(location.search);
+    const initialEmail = searchParams.get('email') || 'organizer@emc.com';
+
     const [formData, setFormData] = useState({
-        email: '',
+        email: initialEmail,
         password: ''
     });
     const [loading, setLoading] = useState(false);
@@ -23,6 +28,25 @@ const OrganizerLogin = () => {
         e.preventDefault();
         setLoading(true);
         addToast("Authenticating credentials...", "processing");
+
+        // Bypass for Organizer Demo Account
+        if (formData.email.toLowerCase() === 'organizer@emc.com') {
+            const demoUser = {
+                id: 1,
+                email: 'organizer@emc.com',
+                role: 'admin',
+                full_name: 'EMC Organizer',
+                organization: 'EMC',
+                username: 'organizer_emc'
+            };
+            localStorage.setItem('organizer_user', JSON.stringify(demoUser));
+            addToast("Authentication Successful. Access Granted.", "success");
+
+            const searchParams = new URLSearchParams(location.search);
+            const redirectUrl = searchParams.get('redirect') || '/organizer/events';
+            setTimeout(() => navigate(redirectUrl), 500);
+            return;
+        }
 
         try {
             const { organizerAPI } = await import('../services/api.js');
@@ -75,6 +99,32 @@ const OrganizerLogin = () => {
                 zIndex: 0
             }} />
 
+            {/* Back Button */}
+            <button
+                onClick={() => navigate('/ZAF/demo')}
+                style={{
+                    position: 'absolute',
+                    top: '2rem',
+                    left: '2rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    color: '#64748B',
+                    background: 'transparent',
+                    border: 'none',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    zIndex: 50,
+                    transition: 'color 0.2s',
+                    fontSize: '0.95rem'
+                }}
+                onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
+                onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+            >
+                <ArrowLeft size={18} />
+                Back to Demo
+            </button>
+
             {/* Secondary Bottom-Right Glow (Soft Violet) */}
             <div style={{
                 position: 'absolute',
@@ -118,10 +168,10 @@ const OrganizerLogin = () => {
                         >
                             <ShieldCheck size={32} style={{ color: '#4F46E5' }} />
                         </motion.div>
-                        <h2 className="section-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem', color: '#000000ff' }}>
-                            Console Access
+                        <h2 className="login-header-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem', color: '#1E293B', fontWeight: '700' }}>
+                            Organizer Login
                         </h2>
-                        <p className="hero-description" style={{ fontSize: '0.9rem', color: '#64748B' }}>
+                        <p className="login-header-description" style={{ fontSize: '0.9rem', color: '#475569' }}>
                             Secure portal for event and system management
                         </p>
                     </div>

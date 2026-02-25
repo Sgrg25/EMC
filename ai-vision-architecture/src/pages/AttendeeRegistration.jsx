@@ -46,14 +46,21 @@ function AttendeeRegistration() {
 
     const savedState = getInitialState();
 
-    const [formData, setFormData] = useState(savedState?.formData || {
-        eventId: eventIdParam,
-        fullName: '',
-        email: searchParams.get('email') || '',
-        phone: '',
-        faceDistribution: false,
-        selfieRegistration: false,
-        photographyService: false
+    const urlEmail = searchParams.get('email') || '';
+
+    const [formData, setFormData] = useState(() => {
+        const initial = savedState?.formData || {
+            eventId: eventIdParam,
+            fullName: '',
+            email: urlEmail,
+            phone: '',
+            faceDistribution: false,
+            selfieRegistration: false,
+            photographyService: false
+        };
+        // Always prioritize email from URL if present
+        if (urlEmail) initial.email = urlEmail;
+        return initial;
     });
 
     const [step, setStep] = useState(savedState?.step || 1); // 1: Details, 2: Camera
@@ -68,7 +75,7 @@ function AttendeeRegistration() {
     const [otp, setOtp] = useState('');
     const [isOtpSent, setIsOtpSent] = useState(savedState?.isOtpSent || false);
     const [isOtpSending, setIsOtpSending] = useState(false);
-    const [isEmailVerified, setIsEmailVerified] = useState(savedState?.isEmailVerified || false);
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
 
     // Save state to localStorage whenever it changes
     useEffect(() => {
@@ -77,14 +84,13 @@ function AttendeeRegistration() {
                 formData,
                 step,
                 isOtpSent,
-                isEmailVerified,
                 timestamp: new Date().getTime()
             };
             localStorage.setItem(storageKey, JSON.stringify(stateToSave));
         } catch (e) {
             console.error('Failed to save registration state', e);
         }
-    }, [formData, step, isOtpSent, isEmailVerified, storageKey]);
+    }, [formData, step, isOtpSent, storageKey]);
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -98,6 +104,10 @@ function AttendeeRegistration() {
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
+        if (name === 'email') {
+            setIsEmailVerified(false);
+            setIsOtpSent(false);
+        }
     };
 
     const handleSendOtp = async () => {
@@ -214,7 +224,7 @@ function AttendeeRegistration() {
             return;
         }
 
-        if (!formData.eventId || !formData.fullName || !formData.email || (!formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService)) {
+        if (!formData.eventId || !formData.fullName || !formData.email || (requireConsent && (!formData.faceDistribution || !formData.selfieRegistration))) {
             addToast("Please fill in all required fields and provide consent.", "error");
             return;
         }
@@ -341,15 +351,31 @@ function AttendeeRegistration() {
 
             <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
 
-                {/* Brand / Title Header */}
-                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                        <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-                            <Camera size={18} />
-                        </div>
-                        <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B' }}>EventLens</span>
-                    </div>
-                </div>
+                {/* Return Button */}
+                <button
+                    onClick={() => navigate(eventIdParam ? `/ZAF/event/${eventIdParam}` : '/ZAF/demo')}
+                    style={{
+                        position: 'absolute',
+                        top: '2rem',
+                        left: '2rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        color: '#64748B',
+                        background: 'transparent',
+                        border: 'none',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        zIndex: 50,
+                        transition: 'color 0.2s',
+                        fontSize: '0.95rem'
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
+                    onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+                >
+                    <ArrowLeft size={18} />
+                    {eventIdParam ? 'Back to Event Details' : 'Back to Demo'}
+                </button>
 
                 <AnimatePresence mode="wait">
                     {step === 1 ? (
@@ -418,9 +444,16 @@ function AttendeeRegistration() {
                                                     placeholder="jane@example.com"
                                                     value={formData.email}
                                                     onChange={handleChange}
-                                                    disabled={isEmailVerified}
                                                     required
-                                                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: isEmailVerified ? '#F1F5F9' : '#F8FAFC' }}
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem 0.75rem 2.5rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '1rem',
+                                                        outline: 'none',
+                                                        background: isEmailVerified ? '#F1F5F9' : '#F8FAFC',
+                                                    }}
                                                 />
                                                 <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                             </div>

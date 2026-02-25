@@ -150,7 +150,9 @@ async def get_event_by_id(event_id: int):
             (SELECT COUNT(*) FROM photos WHERE event_id = %s) as photo_count,
             (SELECT COUNT(*) FROM attendees WHERE event_id = %s) as attendee_count
     """, (event_id, event_id))
-    return {**event_data, **stats[0]}
+    
+    event_payload = {**event_data, **stats[0]}
+    return {"status": "success", "event": event_payload}
 
 @router.delete("/{event_id}")
 async def delete_event(event_id: int):
@@ -167,7 +169,16 @@ async def update_event_status(event_id: int, status: str = Form(...)):
 @router.get("/{event_id}/uploads")
 async def get_upload_history(event_id: int):
     """Get upload history for an event from upload_jobs"""
-    query = "SELECT * FROM upload_jobs WHERE event_id = %s ORDER BY started_at DESC"
+    query = """
+        SELECT 
+            uj.*,
+            a.name AS attendee_name,
+            a.email AS attendee_email
+        FROM upload_jobs uj
+        LEFT JOIN attendees a ON uj.attendee_id = a.id
+        WHERE uj.event_id = %s 
+        ORDER BY uj.started_at DESC
+    """
     results = execute_query(query, (event_id,))
     return {"status": "success", "uploads": results}
 
