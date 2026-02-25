@@ -103,7 +103,7 @@ const AttendeeEventUpload = () => {
         );
     }
 
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
 
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', fontFamily: '"Inter", sans-serif', position: 'relative' }}>

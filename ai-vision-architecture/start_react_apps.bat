@@ -15,7 +15,7 @@ start cmd /k "cd %~dp0\face_recog && set PORT=%FACE_RECOG_PORT% && npm run dev -
 
 echo.
 echo React applications have been started:
-echo - Main React application: http://localhost:5173
+echo - Main React application: https://events.digitalnexusai.com
 echo - Face Recognition React application: http://localhost:%FACE_RECOG_PORT%
 echo.
 echo Press any key to close this window...

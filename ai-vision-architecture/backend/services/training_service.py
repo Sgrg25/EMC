@@ -193,7 +193,7 @@ class TrainingService:
                     notification_service.send_organizer_processing_complete(
                         creator_email,
                         event_name,
-                        f"http://localhost:5173/ZAF/organizer/dashboard"
+                        f"https://events.digitalnexusai.com/ZAF/organizer/dashboard"
                     )
                     
                     # Notify the specified owner if they are different from the creator
@@ -201,7 +201,7 @@ class TrainingService:
                         notification_service.send_organizer_processing_complete(
                             owner_email,
                             event_name,
-                            f"http://localhost:5173/ZAF/organizer/dashboard"
+                            f"https://events.digitalnexusai.com/ZAF/organizer/dashboard"
                         )
             except Exception as e:
                 logger.error(f"Failed to notify organizer: {e}")
@@ -277,7 +277,7 @@ class TrainingService:
                             attendee['email'],
                             attendee['name'],
                             event_name,
-                            "http://localhost:5173/ZAF/attendee/login",
+                            "https://events.digitalnexusai.com/ZAF/attendee/login",
                             has_matches
                         )
             except Exception as e:

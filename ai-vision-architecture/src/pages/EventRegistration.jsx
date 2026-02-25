@@ -171,14 +171,14 @@ function EventRegistration() {
             localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
 
             if (result?.qr_code_path) {
-                const apiUrl = 'http://localhost:8000';
+                const apiUrl = 'https://events.digitalnexusai.com/api';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'http://localhost:8000';
+                const apiUrl = 'https://events.digitalnexusai.com/api';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 

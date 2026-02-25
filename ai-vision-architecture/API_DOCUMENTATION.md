@@ -7,7 +7,7 @@ This document provides detailed information about the API endpoints available in
 All API endpoints are relative to the base URL:
 
 ```
-http://localhost:8000
+https://events.digitalnexusai.com/api
 ```
 
 For production environments, replace with your domain.

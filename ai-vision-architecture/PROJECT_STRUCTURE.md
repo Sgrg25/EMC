@@ -187,16 +187,16 @@
 
 | File | Lines | Purpose | Hardcoded? |
 |------|------:|---------|-----------|
-| `api.js` | 481 | **Central API service layer.** All API calls grouped by domain: `eventAPI`, `attendeeAPI`, `photoAPI`, `trainingAPI`, `clusterAPI`, `dashboardAPI`, `organizerAPI`, `photographerAPI`, `authAPI`. | ✅ Multi-domain API aggregation | ⚠️ `API_BASE = 'http://localhost:8000'` |
+| `api.js` | 481 | **Central API service layer.** All API calls grouped by domain: `eventAPI`, `attendeeAPI`, `photoAPI`, `trainingAPI`, `clusterAPI`, `dashboardAPI`, `organizerAPI`, `photographerAPI`, `authAPI`. | ✅ Multi-domain API aggregation | ⚠️ `API_BASE = 'https://events.digitalnexusai.com/api'` |
 
 ### src/utils/
 
 | File | Lines | Purpose | Hardcoded? |
 |------|------:|---------|-----------|
-| `api.js` | 46 | Legacy API base URL export | ⚠️ `API_BASE_URL = 'http://localhost:8000'` |
+| `api.js` | 46 | Legacy API base URL export | ⚠️ `API_BASE_URL = 'https://events.digitalnexusai.com/api'` |
 | `eventConstants.js` | 31 | Event type constants and banner mappings | ⚠️ Hardcoded event types and banner filenames |
 | `eventService.js` | 61 | Event service utilities (banner selection by event type) | — |
-| `photoClusteringApi.js` | 293 | Photo clustering-specific API calls (training, clusters, folders, uploads) | ⚠️ `API_BASE = 'http://localhost:8000'` |
+| `photoClusteringApi.js` | 293 | Photo clustering-specific API calls (training, clusters, folders, uploads) | ⚠️ `API_BASE = 'https://events.digitalnexusai.com/api'` |
 
 ### src/context/
 
@@ -219,18 +219,18 @@
 | `HomePage.jsx` | 363 | Home page after login with model showcase | — | — |
 | `EventLandingPage.jsx` | 268 | Public events listing and browsing page | — | — |
 | `SingleEventLanding.jsx` | 372 | Individual event detail/registration landing page | — | ⚠️ Fallback `http://localhost:8001` |
-| `EventRegistration.jsx` | 678 | **Event creation form.** Handles event details, photographer selection (checkboxes), event type, banner, date/time, data retention. Submits to backend. | ✅ Form + photographer multi-select + banner logic + API submission | ⚠️ `http://localhost:8000` for QR/banner URLs |
+| `EventRegistration.jsx` | 678 | **Event creation form.** Handles event details, photographer selection (checkboxes), event type, banner, date/time, data retention. Submits to backend. | ✅ Form + photographer multi-select + banner logic + API submission | ⚠️ `https://events.digitalnexusai.com/api` for QR/banner URLs |
 | `OrganizerLogin.jsx` | 147 | Organizer login page | — | — |
 | `OrganizerRegister.jsx` | 191 | Organizer registration page | — | — |
 | `OrganizerEventsPage.jsx` | 467 | Organizer's event list view with status, stats, actions | ✅ Event listing + status management + navigation | — |
-| `OrganizerDashboard.jsx` | 1156 | **Organizer's main dashboard.** Event stats, photo management, training controls, cluster viewing, QR code display, photographer management, download controls. | ✅ Very multi-responsibility (stats + photos + training + clusters + QR + photographers + downloads) | ⚠️ `API_BASE = 'http://localhost:8000'` for QR images |
+| `OrganizerDashboard.jsx` | 1156 | **Organizer's main dashboard.** Event stats, photo management, training controls, cluster viewing, QR code display, photographer management, download controls. | ✅ Very multi-responsibility (stats + photos + training + clusters + QR + photographers + downloads) | ⚠️ `API_BASE = 'https://events.digitalnexusai.com/api'` for QR images |
 | `AttendeeLogin.jsx` | 323 | Attendee OTP-based login (email + OTP verification) | — | — |
 | `AttendeeRegistration.jsx` | 500 | Attendee selfie registration with camera capture | ✅ Camera capture + form + selfie upload | — |
-| `AttendeeDashboard.jsx` | 449 | Attendee's photo gallery with matched photos and download | ✅ Photo display + filtering + ZIP download | ⚠️ Fallback `http://localhost:8000` |
+| `AttendeeDashboard.jsx` | 449 | Attendee's photo gallery with matched photos and download | ✅ Photo display + filtering + ZIP download | ⚠️ Fallback `https://events.digitalnexusai.com/api` |
 | `PhotographerLogin.jsx` | 223 | Photographer login page | — | — |
 | `PhotographerRegister.jsx` | 242 | Photographer registration page | — | — |
 | `PhotographerDashboard.jsx` | 274 | Photographer's assigned events dashboard | — | — |
-| `PhotographerEventPage.jsx` | 726 | **Photographer's event workspace.** Folder management, batch photo upload with progress, upload completion marking, folder deletion. | ✅ Upload + folder CRUD + progress tracking + completion notification | ⚠️ `http://localhost:8000` for API calls |
+| `PhotographerEventPage.jsx` | 726 | **Photographer's event workspace.** Folder management, batch photo upload with progress, upload completion marking, folder deletion. | ✅ Upload + folder CRUD + progress tracking + completion notification | ⚠️ `https://events.digitalnexusai.com/api` for API calls |
 | `AddPhotographer.jsx` | 232 | Admin page to add new photographers | — | — |
 | `PhotoUpload.jsx` | 361 | Generic photo upload page with drag-and-drop | — | — |
 | `PhotoClusteringPage.jsx` | 538 | Main photo clustering UI with training, clusters, analytics | ✅ Training controls + cluster grid + analytics | — |
@@ -433,14 +433,14 @@ A separate Vite+React app for face recognition demos.
 
 | Location | Value | Impact |
 |----------|-------|--------|
-| `src/services/api.js:6` | `API_BASE = 'http://localhost:8000'` | 🟠 All API calls fail in production |
-| `src/utils/api.js:2` | `API_BASE_URL = 'http://localhost:8000'` | 🟠 Same issue |
-| `src/utils/photoClusteringApi.js` | `API_BASE = 'http://localhost:8000'` | 🟠 Same issue |
-| `src/pages/EventRegistration.jsx:168,175` | `apiUrl = 'http://localhost:8000'` | 🟠 Inline hardcoded |
-| `src/pages/PhotographerEventPage.jsx:167,277` | `http://localhost:8000` in fetch calls | 🟠 Inline hardcoded |
-| `src/pages/OrganizerDashboard.jsx:361` | `API_BASE = 'http://localhost:8000'` | 🟠 Inline hardcoded |
+| `src/services/api.js:6` | `API_BASE = 'https://events.digitalnexusai.com/api'` | 🟠 All API calls fail in production |
+| `src/utils/api.js:2` | `API_BASE_URL = 'https://events.digitalnexusai.com/api'` | 🟠 Same issue |
+| `src/utils/photoClusteringApi.js` | `API_BASE = 'https://events.digitalnexusai.com/api'` | 🟠 Same issue |
+| `src/pages/EventRegistration.jsx:168,175` | `apiUrl = 'https://events.digitalnexusai.com/api'` | 🟠 Inline hardcoded |
+| `src/pages/PhotographerEventPage.jsx:167,277` | `https://events.digitalnexusai.com/api` in fetch calls | 🟠 Inline hardcoded |
+| `src/pages/OrganizerDashboard.jsx:361` | `API_BASE = 'https://events.digitalnexusai.com/api'` | 🟠 Inline hardcoded |
 | `src/pages/SingleEventLanding.jsx:59` | Fallback to `http://localhost:8001` | 🟠 Wrong port fallback |
-| `fastapi/mail_service.js:48` | Portal link `http://localhost:5173/ZAF/` | 🟠 Hardcoded dev URL in email |
+| `fastapi/mail_service.js:48` | Portal link `https://events.digitalnexusai.com/ZAF/` | 🟠 Hardcoded dev URL in email |
 
 ### Medium — Configuration Defaults
 

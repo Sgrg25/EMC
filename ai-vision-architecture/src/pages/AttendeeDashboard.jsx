@@ -47,7 +47,7 @@ const AttendeeDashboard = () => {
     const [isDownloading, setIsDownloading] = useState(false);
 
     const facesPerPage = 50;
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
 
     const [searchParams] = useSearchParams();
     const eventId = searchParams.get('eventId');

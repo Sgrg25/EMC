@@ -48,10 +48,10 @@ osascript -e "tell application \"Terminal\" to do script \"cd \\\"$PROJECT_DIR\\
 echo ""
 echo "Photo Clustering System is starting up!"
 echo ""
-echo "FastAPI server: http://localhost:8000"
-echo "React frontend: http://localhost:5173"
+echo "FastAPI server: https://events.digitalnexusai.com/api"
+echo "React frontend: https://events.digitalnexusai.com"
 echo ""
-echo "API documentation: http://localhost:8000/docs"
+echo "API documentation: https://events.digitalnexusai.com/api/docs"
 echo ""
 echo "Press Enter to exit this script (servers will keep running)..."
 read
