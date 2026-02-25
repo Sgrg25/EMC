@@ -105,7 +105,7 @@ async def create_event(
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")
         os.makedirs(qr_dir, exist_ok=True)
-        img = qrcode.make(f"{FRONTEND_URL}/ZAF/event/{event_id}").convert('RGB')
+        img = qrcode.make(f"{FRONTEND_URL}/ZAF/attendee-registration?eventId={event_id}").convert('RGB')
         qr_path = f"/uploads/qrcodes/event_{event_id}_qr.png"
         img.save(os.path.join(BASE_DIR, qr_path.lstrip('/')))
         execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (qr_path, event_id))

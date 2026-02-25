@@ -288,6 +288,13 @@ const PhotoClusteringPage = () => {
         percentage: percentage
       }));
 
+      setSelectedEvent(prev => prev ? ({
+        ...prev,
+        photo_count: metrics.total_photos || metrics.totalPhotos || prev.photo_count,
+        face_count: metrics.total_faces || metrics.totalFaces || prev.face_count,
+        cluster_count: metrics.unique_identities || metrics.uniqueIdentities || prev.cluster_count
+      }) : null);
+
       if (inProgress) {
         setStatus('processing');
         setIsClustering(true);
@@ -326,6 +333,13 @@ const PhotoClusteringPage = () => {
               processed: metrics.photos_processed || 0,
               total: metrics.total_photos || 0
             });
+
+            setSelectedEvent(prev => prev ? ({
+              ...prev,
+              photo_count: metrics.total_photos || metrics.totalPhotos || prev.photo_count,
+              face_count: metrics.total_faces || metrics.totalFaces || prev.face_count,
+              cluster_count: metrics.unique_identities || metrics.uniqueIdentities || prev.cluster_count
+            }) : null);
 
             if (!inProgress) {
               clearInterval(pollInterval);

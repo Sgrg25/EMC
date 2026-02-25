@@ -109,7 +109,7 @@ function EventRegistration() {
 
     const generateQRCode = async (eventId) => {
         try {
-            const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${eventId}`;
+            const registrationUrl = `${window.location.origin}/ZAF/attendee-registration?eventId=${eventId}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
                 width: 400,
                 margin: 2,
