@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Camera, User, BadgeCheck } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
@@ -70,9 +70,10 @@ const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeho
 
 const PhotographerLogin = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { addToast } = useToast();
     const [formData, setFormData] = useState({
-        email: '',
+        email: new URLSearchParams(location.search).get('email') || '',
         password: ''
     });
     const [loading, setLoading] = useState(false);

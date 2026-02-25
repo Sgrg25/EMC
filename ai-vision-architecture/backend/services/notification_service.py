@@ -9,6 +9,9 @@ class NotificationService:
     @staticmethod
     def send_photographer_invitation(email: str, event_name: str, event_link: str):
         try:
+            separator = "&" if "?" in event_link else "?"
+            event_link = f"{event_link}{separator}email={email}"
+            
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "photographer_notification.js")
             subject = f"Invitation: Photographer for {event_name}"
             result = subprocess.run(
@@ -25,6 +28,9 @@ class NotificationService:
     @staticmethod
     def send_organizer_upload_complete(email: str, event_name: str, photographer_name: str, dashboard_url: str):
         try:
+            separator = "&" if "?" in dashboard_url else "?"
+            dashboard_url = f"{dashboard_url}{separator}email={email}"
+            
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "organizer_notification.js")
             subject = f"Upload Complete: {event_name}"
             result = subprocess.run(
@@ -45,7 +51,7 @@ class NotificationService:
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly with /ZAF/ base path
             # registration_url_base is https://events.digitalnexusai.com
-            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
+            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}&email={email}"
             
             logger.info(f"Generated Invitation URL: {registration_url}")
                         
@@ -99,6 +105,9 @@ class NotificationService:
     @staticmethod
     def send_organizer_processing_complete(email: str, event_name: str, dashboard_url: str):
         try:
+            separator = "&" if "?" in dashboard_url else "?"
+            dashboard_url = f"{dashboard_url}{separator}email={email}"
+            
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "completion_service.js")
             result = subprocess.run(
                 ["node", script_path, email, event_name, dashboard_url],
@@ -114,6 +123,9 @@ class NotificationService:
     @staticmethod
     def send_attendee_processing_complete(email: str, attendee_name: str, event_name: str, dashboard_url: str):
         try:
+            separator = "&" if "?" in dashboard_url else "?"
+            dashboard_url = f"{dashboard_url}{separator}email={email}"
+            
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "attendee_notification.js")
             result = subprocess.run(
                 ["node", script_path, email, attendee_name, event_name, dashboard_url],
@@ -129,6 +141,9 @@ class NotificationService:
     @staticmethod
     def send_event_creation_confirmation(email: str, event_name: str, date: str, time: str, location: str, dashboard_url: str):
         try:
+            separator = "&" if "?" in dashboard_url else "?"
+            dashboard_url = f"{dashboard_url}{separator}email={email}"
+            
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "event_creation_notification.js")
             result = subprocess.run(
                 ["node", script_path, email, event_name, date, time, location, dashboard_url],

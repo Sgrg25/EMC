@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, ArrowRight, CheckCircle, Smartphone, ShieldCheck, Camera } from 'lucide-react'; // Using Camera for logo
 import '../landing.css';
 import { authAPI } from '../services/api';
@@ -9,11 +9,12 @@ import AILoader from '../components/ui/AILoader';
 
 const AttendeeLogin = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { addToast } = useToast();
     const [loading, setLoading] = useState(false);
 
     // Email Auth State
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(() => new URLSearchParams(location.search).get('email') || '');
     const [otp, setOtp] = useState('');
     const [authStep, setAuthStep] = useState('email'); // 'email' | 'otp'
 
