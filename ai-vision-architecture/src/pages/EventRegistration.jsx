@@ -112,7 +112,7 @@ function EventRegistration() {
 
     const generateQRCode = async (eventId) => {
         try {
-            const registrationUrl = `${window.location.origin}/ZAF/attendee-registration?eventId=${eventId}`;
+            const registrationUrl = `${window.location.origin}/ZAF/attendee-registration?eventId=${eventId}&email=${formData.ownerEmail}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
                 width: 400,
                 margin: 2,
@@ -153,6 +153,7 @@ function EventRegistration() {
                 owner_email: formData.ownerEmail,
                 owner_phone: formData.ownerPhone,
                 data_retention: formData.dataRetention,
+                eventSize: formData.eventSize,
                 photographer_id: formData.photographerIds[0] || '',
                 photographer_ids: JSON.stringify(formData.photographerIds)
             });
@@ -563,6 +564,14 @@ function EventRegistration() {
                                                             <input type="text" name="facility" placeholder="Grand Ballroom" value={formData.facility} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none' }} />
                                                         </div>
                                                     </div>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Occasion Type</label>
+                                                        <select name="eventType" value={formData.eventType} onChange={handleChange} required style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#F8FAFC', outline: 'none', appearance: 'none', cursor: 'pointer' }}>
+                                                            <option value="wedding">Wedding</option>
+                                                            <option value="birthday">Birthday</option>
+                                                            <option value="corporate">Corporate</option>
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             )}
 
@@ -659,15 +668,7 @@ function EventRegistration() {
 
                                             {activeTab === 2 && (
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                    <div>
-                                                        <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Occasion Type</label>
-                                                        <select name="eventType" value={formData.eventType} onChange={handleChange} style={{ width: '100%', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: 'white', outline: 'none' }}>
-                                                            <option value="wedding">Wedding</option>
-                                                            <option value="birthday">Birthday</option>
-                                                            <option value="corporate">Corporate</option>
-                                                        </select>
-                                                    </div>
-                                                    <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
+                                                    <div style={{ borderTop: 'none' }}>
                                                         <h3 style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.25rem' }}>Event Owner Details</h3>
                                                         <style>
                                                             {`

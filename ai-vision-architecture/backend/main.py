@@ -40,6 +40,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+def startup_db_migration():
+    from database import execute_query, execute_update_safely
+    try:
+        logger.info("Checking for event_size column...")
+        results = execute_query("DESCRIBE events")
+        columns = [row['Field'] for row in results]
+        if 'event_size' not in columns:
+            logger.info("event_size column missing. Adding it...")
+            execute_update_safely("ALTER TABLE `events` ADD COLUMN `event_size` VARCHAR(50) DEFAULT '1-300' AFTER `data_retention` ")
+            logger.info("Successfully added event_size column via auto-migration.")
+        
+        if 'owner_email' not in columns:
+            logger.info("owner_email column missing. Adding it...")
+            execute_update_safely("ALTER TABLE `events` ADD COLUMN `owner_email` VARCHAR(255) NULL AFTER `event_uuid` ")
+            logger.info("Successfully added owner_email column via auto-migration.")
+        else:
+            logger.info("All columns already exist.")
+    except Exception as e:
+        logger.error(f"Auto-migration failed: {e}")
+
 # Include Routers
 app.include_router(auth.router)
 app.include_router(events.router)

@@ -82,6 +82,7 @@ export const eventAPI = {
         formData.append('photographer_ids', eventData.photographer_ids || '[]');
         formData.append('event_type', eventData.type || 'corporate');
         formData.append('owner_email', eventData.owner_email || '');
+        formData.append('event_size', eventData.eventSize || '1-300');
 
         // Pass the current origin to generate correct QR links
         formData.append('registration_url_base', window.location.origin);

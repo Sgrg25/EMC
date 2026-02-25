@@ -925,7 +925,7 @@ const OrganizerDashboard = () => {
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
                                             <img
-                                                src={activeEvent.qr_code_path ? `http://localhost:8000${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                                src={activeEvent.qr_code_path ? `http://localhost:8000${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/ZAF/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
                                                 alt="QR Code"
                                                 style={{ width: '200px', height: '200px', mixBlendMode: 'multiply' }}
                                             />

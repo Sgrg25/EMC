@@ -49,7 +49,8 @@ async def create_event(
     photographer_ids: Optional[str] = Form(None),
     registration_url_base: Optional[str] = Form(None),
     event_type: str = Form('corporate'),
-    owner_email: Optional[str] = Form(None)
+    owner_email: Optional[str] = Form(None),
+    event_size: Optional[str] = Form('1-300')
 ):
     logger.info(f"Creating event: {name} by admin {admin_id}")
     try:
@@ -90,10 +91,10 @@ async def create_event(
         primary_p_id = p_ids_int[0] if p_ids_int else None
         query = """
             INSERT INTO events 
-            (name, date, location, description, event_time, photography_service, data_retention, photographer_id, created_by, status, banner_path, event_uuid)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
+            (name, date, location, description, event_time, photography_service, data_retention, event_size, owner_email, photographer_id, created_by, status, banner_path, event_uuid)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
         """
-        params = (name, date, location, description, time, photography_service, data_retention, primary_p_id, admin_id_int, banner_path, event_uuid)
+        params = (name, date, location, description, time, photography_service, data_retention, event_size, owner_email, primary_p_id, admin_id_int, banner_path, event_uuid)
         event_id = execute_insert(query, params)
 
         # Link Users
@@ -105,7 +106,7 @@ async def create_event(
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")
         os.makedirs(qr_dir, exist_ok=True)
-        img = qrcode.make(f"{FRONTEND_URL}/ZAF/attendee-registration?eventId={event_id}").convert('RGB')
+        img = qrcode.make(f"{FRONTEND_URL}/ZAF/attendee-registration?eventId={event_id}&email={owner_email or ''}").convert('RGB')
         qr_path = f"/uploads/qrcodes/event_{event_id}_qr.png"
         img.save(os.path.join(BASE_DIR, qr_path.lstrip('/')))
         execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (qr_path, event_id))

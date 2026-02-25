@@ -27,7 +27,7 @@ const sendRegistrationEmail = async (to, attendeeName, eventName, loginUrl) => {
         from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject: `Registration Confirmed: ${eventName}`,
-        text: `Hello ${attendeeName}! You have been successfully registered for "${eventName}". Access your dashboard here: ${loginUrl}`,
+        text: `Hello ${attendeeName}! You have been successfully registered for "${eventName}". Access your dashboard here: ${loginUrl}\n\n📸 Did you know? You can also upload your own photos directly to the shared event gallery!`,
         html: `
             <div style="background-color: #f1f5f9; padding: 60px 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #334155; line-height: 1.6;">
                 <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);">
@@ -51,7 +51,8 @@ const sendRegistrationEmail = async (to, attendeeName, eventName, loginUrl) => {
                         <!-- Details Card -->
                         <div style="background-color: #f8fafc; padding: 30px; border-radius: 20px; border: 1px solid #e2e8f0; margin-bottom: 40px; text-align: center;">
                             <p style="margin: 0; font-size: 14px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">Next Steps</p>
-                            <p style="margin: 0; font-size: 16px; color: #334155; font-weight: 500;">Access your attendee dashboard to view event details and your personal gallery once it's ready.</p>
+                            <p style="margin: 0; font-size: 16px; color: #334155; font-weight: 500; margin-bottom: 16px;">Access your attendee dashboard to view event details and your personal gallery once it's ready.</p>
+                            <p style="margin: 0; font-size: 15px; background: #ECFDF5; color: #059669; padding: 12px 20px; border-radius: 12px; font-weight: 600; display: inline-block;">📸 Did you know? You can also upload your own photos to the shared event gallery!</p>
                         </div>
 
                         <div style="text-align: center; margin: 40px 0;">

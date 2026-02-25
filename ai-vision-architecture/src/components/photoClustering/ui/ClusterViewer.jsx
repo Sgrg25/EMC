@@ -164,7 +164,7 @@ const ClusterViewer = () => {
           position: 'sticky', top: 0, zIndex: 50
         }}>
           <div style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-            <Link to="/photo-clustering" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', textDecoration: 'none', marginBottom: '1rem', fontSize: '0.9rem', fontWeight: '500', transition: 'color 0.2s', hover: { color: '#1E293B' } }}>
+            <Link to={cluster?.event_id ? `/clusters/${cluster.event_id}` : "/photo-clustering"} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', textDecoration: 'none', marginBottom: '1rem', fontSize: '0.9rem', fontWeight: '500', transition: 'color 0.2s', hover: { color: '#1E293B' } }}>
               <ArrowLeft size={16} /> Back to Visualization
             </Link>
 

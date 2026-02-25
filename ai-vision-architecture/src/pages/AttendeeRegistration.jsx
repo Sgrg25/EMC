@@ -4,7 +4,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2 } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
-import { authAPI } from '../services/api';
+import { authAPI, eventAPI } from '../services/api';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -62,6 +62,7 @@ function AttendeeRegistration() {
         if (urlEmail) initial.email = urlEmail;
         return initial;
     });
+    const [eventName, setEventName] = useState('Attendee Access');
 
     const [step, setStep] = useState(savedState?.step || 1); // 1: Details, 2: Camera
     const [selfie, setSelfie] = useState(null);
@@ -272,6 +273,23 @@ function AttendeeRegistration() {
         }
     };
 
+    // Fetch Event Name
+    useEffect(() => {
+        const fetchEventDetails = async () => {
+            if (!eventIdParam) return;
+            try {
+                const response = await eventAPI.getById(eventIdParam);
+                if (response.status === 'success' && response.event) {
+                    setEventName(response.event.name);
+                }
+            } catch (err) {
+                console.error("Failed to fetch event details:", err);
+            }
+        };
+
+        fetchEventDetails();
+    }, [eventIdParam]);
+
     useEffect(() => {
         if (searchParams.get('directScan') === 'true' && step === 1) {
             setFormData(prev => ({
@@ -389,8 +407,8 @@ function AttendeeRegistration() {
                         >
                             <StandardCard style={{ padding: '2.5rem' }}>
                                 <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Attendee Access</h1>
-                                    <p style={{ color: '#64748B' }}>Enter your details to create your memory profile.</p>
+                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>{eventName}</h1>
+                                    <p style={{ color: '#64748B' }}>{eventName === 'Attendee Access' ? 'Enter your details to create your memory profile.' : `Registration for ${eventName}`}</p>
                                 </div>
 
                                 <form onSubmit={handleNextStep}>

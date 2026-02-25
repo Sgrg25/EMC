@@ -202,8 +202,8 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                             background: '#F1F5F9', padding: '0.75rem', borderRadius: '12px'
                         }}>
                             {photos.slice(0, 15).map((url, i) => (
-                                <div key={i} style={{ aspectRatio: '1', borderRadius: '6px', overflow: 'hidden', border: '1px solid white', boxShadow: '0 1px 2px rgba(0,0,0,0.1)' }}>
-                                    <img src={url} crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                                <div key={i} style={{ aspectRatio: '1', borderRadius: '6px', overflow: 'hidden', border: '1px solid white', boxShadow: '0 1px 2px rgba(0,0,0,0.1)', backgroundColor: '#1E293B' }}>
+                                    <img src={url} crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'contain' }} alt="" />
                                 </div>
                             ))}
                             {photos.length > 15 && (
@@ -269,14 +269,17 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                                         style={{
                                             position: 'relative',
                                             overflow: 'hidden',
-                                            backgroundColor: '#E2E8F0',
+                                            backgroundColor: '#1E293B',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
                                             ...style
                                         }}
                                     >
                                         <img
                                             src={url}
                                             crossOrigin="anonymous"
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                                             alt=""
                                         />
                                     </motion.div>
