@@ -125,42 +125,26 @@ const ClusteringDemoPage = () => {
                             </div>
                         </motion.div>
 
-                        {/* Photographer Card */}
+                        {/* Attendee Card - Full Width */}
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.2 }}
-                            onClick={() => handleDemoLogin('photographer')}
-                            className="demo-card card-photographer"
-                        >
-                            <div className="card-icon-wrapper">
-                                <Camera size={32} strokeWidth={1.5} />
-                            </div>
-                            <h3 className="card-title">Photographer</h3>
-                            <p className="card-text">
-                                High-speed upload interface with quality checks.
-                            </p>
-                            <div className="card-action">
-                                Start Session <ArrowRight size={18} />
-                            </div>
-                        </motion.div>
-
-                        {/* Attendee Card */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.3 }}
                             onClick={() => handleDemoLogin('attendee')}
-                            className="demo-card card-attendee"
+                            className="demo-card card-organizer"
                         >
-                            <div className="card-icon-wrapper">
-                                <Users size={32} strokeWidth={1.5} />
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="card-title">Attendee Portal</h3>
+                                    <p className="card-text mb-0">
+                                        Log in to view your personalized gallery.
+                                    </p>
+                                </div>
+                                <div className="card-icon-wrapper mb-0 ml-4 shrink-0">
+                                    <Users size={32} strokeWidth={1.5} />
+                                </div>
                             </div>
-                            <h3 className="card-title">Attendee Portal</h3>
-                            <p className="card-text">
-                                Log in to view your personalized gallery.
-                            </p>
-                            <div className="card-action">
+                            <div className="card-action mt-6">
                                 Login / Find Photos <ArrowRight size={18} />
                             </div>
                         </motion.div>

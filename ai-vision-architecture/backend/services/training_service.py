@@ -188,7 +188,7 @@ class TrainingService:
                     notification_service.send_organizer_processing_complete(
                         event_info[0]['email'],
                         event_info[0]['name'],
-                        f"http://localhost:5173/ZAF/organizer/dashboard"
+                        f"https://events.digitalnexusai.com/ZAF/organizer/dashboard"
                     )
             except Exception as e:
                 logger.error(f"Failed to notify organizer: {e}")
@@ -257,7 +257,7 @@ class TrainingService:
                                         attendee['email'],
                                         attendee['name'],
                                         event_name,
-                                        "http://localhost:5173/ZAF/attendee/login"
+                                        "https://events.digitalnexusai.com/ZAF/attendee/login"
                                     )
                                 else:
                                     logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")

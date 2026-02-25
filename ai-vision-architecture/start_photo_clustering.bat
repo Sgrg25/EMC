@@ -49,7 +49,7 @@ echo.
 echo Photo Clustering System is starting up!
 echo.
 echo FastAPI server: http://localhost:8000
-echo React frontend: http://localhost:5173
+echo React frontend: https://events.digitalnexusai.com
 echo.
 echo API documentation: http://localhost:8000/docs
 echo.

@@ -45,7 +45,7 @@ const sendEmail = async (to, subject, code) => {
                     This code expires in <strong>10 minutes</strong>.
                 </p>
                 <div style="text-align: center; margin: 30px 0;">
-                    <a href="http://localhost:5173/ZAF/" style="background-color: #4CAF50; color: #ffffff !important; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                    <a href="https://events.digitalnexusai.com/ZAF/" style="background-color: #4CAF50; color: #ffffff !important; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
                         Go to Portal
                     </a>
                 </div>

@@ -440,7 +440,7 @@ A separate Vite+React app for face recognition demos.
 | `src/pages/PhotographerEventPage.jsx:167,277` | `http://localhost:8000` in fetch calls | 🟠 Inline hardcoded |
 | `src/pages/OrganizerDashboard.jsx:361` | `API_BASE = 'http://localhost:8000'` | 🟠 Inline hardcoded |
 | `src/pages/SingleEventLanding.jsx:59` | Fallback to `http://localhost:8001` | 🟠 Wrong port fallback |
-| `fastapi/mail_service.js:48` | Portal link `http://localhost:5173/ZAF/` | 🟠 Hardcoded dev URL in email |
+| `fastapi/mail_service.js:48` | Portal link `https://events.digitalnexusai.com/ZAF/` | 🟠 Hardcoded dev URL in email |
 
 ### Medium — Configuration Defaults
 
