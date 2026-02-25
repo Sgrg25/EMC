@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
 import { CinematicComposition } from '../../../../remotion/CinematicComposition';
+import { toCanvas } from 'html-to-image';
 
 // ========================================
 // PHASE 1: VISUAL WEIGHT ANALYZER
@@ -631,58 +632,60 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             return;
         }
         if (isExportingVideo) return;
+
+        const confirmExport = window.confirm(
+            "Video export generates a high-quality file frame-by-frame. This may take a minute and the player will move quickly during the process. Start export?"
+        );
+        if (!confirmExport) return;
+
         setIsExportingVideo(true);
+        const originalFrame = playerRef.current.getCurrentFrame();
+        playerRef.current.pause();
 
         try {
-            // Because Remotion generates an HTML5 Canvas under the hood, we can grab it
-            const canvasElem = playerRef.current.getContainerNode()?.querySelector('canvas');
-            if (!canvasElem) {
-                alert("Could not locate video canvas for export.");
-                setIsExportingVideo(false);
-                return;
+            const containerNode = playerRef.current.getContainerNode();
+            const playerInner = containerNode?.querySelector('.re-player-inner') || containerNode;
+
+            if (!playerInner) {
+                throw new Error("Could not locate player container");
             }
 
-            const stream = canvasElem.captureStream(30); // 30 FPS
+            const fps = 30;
+            const totalFrames = Math.floor(totalDuration * fps);
+            const chunks = [];
 
-            // Try to add audio
-            const audioElem = playerRef.current.getContainerNode()?.querySelector('audio');
+            // Create a capture canvas
+            const captureCanvas = document.createElement('canvas');
+            captureCanvas.width = 1920;
+            captureCanvas.height = 1080;
+            const captureStream = captureCanvas.captureStream(fps);
 
-            // Use Web Audio API to tap into the audio element if it exists and pipe to MediaRecorder
-            let mediaStream = stream;
-
-            try {
-                if (audioElem) {
+            // Audio support
+            let finalStream = captureStream;
+            const audioElem = containerNode?.querySelector('audio');
+            if (audioElem) {
+                try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     const source = audioCtx.createMediaElementSource(audioElem);
                     const dest = audioCtx.createMediaStreamDestination();
                     source.connect(dest);
-                    source.connect(audioCtx.destination); // Also play to speakers
-
-                    const audioTrack = dest.stream.getAudioTracks()[0];
-                    if (audioTrack) {
-                        mediaStream.addTrack(audioTrack);
-                    }
+                    source.connect(audioCtx.destination);
+                    finalStream = new MediaStream([...captureStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+                } catch (ae) {
+                    console.warn("Audio capture failed, exporting video only", ae);
                 }
-            } catch (e) {
-                console.warn("Could not attach audio to export", e);
             }
 
+            const recorder = new MediaRecorder(finalStream, {
+                mimeType: 'video/webm; codecs=vp9',
+                bitsPerSecond: 12000000 // 12 Mbps for high quality
+            });
 
-            const options = { mimeType: 'video/webm; codecs=vp9' };
-            let mediaRecorder;
-            try {
-                mediaRecorder = new MediaRecorder(mediaStream, options);
-            } catch (e) {
-                // fallback
-                mediaRecorder = new MediaRecorder(mediaStream);
-            }
-
-            const chunks = [];
-            mediaRecorder.ondataavailable = (e) => {
+            recorder.ondataavailable = (e) => {
                 if (e.data.size > 0) chunks.push(e.data);
             };
 
-            mediaRecorder.onstop = () => {
+            recorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -691,30 +694,43 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 a.click();
                 URL.revokeObjectURL(url);
                 setIsExportingVideo(false);
-
-                // Unmute or reset player state if needed
-                playerRef.current.seekTo(0);
-                playerRef.current.play();
+                playerRef.current.seekTo(originalFrame);
             };
 
-            // Force player to start over and play to record properly
-            playerRef.current.seekTo(0);
-            playerRef.current.play();
+            recorder.start();
 
-            mediaRecorder.start();
+            // Frame-by-frame capture loop
+            const ctx = captureCanvas.getContext('2d');
+            for (let f = 0; f < totalFrames; f++) {
+                setAnalysisStep({ text: `Exporting frame ${f}/${totalFrames}...`, progress: Math.round((f / totalFrames) * 100) });
 
-            // Auto-stop after the total duration has elapsed
-            setTimeout(() => {
-                if (mediaRecorder.state !== 'inactive') {
-                    mediaRecorder.stop();
-                    playerRef.current.pause();
-                }
-            }, totalDuration * 1000 + 500); // add a tiny buffer
+                playerRef.current.seekTo(f);
+                // Give React/Remotion a tiny bit of time to settle the DOM for the new frame
+                await new Promise(r => requestAnimationFrame(r));
 
+                const frameCanvas = await toCanvas(playerInner, {
+                    width: 1920,
+                    height: 1080,
+                    style: {
+                        transform: 'none',
+                        width: '1920px',
+                        height: '1080px'
+                    }
+                });
+
+                ctx.clearRect(0, 0, 1920, 1080);
+                ctx.drawImage(frameCanvas, 0, 0);
+
+                // Ensure MediaRecorder captures the frame
+                await new Promise(r => setTimeout(r, 16));
+            }
+
+            recorder.stop();
         } catch (err) {
             console.error(err);
-            alert("Failed to export video.");
+            alert("Failed to export video: " + err.message);
             setIsExportingVideo(false);
+            playerRef.current.seekTo(originalFrame);
         }
     };
 
