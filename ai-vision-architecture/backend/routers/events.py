@@ -48,7 +48,8 @@ async def create_event(
     data_retention: str = Form('3'),
     photographer_ids: Optional[str] = Form(None),
     registration_url_base: Optional[str] = Form(None),
-    event_type: str = Form('corporate')
+    event_type: str = Form('corporate'),
+    owner_email: Optional[str] = Form(None)
 ):
     logger.info(f"Creating event: {name} by admin {admin_id}")
     try:
@@ -114,6 +115,18 @@ async def create_event(
             p_data = execute_query("SELECT email FROM users WHERE id = %s", (pid,))
             if p_data:
                 background_tasks.add_task(notification_service.send_photographer_invitation, p_data[0]['email'], name, f"{FRONTEND_URL}/ZAF/photographer/login")
+
+        # Send Event Creation Confirmation exactly here
+        if owner_email:
+            background_tasks.add_task(
+                notification_service.send_event_creation_confirmation, 
+                owner_email, 
+                name,
+                date,
+                time,
+                location,
+                f"{FRONTEND_URL}/ZAF/organizer/dashboard"
+            )
 
         return {"status": "success", "id": event_id, "event_uuid": event_uuid, "qr_code_path": qr_path, "banner_path": banner_path}
 

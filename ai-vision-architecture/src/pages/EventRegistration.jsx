@@ -164,14 +164,14 @@ function EventRegistration() {
             }
 
             if (result?.qr_code_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
@@ -467,7 +467,7 @@ function EventRegistration() {
         );
     }
 
-    const tabs = ["Basic Info", "Configuration", "Final Details"];
+    const tabs = ["Basic Info", "Configuration (Optional)", "Final Details"];
 
     return (
         <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif', position: 'relative', overflow: 'hidden' }}>

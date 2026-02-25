@@ -328,65 +328,66 @@ const AttendeeWelcome = () => {
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <motion.button
-                        whileHover={!buttonDisabled ? { scale: 1.02, translateY: -2 } : {}}
-                        whileTap={!buttonDisabled ? { scale: 0.98 } : {}}
-                        onClick={!buttonDisabled ? handleGoToGallery : undefined}
-                        disabled={!!buttonDisabled}
-                        style={{
-                            width: '100%',
-                            padding: '1.25rem',
-                            borderRadius: '16px',
-                            background: buttonDisabled ? '#94A3B8' : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
-                            color: 'white',
-                            border: 'none',
-                            fontSize: '1.1rem',
-                            fontWeight: '600',
-                            cursor: buttonDisabled ? 'not-allowed' : 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                            boxShadow: buttonDisabled ? 'none' : '0 10px 25px -5px rgba(79, 70, 229, 0.3)',
-                            opacity: buttonDisabled ? 0.7 : 1
-                        }}
-                    >
-                        {buttonIcon}
-                        {buttonText}
-                        {!buttonDisabled && <ArrowRight size={20} style={{ opacity: 0.8 }} />}
-                    </motion.button>
-
-                    <div style={{ position: 'relative' }}>
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            style={{ display: 'none' }}
-                            multiple
-                            accept="image/*"
-                            onChange={handleFileSelect}
-                            disabled={isUploadDisabled}
-                        />
+                    {!buttonDisabled && (
                         <motion.button
-                            whileHover={!isUploadDisabled ? { scale: 1.02, translateY: -2 } : {}}
-                            whileTap={!isUploadDisabled ? { scale: 0.98 } : {}}
-                            onClick={!isUploadDisabled ? handleUploadClick : undefined}
-                            disabled={isUploadDisabled}
+                            whileHover={{ scale: 1.02, translateY: -2 }}
+                            whileTap={{ scale: 0.98 }}
+                            onClick={handleGoToGallery}
                             style={{
                                 width: '100%',
                                 padding: '1.25rem',
                                 borderRadius: '16px',
-                                background: 'white',
-                                color: isUploadDisabled ? '#94A3B8' : '#1E293B',
-                                border: '2px solid #E2E8F0',
+                                background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                                color: 'white',
+                                border: 'none',
                                 fontSize: '1.1rem',
                                 fontWeight: '600',
-                                cursor: isUploadDisabled ? 'not-allowed' : 'pointer',
+                                cursor: 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                transition: 'all 0.2s',
-                                opacity: isUploadDisabled ? 0.7 : 1
+                                boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.3)',
+                                opacity: 1
                             }}
                         >
-                            {isUploading ? <Loader2 size={24} className="spin-slow" /> : <Upload size={24} />}
-                            {eventStatus === 'processing' || eventStatus === 'completed' ? 'Uploads Closed' : 'Upload Photos'}
+                            {buttonIcon}
+                            {buttonText}
+                            <ArrowRight size={20} style={{ opacity: 0.8 }} />
                         </motion.button>
-                    </div>
+                    )}
+
+                    {!isUploadDisabled && (
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                style={{ display: 'none' }}
+                                multiple
+                                accept="image/*"
+                                onChange={handleFileSelect}
+                            />
+                            <motion.button
+                                whileHover={{ scale: 1.02, translateY: -2 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={handleUploadClick}
+                                style={{
+                                    width: '100%',
+                                    padding: '1.25rem',
+                                    borderRadius: '16px',
+                                    background: 'white',
+                                    color: '#1E293B',
+                                    border: '2px solid #E2E8F0',
+                                    fontSize: '1.1rem',
+                                    fontWeight: '600',
+                                    cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
+                                    transition: 'all 0.2s',
+                                    opacity: 1
+                                }}
+                            >
+                                {isUploading ? <Loader2 size={24} className="spin-slow" /> : <Upload size={24} />}
+                                Upload Photos
+                            </motion.button>
+                        </div>
+                    )}
                 </div>
 
                 <p style={{ marginTop: '2rem', fontSize: '0.9rem', color: '#94A3B8' }}>

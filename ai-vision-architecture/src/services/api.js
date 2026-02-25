@@ -3,7 +3,7 @@
  * Connects frontend to FastAPI backend
  */
 
-const API_BASE = 'https://events.digitalnexusai.com/api';
+const API_BASE = 'http://localhost:8000';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}) {
@@ -81,6 +81,7 @@ export const eventAPI = {
         formData.append('photographer_id', eventData.photographer_id || '');
         formData.append('photographer_ids', eventData.photographer_ids || '[]');
         formData.append('event_type', eventData.type || 'corporate');
+        formData.append('owner_email', eventData.owner_email || '');
 
         // Pass the current origin to generate correct QR links
         formData.append('registration_url_base', window.location.origin);

@@ -44,7 +44,7 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly with /ZAF/ base path
-            # registration_url_base is https://events.digitalnexusai.com
+            # registration_url_base is http://localhost:5173
             registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}"
             
             logger.info(f"Generated Invitation URL: {registration_url}")
@@ -125,6 +125,21 @@ class NotificationService:
                 logger.error(f"Failed to send attendee processing notification: {result.stderr}")
         except Exception as e:
             logger.error(f"Error in attendee processing notification: {e}")
+
+    @staticmethod
+    def send_event_creation_confirmation(email: str, event_name: str, date: str, time: str, location: str, dashboard_url: str):
+        try:
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "event_creation_notification.js")
+            result = subprocess.run(
+                ["node", script_path, email, event_name, date, time, location, dashboard_url],
+                capture_output=True, text=True, encoding='utf-8'
+            )
+            if result.returncode == 0:
+                logger.info(f"Event creation confirmation email sent to {email}")
+            else:
+                logger.error(f"Failed to send event creation confirmation: {result.stderr}")
+        except Exception as e:
+            logger.error(f"Error in event creation confirmation: {e}")
 
 # Singleton instance
 notification_service = NotificationService()

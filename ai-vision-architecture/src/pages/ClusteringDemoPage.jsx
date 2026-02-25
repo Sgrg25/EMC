@@ -56,26 +56,26 @@ const ClusteringDemoPage = () => {
                             proprietary clustering algorithms in real-time.
                         </p>
 
-                        <div className="demo-feature-list">
+                        {/* <div className="demo-feature-list">
                             <div className="demo-feature-item">
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
                                 </div>
                                 <span>Real-time FaceNet Vector Embeddings</span>
                             </div>
-                            {/* <div className="demo-feature-item">
+                            <div className="demo-feature-item">
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
                                 </div>
                                 <span>Binary K-Means Clustering</span>
-                            </div> */}
+                            </div> 
                             <div className="demo-feature-item">
                                 <div className="demo-feature-icon">
                                     <Check size={18} strokeWidth={3} />
                                 </div>
                                 <span>Privacy-First Data Handling</span>
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* <div className="demo-status-panel">
                             <div className="status-item">

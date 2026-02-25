@@ -24,8 +24,26 @@ const StandardCard = ({ children, style = {} }) => (
 function AttendeeRegistration() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const [formData, setFormData] = useState({
-        eventId: searchParams.get('eventId') || '',
+    const eventIdParam = searchParams.get('eventId') || '';
+    const storageKey = `attendee_registration_${eventIdParam || 'generic'}`;
+
+    // Helper to initialize state from localStorage
+    const getInitialState = () => {
+        try {
+            const savedState = localStorage.getItem(storageKey);
+            if (savedState) {
+                return JSON.parse(savedState);
+            }
+        } catch (e) {
+            console.error('Failed to load saved registration state', e);
+        }
+        return null;
+    };
+
+    const savedState = getInitialState();
+
+    const [formData, setFormData] = useState(savedState?.formData || {
+        eventId: eventIdParam,
         fullName: '',
         email: searchParams.get('email') || '',
         phone: '',
@@ -34,7 +52,7 @@ function AttendeeRegistration() {
         photographyService: false
     });
 
-    const [step, setStep] = useState(1); // 1: Details, 2: Camera
+    const [step, setStep] = useState(savedState?.step || 1); // 1: Details, 2: Camera
     const [selfie, setSelfie] = useState(null);
     const [submitted, setSubmitted] = useState(false);
     const [cameraActive, setCameraActive] = useState(false);
@@ -44,9 +62,25 @@ function AttendeeRegistration() {
 
     // OTP State
     const [otp, setOtp] = useState('');
-    const [isOtpSent, setIsOtpSent] = useState(false);
+    const [isOtpSent, setIsOtpSent] = useState(savedState?.isOtpSent || false);
     const [isOtpSending, setIsOtpSending] = useState(false);
-    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [isEmailVerified, setIsEmailVerified] = useState(savedState?.isEmailVerified || false);
+
+    // Save state to localStorage whenever it changes
+    useEffect(() => {
+        try {
+            const stateToSave = {
+                formData,
+                step,
+                isOtpSent,
+                isEmailVerified,
+                timestamp: new Date().getTime()
+            };
+            localStorage.setItem(storageKey, JSON.stringify(stateToSave));
+        } catch (e) {
+            console.error('Failed to save registration state', e);
+        }
+    }, [formData, step, isOtpSent, isEmailVerified, storageKey]);
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -204,6 +238,9 @@ function AttendeeRegistration() {
             const result = await attendeeAPI.register(formData, blob);
 
             if (result.status === 'success' && result.id) {
+                // Clear local storage upon success so the next registration is clean
+                localStorage.removeItem(storageKey);
+
                 addToast("Registration complete. Welcome!", "success");
                 setTimeout(() => {
                     navigate(`/attendee/welcome/${result.id}`);
@@ -369,8 +406,8 @@ function AttendeeRegistration() {
 
                                     <div style={{ marginBottom: '1.25rem' }}>
                                         <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Email</label>
-                                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                            <div style={{ position: 'relative', flex: 1 }}>
+                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                            <div style={{ position: 'relative', flex: '1 1 200px' }}>
                                                 <input
                                                     type="email"
                                                     name="email"
@@ -389,7 +426,8 @@ function AttendeeRegistration() {
                                                     onClick={handleSendOtp}
                                                     disabled={!formData.email || isOtpSending}
                                                     style={{
-                                                        padding: '0 1.25rem',
+                                                        flex: '1 1 auto',
+                                                        padding: '0.75rem 1.25rem',
                                                         borderRadius: '8px',
                                                         background: '#1E293B',
                                                         color: 'white',
@@ -413,21 +451,22 @@ function AttendeeRegistration() {
                                     {isOtpSent && !isEmailVerified && (
                                         <div style={{ marginBottom: '1.25rem' }}>
                                             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
-                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                                 <input
                                                     type="text"
                                                     value={otp}
                                                     onChange={(e) => setOtp(e.target.value)}
                                                     placeholder="123456"
                                                     maxLength={6}
-                                                    style={{ flex: 1, padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC', letterSpacing: '2px', textAlign: 'center' }}
+                                                    style={{ flex: '1 1 200px', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC', letterSpacing: '2px', textAlign: 'center' }}
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={handleVerifyOtp}
                                                     disabled={!otp || otp.length < 6}
                                                     style={{
-                                                        padding: '0 1.25rem',
+                                                        flex: '1 1 auto',
+                                                        padding: '0.75rem 1.25rem',
                                                         borderRadius: '8px',
                                                         background: '#4F46E5',
                                                         color: 'white',
