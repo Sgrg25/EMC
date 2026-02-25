@@ -159,7 +159,7 @@ async def recognize_attendee(file: UploadFile = File(...)):
         clusters = execute_query("SELECT id, cluster_name, signature FROM clusters WHERE signature IS NOT NULL")
         
         best_match = None
-        min_dist = 0.8 # Threshold
+        min_dist = 0.95 # Threshold
         
         for c in clusters:
             sig = np.frombuffer(c['signature'], dtype=np.float32)

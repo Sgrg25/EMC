@@ -146,29 +146,29 @@ const AttendeeWelcome = () => {
                 padding: '2rem'
             }}>
                 <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
+                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
                     style={{
-                        width: '100%',
-                        maxWidth: '800px',
+                        width: '90%',
+                        maxWidth: '600px',
                         background: 'white',
                         borderRadius: '24px',
-                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.1)',
-                        padding: '2rem',
+                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                        padding: '1.5rem',
                         position: 'relative',
                         zIndex: 10,
-                        maxHeight: '90vh',
+                        maxHeight: '85vh',
                         display: 'flex',
                         flexDirection: 'column'
                     }}
                 >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.02em' }}>
                             Review Upload ({selectedFiles.length})
                         </h2>
                         <button
                             onClick={clearSelection}
-                            style={{ color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', fontWeight: '600' }}
+                            style={{ color: '#EF4444', background: 'rgba(239, 68, 68, 0.1)', padding: '0.5rem 1rem', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', transition: 'background 0.2s' }}
                         >
                             Cancel
                         </button>
@@ -176,12 +176,13 @@ const AttendeeWelcome = () => {
 
                     <div style={{
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))',
                         gap: '1rem',
                         overflowY: 'auto',
                         padding: '0.5rem',
-                        marginBottom: '2rem',
-                        flex: 1
+                        margin: '0 -0.5rem 1.5rem',
+                        minHeight: 0,
+                        flex: '1 1 auto'
                     }}>
                         {previewUrls.map((url, idx) => (
                             <div key={idx} style={{ aspectRatio: '1', borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
@@ -194,36 +195,43 @@ const AttendeeWelcome = () => {
                             style={{
                                 aspectRatio: '1',
                                 borderRadius: '12px',
-                                border: '2px dashed #E2E8F0',
+                                border: '2px dashed #CBD5E1',
+                                background: '#F8FAFC',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 cursor: 'pointer',
-                                color: '#94A3B8'
+                                color: '#64748B',
+                                transition: 'border-color 0.2s'
                             }}
+                            onMouseOver={(e) => e.currentTarget.style.borderColor = '#6366F1'}
+                            onMouseOut={(e) => e.currentTarget.style.borderColor = '#CBD5E1'}
                         >
                             <Upload size={24} />
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '1rem', marginTop: 'auto' }}>
                         <button
                             onClick={handleConfirmUpload}
                             disabled={isUploading}
                             style={{
-                                flex: 1,
-                                padding: '1rem',
+                                width: '100%',
+                                padding: '1.1rem',
                                 borderRadius: '12px',
-                                background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                                background: isUploading ? '#94A3B8' : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
                                 color: 'white',
                                 border: 'none',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
+                                fontWeight: '700',
+                                fontSize: '1.05rem',
+                                cursor: isUploading ? 'not-allowed' : 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
+                                boxShadow: isUploading ? 'none' : '0 10px 15px -3px rgba(79, 70, 229, 0.3)',
+                                transition: 'all 0.2s'
                             }}
                         >
                             {isUploading ? <Loader2 size={20} className="spin-slow" /> : <Upload size={20} />}
-                            Confirm Upload
+                            {isUploading ? 'Uploading...' : 'Confirm Upload'}
                         </button>
                     </div>
                     <input

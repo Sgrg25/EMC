@@ -437,6 +437,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
     const [progress, setProgress] = useState(0);
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
+    const [isExportingVideo, setIsExportingVideo] = useState(false);
+    const playerRef = useRef(null);
 
 
 
@@ -623,6 +625,99 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
         setCurrentIndex(0);
     };
 
+    const handleDownloadVideo = async () => {
+        if (!playerRef.current) {
+            console.error("Player ref not found");
+            return;
+        }
+        if (isExportingVideo) return;
+        setIsExportingVideo(true);
+
+        try {
+            // Because Remotion generates an HTML5 Canvas under the hood, we can grab it
+            const canvasElem = playerRef.current.getContainerNode()?.querySelector('canvas');
+            if (!canvasElem) {
+                alert("Could not locate video canvas for export.");
+                setIsExportingVideo(false);
+                return;
+            }
+
+            const stream = canvasElem.captureStream(30); // 30 FPS
+
+            // Try to add audio
+            const audioElem = playerRef.current.getContainerNode()?.querySelector('audio');
+
+            // Use Web Audio API to tap into the audio element if it exists and pipe to MediaRecorder
+            let mediaStream = stream;
+
+            try {
+                if (audioElem) {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioCtx.createMediaElementSource(audioElem);
+                    const dest = audioCtx.createMediaStreamDestination();
+                    source.connect(dest);
+                    source.connect(audioCtx.destination); // Also play to speakers
+
+                    const audioTrack = dest.stream.getAudioTracks()[0];
+                    if (audioTrack) {
+                        mediaStream.addTrack(audioTrack);
+                    }
+                }
+            } catch (e) {
+                console.warn("Could not attach audio to export", e);
+            }
+
+
+            const options = { mimeType: 'video/webm; codecs=vp9' };
+            let mediaRecorder;
+            try {
+                mediaRecorder = new MediaRecorder(mediaStream, options);
+            } catch (e) {
+                // fallback
+                mediaRecorder = new MediaRecorder(mediaStream);
+            }
+
+            const chunks = [];
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) chunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Cinematic_Memory_${new Date().getTime()}.webm`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setIsExportingVideo(false);
+
+                // Unmute or reset player state if needed
+                playerRef.current.seekTo(0);
+                playerRef.current.play();
+            };
+
+            // Force player to start over and play to record properly
+            playerRef.current.seekTo(0);
+            playerRef.current.play();
+
+            mediaRecorder.start();
+
+            // Auto-stop after the total duration has elapsed
+            setTimeout(() => {
+                if (mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                    playerRef.current.pause();
+                }
+            }, totalDuration * 1000 + 500); // add a tiny buffer
+
+        } catch (err) {
+            console.error(err);
+            alert("Failed to export video.");
+            setIsExportingVideo(false);
+        }
+    };
+
     const isModal = mode === 'modal';
 
     return (
@@ -696,22 +791,63 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full' }) => {
 
             {/* Main Player */}
             {!isAnalyzing && !isInitializing && processedPhotos.length > 0 && (
-                <Player
-                    component={CinematicComposition}
-                    inputProps={{ processedPhotos, mood: { ...mood, music } }}
-                    durationInFrames={Math.floor(totalDuration * 30)}
-                    fps={30}
-                    compositionWidth={1920}
-                    compositionHeight={1080}
-                    style={{
-                        width: '100%',
-                        height: '100%',
-                        aspectRatio: '16/9'
-                    }}
-                    controls
-                    loop
-                    autoPlay
-                />
+                <>
+                    <Player
+                        ref={playerRef}
+                        component={CinematicComposition}
+                        inputProps={{ processedPhotos, mood: { ...mood, music } }}
+                        durationInFrames={Math.floor(totalDuration * 30)}
+                        fps={30}
+                        compositionWidth={1920}
+                        compositionHeight={1080}
+                        style={{
+                            width: '100%',
+                            height: '100%',
+                            aspectRatio: '16/9'
+                        }}
+                        controls
+                        loop
+                        autoPlay
+                    />
+                    <motion.button
+                        onClick={handleDownloadVideo}
+                        disabled={isExportingVideo}
+                        whileHover={{ scale: isExportingVideo ? 1 : 1.05 }}
+                        whileTap={{ scale: isExportingVideo ? 1 : 0.95 }}
+                        style={{
+                            position: 'absolute',
+                            top: 'calc(24px + env(safe-area-inset-top))',
+                            right: isModal ? 'calc(50px + env(safe-area-inset-right))' : 'calc(24px + env(safe-area-inset-right))',
+                            padding: '0.6rem 1.25rem',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.2)',
+                            background: isExportingVideo ? '#EF4444' : 'rgba(0,0,0,0.4)',
+                            color: 'white',
+                            fontWeight: '600',
+                            cursor: isExportingVideo ? 'not-allowed' : 'pointer',
+                            backdropFilter: 'blur(20px)',
+                            zIndex: 1000,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            fontSize: '0.9rem',
+                            transition: 'all 0.2s',
+                            marginRight: isModal ? '30px' : '60px'
+                        }}
+                    >
+                        {isExportingVideo ? (
+                            <>
+                                <div className="spin-slow" style={{ width: 14, height: 14, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }} />
+                                Recording...
+                            </>
+                        ) : (
+                            <>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Export Video
+                            </>
+                        )}
+                    </motion.button>
+                </>
             )}
 
             {/* Empty State - No photos loaded */}

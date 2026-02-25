@@ -426,10 +426,64 @@ const AttendeeDashboard = () => {
 
             {/* Cinematic Modal */}
             {showMemories && (
-                <CinematicManager
-                    initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
-                    onClose={() => setShowMemories(false)}
-                />
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.85)', zIndex: 100,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    backdropFilter: 'blur(8px)',
+                    padding: '2rem'
+                }} onClick={() => setShowMemories(false)}>
+                    <div
+                        style={{
+                            position: 'relative',
+                            width: '100%',
+                            maxWidth: '1000px',
+                            aspectRatio: '16/9',
+                            background: '#000',
+                            borderRadius: '16px',
+                            overflow: 'hidden',
+                            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                        }}
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div style={{
+                            position: 'absolute', top: '1.5rem', right: '1.5rem',
+                            display: 'flex', gap: '0.75rem', zIndex: 50
+                        }}>
+                            <button
+                                onClick={(e) => { e.stopPropagation(); handleDownloadAll(); }}
+                                disabled={isDownloading || faces.length === 0}
+                                style={{
+                                    background: 'rgba(0, 0, 0, 0.5)', border: '1px solid rgba(255,255,255,0.1)',
+                                    borderRadius: '8px', padding: '0 1rem',
+                                    color: 'white', cursor: isDownloading ? 'not-allowed' : 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                    backdropFilter: 'blur(4px)', fontWeight: '500', fontSize: '0.9rem'
+                                }}
+                            >
+                                {isDownloading ? <Loader2 size={16} className="spin-slow" /> : <Download size={16} />}
+                                Download Photos
+                            </button>
+                            <button
+                                onClick={() => setShowMemories(false)}
+                                style={{
+                                    background: 'rgba(0, 0, 0, 0.5)', border: '1px solid rgba(255,255,255,0.1)',
+                                    borderRadius: '50%', width: '40px', height: '40px',
+                                    color: 'white', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    backdropFilter: 'blur(4px)'
+                                }}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <CinematicManager
+                            initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                            onClose={() => setShowMemories(false)}
+                            mode="modal"
+                        />
+                    </div>
+                </div>
             )}
 
             {/* Collage Modal */}

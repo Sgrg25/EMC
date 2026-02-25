@@ -100,11 +100,11 @@ class TrainingService:
                 similarity_matrix = np.dot(embeddings_array, embeddings_array.T)
                 
                 # Step 1: Chinese Whispers clustering
-                labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.55, iterations=30)
+                labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.45, iterations=30)
                 logger.info(f"Chinese Whispers produced {len(np.unique(labels))} clusters")
                 
                 # Step 2: Merge over-split clusters using centroid similarity
-                labels = clustering_service.merge_oversplit(embeddings_array, labels, similarity_matrix, threshold=0.75)
+                labels = clustering_service.merge_oversplit(embeddings_array, labels, similarity_matrix, threshold=0.65)
                 logger.info(f"After merge_oversplit: {len(np.unique(labels))} clusters")
                 
                 unique_identities = len(np.unique(labels))
@@ -237,7 +237,7 @@ class TrainingService:
                                 attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
                                 
                                 best_label = None
-                                max_sim = 0.65 # Matching threshold
+                                max_sim = 0.55 # Matching threshold
                                 
                                 for label, centroid in centroids.items():
                                     sim = np.dot(attendee_emb, centroid)
