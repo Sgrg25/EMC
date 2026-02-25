@@ -11,13 +11,7 @@ const ClusteringDemoPage = () => {
 
     const handleDemoLogin = (persona) => {
         if (persona === 'organizer') {
-            localStorage.setItem('organizer_user', JSON.stringify({
-                id: 1,
-                name: 'Demo Organizer',
-                email: 'demo@neelitech.com',
-                role: 'organizer'
-            }));
-            navigate('/organizer/events');
+            navigate('/organizer/login');
         } else if (persona === 'photographer') {
             navigate('/photographer/login');
         } else if (persona === 'attendee') {
@@ -105,9 +99,20 @@ const ClusteringDemoPage = () => {
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.1 }}
+                            whileHover={{
+                                y: -6,
+                                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)'
+                            }}
+                            transition={{ delay: 0.1, duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
                             onClick={() => handleDemoLogin('organizer')}
                             className="demo-card card-organizer"
+                            style={{
+                                border: 'none',
+                                backgroundColor: 'white',
+                                borderRadius: '1rem',
+                                padding: '2.5rem',
+                                cursor: 'pointer'
+                            }}
                         >
                             <div className="flex justify-between items-start">
                                 <div>
@@ -125,32 +130,94 @@ const ClusteringDemoPage = () => {
                             </div>
                         </motion.div>
 
-                        {/* Attendee Card - Full Width */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 }}
-                            onClick={() => handleDemoLogin('attendee')}
-                            className="demo-card card-organizer"
-                        >
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <h3 className="card-title">Attendee Portal</h3>
-                                    <p className="card-text mb-0">
-                                        Log in to view your personalized gallery.
-                                    </p>
-                                </div>
-                                <div className="card-icon-wrapper mb-0 ml-4 shrink-0">
-                                    <Users size={32} strokeWidth={1.5} />
-                                </div>
-                            </div>
-                            <div className="card-action mt-6">
-                                Login / Find Photos <ArrowRight size={18} />
-                            </div>
-                        </motion.div>
+                        <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '2rem' }}>
+                            <motion.button
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                whileHover={{
+                                    scale: 1.05,
+                                    y: -2,
+                                    boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.25), 0 8px 10px -6px rgba(79, 70, 229, 0.1)'
+                                }}
+                                whileTap={{ scale: 0.95 }}
+                                transition={{ delay: 0.3, type: 'spring', stiffness: 400, damping: 17 }}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '0.75rem',
+                                    padding: '0.875rem 2.5rem',
+                                    borderRadius: '9999px',
+                                    border: 'none',
+                                    background: 'linear-gradient(135deg, #4F46E5 0%, #4338CA 100%)',
+                                    color: 'white',
+                                    fontWeight: '600',
+                                    fontSize: '0.95rem',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 4px 14px 0 rgba(79, 70, 229, 0.39)',
+                                    overflow: 'hidden'
+                                }}
+                                onClick={() => addToast('Event simulation protocol initiated...', 'info')}
+                            >
+                                <motion.div
+                                    animate={{ opacity: [1, 0.5, 1] }}
+                                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                                >
+                                    <Zap size={18} fill="currentColor" color="currentColor" />
+                                </motion.div>
+                                <span style={{ letterSpacing: '0.02em' }}>Play Event Simulation</span>
+                            </motion.button>
+                        </div>
+
                     </div>
                 </div>
             </div>
+
+            {/* Subtle Attendee Icon (Bottom Left) */}
+            <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.5 }}
+                style={{
+                    position: 'fixed',
+                    bottom: '1.5rem',
+                    left: '1.5rem',
+                    zIndex: 100
+                }}
+            >
+                <button
+                    onClick={() => handleDemoLogin('attendee')}
+                    title="Attendee Portal"
+                    style={{
+                        width: '3.5rem',
+                        height: '3.5rem',
+                        borderRadius: '1.25rem',
+                        backgroundColor: 'white',
+                        border: '1px solid #E2E8F0',
+                        color: '#64748B',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+                        transition: 'all 0.3s ease'
+                    }}
+                    onMouseOver={(e) => {
+                        e.currentTarget.style.backgroundColor = '#F8FAFC';
+                        e.currentTarget.style.color = '#4F46E5';
+                        e.currentTarget.style.borderColor = '#CBD5E1';
+                        e.currentTarget.style.transform = 'translateY(-2px)';
+                    }}
+                    onMouseOut={(e) => {
+                        e.currentTarget.style.backgroundColor = 'white';
+                        e.currentTarget.style.color = '#64748B';
+                        e.currentTarget.style.borderColor = '#E2E8F0';
+                        e.currentTarget.style.transform = 'translateY(0)';
+                    }}
+                >
+                    <Users size={24} strokeWidth={1.5} />
+                </button>
+            </motion.div>
         </div>
     );
 };

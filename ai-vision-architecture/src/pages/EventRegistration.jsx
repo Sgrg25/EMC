@@ -69,7 +69,8 @@ function EventRegistration() {
         ownerPhone: '',
         dataRetention: '3',
         photographerId: '',
-        photographerIds: []
+        photographerIds: [],
+        requireConsent: true
     });
 
     const [submitted, setSubmitted] = useState(false);
@@ -163,15 +164,18 @@ function EventRegistration() {
                 setEventDbId(parseInt(result.id));
             }
 
+            // Save dummy setting for the frontend attendee registration flow
+            localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
+
             if (result?.qr_code_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'https://events.digitalnexusai.com/api';
+                const apiUrl = 'http://localhost:8000';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
@@ -183,6 +187,7 @@ function EventRegistration() {
             addToast(err.message || 'Failed to create event. Starting in offline mode.', 'error');
             const newEventId = 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
+            localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
             await generateQRCode(newEventId);
             setShowPayment(false);
             setSubmitted(true);
@@ -467,7 +472,7 @@ function EventRegistration() {
         );
     }
 
-    const tabs = ["Basic Info", "Configuration (Optional)", "Final Details"];
+    const tabs = ["Basic Info", "Configuration", "Final Details"];
 
     return (
         <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC', color: '#1E293B', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif', position: 'relative', overflow: 'hidden' }}>
@@ -534,7 +539,35 @@ function EventRegistration() {
 
                                             {activeTab === 1 && (
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Select all that apply)</label>
+
+                                                    {/* Dummy Consent Toggle Feature */}
+                                                    <div style={{ padding: '1.25rem', backgroundColor: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                        <div>
+                                                            <div style={{ fontWeight: '600', color: '#1E293B' }}>Require Attendee Consent</div>
+                                                            <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '4px' }}>Prompt attendees to consent to facial recognition and identity processing during registration.</div>
+                                                        </div>
+                                                        <label style={{ position: 'relative', display: 'inline-block', width: '44px', height: '24px', flexShrink: 0 }}>
+                                                            <input type="checkbox" name="requireConsent" checked={formData.requireConsent !== false} onChange={handleChange} style={{ opacity: 0, width: 0, height: 0 }} />
+                                                            <span style={{ position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: formData.requireConsent !== false ? '#10B981' : '#CBD5E1', transition: '.4s', borderRadius: '24px' }}></span>
+                                                            <span style={{ position: 'absolute', content: '""', height: '18px', width: '18px', left: formData.requireConsent !== false ? '22px' : '3px', bottom: '3px', backgroundColor: 'white', transition: '.4s', borderRadius: '50%', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }}></span>
+                                                        </label>
+                                                    </div>
+
+                                                    {/* Data Retention Policy */}
+                                                    <div style={{ padding: '1.25rem', backgroundColor: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                                                        <div>
+                                                            <div style={{ fontWeight: '600', color: '#1E293B' }}>Data Retention Policy</div>
+                                                            <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '4px' }}>Duration to keep event data alive before automatic secure deletion.</div>
+                                                        </div>
+                                                        <select name="dataRetention" value={formData.dataRetention} onChange={handleChange} style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', outline: 'none', background: '#F8FAFC', fontWeight: '600', color: '#334155', cursor: 'pointer' }}>
+                                                            <option value="3">3 Days</option>
+                                                            <option value="5">5 Days</option>
+                                                            <option value="7">7 Days</option>
+                                                            <option value="11">11 Days</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Photographers (Optional)</label>
                                                     <div style={{
                                                         display: 'grid',
                                                         gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',

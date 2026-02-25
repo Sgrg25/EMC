@@ -100,11 +100,11 @@ class TrainingService:
                 similarity_matrix = np.dot(embeddings_array, embeddings_array.T)
                 
                 # Step 1: Chinese Whispers clustering
-                labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.45, iterations=30)
+                labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.40, iterations=30)
                 logger.info(f"Chinese Whispers produced {len(np.unique(labels))} clusters")
                 
                 # Step 2: Merge over-split clusters using centroid similarity
-                labels = clustering_service.merge_oversplit(embeddings_array, labels, similarity_matrix, threshold=0.65)
+                labels = clustering_service.merge_oversplit(embeddings_array, labels, similarity_matrix, threshold=0.55)
                 logger.info(f"After merge_oversplit: {len(np.unique(labels))} clusters")
                 
                 unique_identities = len(np.unique(labels))
@@ -181,15 +181,28 @@ class TrainingService:
             # 6. Notify Organizer
             try:
                 event_info = execute_query(
-                    "SELECT e.name, u.email FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
+                    "SELECT e.name, u.email, e.owner_email FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
                     (event_id,)
                 )
                 if event_info:
+                    creator_email = event_info[0]['email']
+                    owner_email = event_info[0]['owner_email']
+                    event_name = event_info[0]['name']
+                    
+                    # Notify the original creator
                     notification_service.send_organizer_processing_complete(
-                        event_info[0]['email'],
-                        event_info[0]['name'],
-                        f"https://events.digitalnexusai.com/ZAF/organizer/dashboard"
+                        creator_email,
+                        event_name,
+                        f"http://localhost:5173/ZAF/organizer/dashboard"
                     )
+                    
+                    # Notify the specified owner if they are different from the creator
+                    if owner_email and owner_email != creator_email:
+                        notification_service.send_organizer_processing_complete(
+                            owner_email,
+                            event_name,
+                            f"http://localhost:5173/ZAF/organizer/dashboard"
+                        )
             except Exception as e:
                 logger.error(f"Failed to notify organizer: {e}")
 
@@ -257,7 +270,7 @@ class TrainingService:
                                         attendee['email'],
                                         attendee['name'],
                                         event_name,
-                                        "https://events.digitalnexusai.com/ZAF/attendee/login"
+                                        "http://localhost:5173/ZAF/attendee/login"
                                     )
                                 else:
                                     logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")

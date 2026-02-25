@@ -27,6 +27,10 @@ function AttendeeRegistration() {
     const eventIdParam = searchParams.get('eventId') || '';
     const storageKey = `attendee_registration_${eventIdParam || 'generic'}`;
 
+    // Read the dummy configuration toggle set during Event Registration
+    const consentSetting = localStorage.getItem(`requireConsent_${eventIdParam}`);
+    const [requireConsent] = useState(consentSetting !== 'false');
+
     // Helper to initialize state from localStorage
     const getInitialState = () => {
         try {
@@ -481,40 +485,42 @@ function AttendeeRegistration() {
                                         </div>
                                     )}
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                                        {[
-                                            { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
-                                            { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
-                                            { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
-                                        ].map((item) => (
-                                            <div
-                                                key={item.id}
-                                                onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                                                style={{
-                                                    display: 'flex', alignItems: 'center', gap: '1rem',
-                                                    padding: '0.75rem 1rem', borderRadius: '12px',
-                                                    border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
-                                                    backgroundColor: formData[item.id] ? '#F5F7FF' : 'white',
-                                                    cursor: 'pointer', transition: 'all 0.2s ease'
-                                                }}
-                                            >
-                                                <div style={{
-                                                    minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
-                                                    border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
-                                                    backgroundColor: formData[item.id] ? '#6366F1' : 'white',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                                }}>
-                                                    {formData[item.id] && <CheckCircle size={14} color="white" />}
+                                    {requireConsent && (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                                            {[
+                                                { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
+                                                { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
+                                                // { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
+                                            ].map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                    style={{
+                                                        display: 'flex', alignItems: 'center', gap: '1rem',
+                                                        padding: '0.75rem 1rem', borderRadius: '12px',
+                                                        border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
+                                                        backgroundColor: formData[item.id] ? '#F5F7FF' : 'white',
+                                                        cursor: 'pointer', transition: 'all 0.2s ease'
+                                                    }}
+                                                >
+                                                    <div style={{
+                                                        minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
+                                                        border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
+                                                        backgroundColor: formData[item.id] ? '#6366F1' : 'white',
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                    }}>
+                                                        {formData[item.id] && <CheckCircle size={14} color="white" />}
+                                                    </div>
+                                                    <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
                                                 </div>
-                                                <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
-                                            </div>
-                                        ))}
-                                    </div>
+                                            ))}
+                                        </div>
+                                    )}
 
                                     <button
                                         type="submit"
-                                        disabled={!isEmailVerified || !formData.faceDistribution || !formData.selfieRegistration || !formData.photographyService}
-                                        style={{ width: '100%', background: (isEmailVerified && formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (isEmailVerified && formData.faceDistribution && formData.selfieRegistration && formData.photographyService) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                                        disabled={!isEmailVerified || (requireConsent && (!formData.faceDistribution || !formData.selfieRegistration))}
+                                        style={{ width: '100%', background: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
                                     >
                                         Continue to Biometrics <ArrowRight size={18} />
                                     </button>

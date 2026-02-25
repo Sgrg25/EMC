@@ -21,7 +21,7 @@ MAIL_USERNAME = os.getenv("MAIL_USERNAME", "admissions@digitalnexusai.com")
 MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "Nanite12#")
 
 # Frontend URL
-FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 # Clustering Thresholds
 CLUSTERING_THRESHOLD = 0.55

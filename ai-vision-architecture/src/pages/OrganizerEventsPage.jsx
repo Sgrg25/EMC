@@ -17,7 +17,6 @@ const OrganizerEventsPage = () => {
     const { addToast } = useToast();
     const [loading, setLoading] = useState(true);
     const [events, setEvents] = useState([]);
-    const [filter, setFilter] = useState('all'); // all, active, past
     const [viewMode, setViewMode] = useState('grid'); // grid, list
     const [hoverFilter, setHoverFilter] = useState(null);
 
@@ -104,10 +103,7 @@ const OrganizerEventsPage = () => {
         setEventToDelete(null);
     };
 
-    const filteredEvents = events.filter(e => {
-        if (filter === 'all') return true;
-        return e.status === filter;
-    });
+    const filteredEvents = events;
 
     return (
         <div style={{
@@ -192,35 +188,6 @@ const OrganizerEventsPage = () => {
                             <p style={{ color: '#64748B', fontSize: '0.8rem', margin: 0 }}>
                                 {events.length} total • {events.filter(e => e.status === 'active').length} active
                             </p>
-                        </div>
-
-                        <div style={{ width: '1px', height: '24px', backgroundColor: '#E2E8F0' }}></div>
-
-                        <div className="filter-tabs" style={{ display: 'flex', gap: '0.25rem', background: '#F8FAFC', padding: '3px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                            {['all', 'active', 'past'].map((f) => (
-                                <button
-                                    key={f}
-                                    onClick={() => setFilter(f)}
-                                    onMouseEnter={() => setHoverFilter(f)}
-                                    onMouseLeave={() => setHoverFilter(null)}
-                                    className="filter-tab-btn"
-                                    style={{
-                                        borderRadius: '4px',
-                                        border: 'none',
-                                        // Active: Blue 50; Hover: Slate 100; Default: Transparent
-                                        backgroundColor: filter === f ? '#EFF6FF' : (hoverFilter === f ? '#F1F5F9' : 'transparent'),
-                                        // Active: Blue 600; Hover: Slate 900; Default: Slate 500
-                                        color: filter === f ? '#2563EB' : (hoverFilter === f ? '#0F172A' : '#64748B'),
-                                        fontWeight: filter === f ? '600' : '500',
-                                        cursor: 'pointer',
-                                        textTransform: 'capitalize',
-                                        boxShadow: filter === f ? '0 1px 2px rgba(37, 99, 235, 0.1)' : 'none',
-                                        transition: 'all 0.15s ease'
-                                    }}
-                                >
-                                    {f}
-                                </button>
-                            ))}
                         </div>
                     </div>
 

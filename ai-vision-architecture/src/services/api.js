@@ -3,7 +3,7 @@
  * Connects frontend to FastAPI backend
  */
 
-const API_BASE = 'https://events.digitalnexusai.com/api';
+const API_BASE = 'http://localhost:8000';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}) {

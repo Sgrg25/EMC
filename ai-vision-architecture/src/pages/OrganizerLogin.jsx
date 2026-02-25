@@ -3,8 +3,6 @@ import { motion } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
-import TypingText from '../components/TypingText';
 import { useToast } from '../context/ToastContext';
 
 const OrganizerLogin = () => {
@@ -36,7 +34,7 @@ const OrganizerLogin = () => {
                 addToast("Authentication Successful. Access Granted.", "success");
 
                 const searchParams = new URLSearchParams(location.search);
-                const redirectUrl = searchParams.get('redirect') || '/organizer/dashboard';
+                const redirectUrl = searchParams.get('redirect') || '/organizer/events';
                 setTimeout(() => navigate(redirectUrl), 500);
             } else {
                 throw new Error(result.message || 'Login failed');
@@ -50,14 +48,59 @@ const OrganizerLogin = () => {
     };
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
+        <div style={{
+            height: '100vh',
+            width: '100%',
+            backgroundColor: '#F8FAFC', /* Slate 50 */
+            /* Standardized Dot Grid Pattern */
+            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+            backgroundSize: '24px 24px',
+            color: '#1E293B',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
+            position: 'relative'
+        }}>
+            {/* Ambient Indigo Glow (Top Center) */}
+            <div style={{
+                position: 'absolute',
+                top: '-10%',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                width: '120%',
+                height: '600px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
+
+            {/* Secondary Bottom-Right Glow (Soft Violet) */}
+            <div style={{
+                position: 'absolute',
+                bottom: '-10%',
+                right: '-10%',
+                width: '800px',
+                height: '800px',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 100%)',
+                pointerEvents: 'none',
+                zIndex: 0
+            }} />
             <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 10 }}>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="registration-card"
-                    style={{ maxWidth: '450px', width: '100%' }}
+                    style={{
+                        maxWidth: '450px',
+                        width: '100%',
+                        backgroundColor: 'white',
+                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)',
+                        border: '1px solid #E2E8F0',
+                        color: '#1E293B',
+                        borderRadius: '16px',
+                        padding: '2.5rem'
+                    }}
                 >
                     <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
                         <motion.div
@@ -68,31 +111,31 @@ const OrganizerLogin = () => {
                                 display: 'inline-flex',
                                 padding: '1rem',
                                 borderRadius: '50%',
-                                background: 'hsl(var(--secondary))',
+                                background: '#F8FAFC',
                                 marginBottom: '1.5rem',
-                                border: '1px solid hsl(var(--border))'
+                                border: '1px solid #E2E8F0'
                             }}
                         >
-                            <ShieldCheck size={32} className="text-primary" />
+                            <ShieldCheck size={32} style={{ color: '#4F46E5' }} />
                         </motion.div>
-                        <h2 className="section-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>
-                            Organizer Access
+                        <h2 className="section-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem', color: '#000000ff' }}>
+                            Console Access
                         </h2>
-                        <p className="hero-description" style={{ fontSize: '0.9rem' }}>
-                            Secure portal for event management and distribution
+                        <p className="hero-description" style={{ fontSize: '0.9rem', color: '#64748B' }}>
+                            Secure portal for event and system management
                         </p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="form">
                         <div className="form-group">
-                            <label className="form-label">Email Address</label>
+                            <label className="form-label" style={{ color: '#334155', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Email Address</label>
                             <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
+                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                                 <input
                                     type="email"
                                     name="email"
                                     className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
+                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#FFFFFF', color: '#1E293B', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
                                     placeholder="organizer@company.com"
                                     value={formData.email}
                                     onChange={handleChange}
@@ -102,14 +145,14 @@ const OrganizerLogin = () => {
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label">Password</label>
+                            <label className="form-label" style={{ color: '#334155', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Password</label>
                             <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
+                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                                 <input
                                     type="password"
                                     name="password"
                                     className="form-input"
-                                    style={{ paddingLeft: '3rem' }}
+                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#FFFFFF', color: '#1E293B', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
                                     placeholder="••••••••"
                                     value={formData.password}
                                     onChange={handleChange}
@@ -120,8 +163,7 @@ const OrganizerLogin = () => {
 
                         <button
                             type="submit"
-                            className="btn-primary"
-                            style={{ width: '100%', justifyContent: 'center', marginTop: '1rem' }}
+                            style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '1.5rem', padding: '0.9rem', backgroundColor: '#0F172A', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '600', fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(15, 23, 42, 0.1)', transition: 'all 0.2s' }}
                             disabled={loading}
                         >
                             {loading ? (
@@ -134,14 +176,7 @@ const OrganizerLogin = () => {
                         </button>
                     </form>
 
-                    <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid hsl(var(--border))', paddingTop: '1.5rem' }}>
-                        <p style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.9rem' }}>
-                            New to the platform?{' '}
-                            <Link to="/organizer/register" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}>
-                                Register Organization
-                            </Link>
-                        </p>
-                    </div>
+
                 </motion.div>
             </div>
         </div>
