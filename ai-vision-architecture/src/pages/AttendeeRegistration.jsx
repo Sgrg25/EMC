@@ -507,14 +507,27 @@ function AttendeeRegistration() {
                                         <div style={{ marginBottom: '1.25rem' }}>
                                             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
                                             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                                <input
-                                                    type="text"
-                                                    value={otp}
-                                                    onChange={(e) => setOtp(e.target.value)}
-                                                    placeholder="123456"
-                                                    maxLength={6}
-                                                    style={{ flex: '1 1 200px', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC', letterSpacing: '2px', textAlign: 'center' }}
-                                                />
+                                                <div style={{ position: 'relative', flex: '1 1 200px' }}>
+                                                    <input
+                                                        type="text"
+                                                        value={otp}
+                                                        onChange={(e) => setOtp(e.target.value)}
+                                                        placeholder="123456"
+                                                        maxLength={6}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '0.75rem 1rem 0.75rem 2.5rem',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid #E2E8F0',
+                                                            fontSize: '1rem',
+                                                            outline: 'none',
+                                                            background: '#F8FAFC',
+                                                            letterSpacing: '4px',
+                                                            fontWeight: '700'
+                                                        }}
+                                                    />
+                                                    <Shield size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                </div>
                                                 <button
                                                     type="button"
                                                     onClick={handleVerifyOtp}
@@ -527,7 +540,8 @@ function AttendeeRegistration() {
                                                         color: 'white',
                                                         border: 'none',
                                                         fontWeight: '600',
-                                                        cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer'
+                                                        cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer',
+                                                        whiteSpace: 'nowrap'
                                                     }}
                                                 >
                                                     Verify

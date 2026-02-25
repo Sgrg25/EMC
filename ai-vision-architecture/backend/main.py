@@ -56,8 +56,30 @@ def startup_db_migration():
             logger.info("owner_email column missing. Adding it...")
             execute_update_safely("ALTER TABLE `events` ADD COLUMN `owner_email` VARCHAR(255) NULL AFTER `event_uuid` ")
             logger.info("Successfully added owner_email column via auto-migration.")
-        else:
-            logger.info("All columns already exist.")
+        
+        # Check Photos table
+        logger.info("Checking photos table for attendee_id...")
+        photo_results = execute_query("DESCRIBE photos")
+        photo_columns = [row['Field'] for row in photo_results]
+        if 'attendee_id' not in photo_columns:
+            logger.info("attendee_id column missing in photos. Adding it...")
+            execute_update_safely("ALTER TABLE `photos` ADD COLUMN `attendee_id` INT UNSIGNED NULL AFTER `user_id` ")
+            execute_update_safely("ALTER TABLE `photos` ADD INDEX `photos_attendee_id_index` (`attendee_id`)")
+            execute_update_safely("ALTER TABLE `photos` ADD CONSTRAINT `fk_photos_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL")
+            logger.info("Successfully added attendee_id to photos.")
+
+        # Check Upload Jobs table
+        logger.info("Checking upload_jobs table for attendee_id...")
+        job_results = execute_query("DESCRIBE upload_jobs")
+        job_columns = [row['Field'] for row in job_results]
+        if 'attendee_id' not in job_columns:
+            logger.info("attendee_id column missing in upload_jobs. Adding it...")
+            execute_update_safely("ALTER TABLE `upload_jobs` ADD COLUMN `attendee_id` INT UNSIGNED NULL AFTER `photographer_id` ")
+            execute_update_safely("ALTER TABLE `upload_jobs` ADD INDEX `upload_jobs_attendee_id_index` (`attendee_id`)")
+            execute_update_safely("ALTER TABLE `upload_jobs` ADD CONSTRAINT `fk_upload_jobs_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL")
+            logger.info("Successfully added attendee_id to upload_jobs.")
+            
+        logger.info("Schema checks completed.")
     except Exception as e:
         logger.error(f"Auto-migration failed: {e}")
 

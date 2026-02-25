@@ -60,25 +60,31 @@ async def verify_otp(email: str = Form(...), otp: str = Form(...)):
         raise HTTPException(status_code=401, detail="Invalid OTP")
 
 @router.post("/verify-attendee")
-async def verify_attendee_status(email: str = Form(...), event_id: str = Form(...)):
-    """Verify if an email is already registered as an attendee for a specific event"""
+async def verify_attendee_status(email: str = Form(...), event_id: Optional[str] = Form(None)):
+    """Verify if an email is already registered as an attendee"""
     email = email.lower().strip()
     
-    logger.info(f"Direct verification check for email {email} and event {event_id}")
+    logger.info(f"Direct verification check for email {email} (event_id: {event_id})")
     
-    # Check if attendee exists for this event
-    query = "SELECT id FROM attendees WHERE email = %s AND event_id = %s"
-    attendee = execute_query(query, (email, event_id))
+    # Check if attendee exists
+    if event_id:
+        query = "SELECT id, event_id FROM attendees WHERE email = %s AND event_id = %s"
+        attendee = execute_query(query, (email, event_id))
+    else:
+        # Get the most recent attendance if no specific event provided
+        query = "SELECT id, event_id FROM attendees WHERE email = %s ORDER BY id DESC LIMIT 1"
+        attendee = execute_query(query, (email,))
     
     if attendee:
         return {
             "status": "success",
             "message": "Attendee verified",
             "attendee_id": attendee[0]['id'],
+            "event_id": attendee[0]['event_id'],
             "verified": True
         }
     else:
-        raise HTTPException(status_code=404, detail="Attendee not found for this event")
+        raise HTTPException(status_code=404, detail="Attendee not found")
 
 @router.post("/register")
 async def register_organizer(

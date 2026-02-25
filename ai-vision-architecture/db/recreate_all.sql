@@ -167,6 +167,7 @@ CREATE TABLE `photos` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `event_id` INT UNSIGNED NOT NULL,
   `user_id` INT UNSIGNED NULL,
+  `attendee_id` INT UNSIGNED NULL,
   `file_path` VARCHAR(255) NOT NULL,
   `storage_type` ENUM('local', 's3', 'cloud') NOT NULL DEFAULT 'local',
   `original_filename` VARCHAR(255) NULL,
@@ -181,8 +182,10 @@ CREATE TABLE `photos` (
   PRIMARY KEY (`id`),
   KEY `photos_event_id_index` (`event_id`),
   KEY `photos_user_id_index` (`user_id`),
+  KEY `photos_attendee_id_index` (`attendee_id`),
   CONSTRAINT `fk_photos_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_photos_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_photos_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_photos_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Faces table
@@ -237,6 +240,7 @@ CREATE TABLE `upload_jobs` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `event_id` INT UNSIGNED NOT NULL,
   `photographer_id` INT UNSIGNED NULL,
+  `attendee_id` INT UNSIGNED NULL,
   `folder_name` VARCHAR(255) NULL,
   `status` VARCHAR(50) DEFAULT 'queued',
   `progress` INT DEFAULT 0,
@@ -251,9 +255,11 @@ CREATE TABLE `upload_jobs` (
   PRIMARY KEY (`id`),
   KEY `upload_jobs_event_id_index` (`event_id`),
   KEY `upload_jobs_photographer_id_index` (`photographer_id`),
+  KEY `upload_jobs_attendee_id_index` (`attendee_id`),
   KEY `upload_jobs_status_index` (`status`),
   CONSTRAINT `fk_upload_jobs_event_id` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_upload_jobs_photographer_id` FOREIGN KEY (`photographer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_upload_jobs_photographer_id` FOREIGN KEY (`photographer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_upload_jobs_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Event Photographers mapping

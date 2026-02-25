@@ -277,7 +277,7 @@ class TrainingService:
                             attendee['email'],
                             attendee['name'],
                             event_name,
-                            "https://events.digitalnexusai.com/ZAF/attendee/login",
+                            f"https://events.digitalnexusai.com/ZAF/attendee/dashboard/attendee-{attendee['id']}?eventId={event_id}",
                             has_matches
                         )
             except Exception as e:

@@ -28,23 +28,25 @@ const AttendeeLogin = () => {
         setLoading(true);
 
         try {
-            // Direct Login Bypass Check
-            if (eventId) {
-                try {
-                    const verifyResult = await authAPI.verifyAttendee(email, eventId);
-                    if (verifyResult.status === 'success' && verifyResult.verified && verifyResult.attendee_id) {
-                        addToast("Welcome back!", "success");
-                        setTimeout(() => {
-                            // Navigate to the newly requested simple upload page
-                            navigate(`/attendee/${verifyResult.attendee_id}/upload/${eventId}`);
-                        }, 800);
-                        return; // Stop execution
-                    }
-                } catch (verifyErr) {
-                    addToast("You are not registered for this event.", "error");
-                    setLoading(false);
-                    return; // Reject login if OTP bypass fails because they aren't registered
+            // Direct Login Bypass Check for Attendees
+            try {
+                const verifyResult = await authAPI.verifyAttendee(email, eventId);
+                if (verifyResult.status === 'success' && verifyResult.verified && verifyResult.attendee_id) {
+                    addToast("Welcome back!", "success");
+                    setTimeout(() => {
+                        // If we have an eventId in URL, prioritize the upload page
+                        if (eventId) {
+                            navigate(`/ZAF/attendee/${verifyResult.attendee_id}/upload/${eventId}`);
+                        } else {
+                            // Otherwise go to general welcome/results page
+                            navigate(`/ZAF/attendee/welcome/${verifyResult.attendee_id}`);
+                        }
+                    }, 800);
+                    return; // Stop execution, bypass OTP
                 }
+            } catch (verifyErr) {
+                // If they are not found as an attendee, proceed to normal OTP flow
+                console.log("OTP bypass unavailable:", verifyErr.message);
             }
 
             // Normal OTP Flow
@@ -78,7 +80,7 @@ const AttendeeLogin = () => {
                     addToast("Welcome back!", "success");
                     // Add a small delay for the user to see the success state
                     setTimeout(() => {
-                        navigate(`/attendee/welcome/${result.attendee_id}`);
+                        navigate(`/ZAF/attendee/welcome/${result.attendee_id}`);
                     }, 800);
                 } else {
                     addToast("Email verified, but no account found.", "warning");
