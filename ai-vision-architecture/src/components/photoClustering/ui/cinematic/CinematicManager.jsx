@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
 import { CinematicComposition } from '../../../../remotion/CinematicComposition';
-import { toCanvas } from 'html-to-image';
 
 // ========================================
 // PHASE 1: VISUAL WEIGHT ANALYZER
@@ -627,14 +626,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     };
 
     const handleDownloadVideo = async () => {
-        if (!playerRef.current) {
-            console.error("Player ref not found");
-            return;
-        }
+        if (!playerRef.current || processedPhotos.length === 0) return;
         if (isExportingVideo) return;
 
         const confirmExport = window.confirm(
-            "Video export generates a high-quality file frame-by-frame. This may take a minute and the player will move quickly during the process. Start export?"
+            "Ready to export your cinematic memory? This will generate a high-quality video file directly in your browser. Start now?"
         );
         if (!confirmExport) return;
 
@@ -643,48 +639,43 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         playerRef.current.pause();
 
         try {
-            const containerNode = playerRef.current.getContainerNode();
-            const playerInner = containerNode?.querySelector('.re-player-inner') || containerNode;
-
-            if (!playerInner) {
-                throw new Error("Could not locate player container");
-            }
-
             const fps = 30;
             const totalFrames = Math.floor(totalDuration * fps);
+            const width = 1920;
+            const height = 1080;
+
+            // 1. Setup Offscreen Canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d', { alpha: false });
+
+            // 2. Setup Recording
+            const stream = canvas.captureStream(fps);
             const chunks = [];
 
-            // Create a capture canvas
-            const captureCanvas = document.createElement('canvas');
-            captureCanvas.width = 1920;
-            captureCanvas.height = 1080;
-            const captureStream = captureCanvas.captureStream(fps);
-
-            // Audio support
-            let finalStream = captureStream;
+            // Attempt to capture audio
+            let finalStream = stream;
+            const containerNode = playerRef.current.getContainerNode();
             const audioElem = containerNode?.querySelector('audio');
+
             if (audioElem) {
                 try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    const source = audioCtx.createMediaElementSource(audioElem);
                     const dest = audioCtx.createMediaStreamDestination();
+                    const source = audioCtx.createMediaElementSource(audioElem);
                     source.connect(dest);
                     source.connect(audioCtx.destination);
-                    finalStream = new MediaStream([...captureStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-                } catch (ae) {
-                    console.warn("Audio capture failed, exporting video only", ae);
-                }
+                    finalStream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+                } catch (e) { console.warn("Audio bypass failed:", e); }
             }
 
             const recorder = new MediaRecorder(finalStream, {
                 mimeType: 'video/webm; codecs=vp9',
-                bitsPerSecond: 12000000 // 12 Mbps for high quality
+                bitsPerSecond: 15000000 // 15mbps
             });
 
-            recorder.ondataavailable = (e) => {
-                if (e.data.size > 0) chunks.push(e.data);
-            };
-
+            recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
             recorder.onstop = () => {
                 const blob = new Blob(chunks, { type: 'video/webm' });
                 const url = URL.createObjectURL(blob);
@@ -699,36 +690,127 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
             recorder.start();
 
-            // Frame-by-frame capture loop
-            const ctx = captureCanvas.getContext('2d');
+            // 3. Helper: Ken Burns Draw
+            const drawKenBurns = (photo, frameInSlide, durationInFrames, rect) => {
+                const p = frameInSlide / durationInFrames;
+                const { start, end } = photo.motion;
+
+                // Simple easeInOut quint if easing is missing, or linear
+                const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                const t = ease(p);
+
+                const scale = start.scale + (end.scale - start.scale) * t;
+                const tx = start.x + (end.x - start.x) * t;
+                const ty = start.y + (end.y - start.y) * t;
+
+                ctx.save();
+                // Clip to rect
+                ctx.beginPath();
+                ctx.rect(rect.x, rect.y, rect.w, rect.h);
+                ctx.clip();
+
+                const img = photo.imageElement;
+                const imgAspect = img.width / img.height;
+                const rectAspect = rect.w / rect.h;
+
+                let drawW, drawH;
+                if (imgAspect > rectAspect) {
+                    drawH = rect.h;
+                    drawW = rect.h * imgAspect;
+                } else {
+                    drawW = rect.w;
+                    drawH = rect.w / imgAspect;
+                }
+
+                // Apply Ken Burns
+                const finalW = drawW * scale;
+                const finalH = drawH * scale;
+                const offsetX = (rect.w - finalW) / 2 + (tx / 100) * finalW;
+                const offsetY = (rect.h - finalH) / 2 + (ty / 100) * finalH;
+
+                ctx.drawImage(img, rect.x + offsetX, rect.y + offsetY, finalW, finalH);
+                ctx.restore();
+            };
+
+            // 4. Render Loop
             for (let f = 0; f < totalFrames; f++) {
-                setAnalysisStep({ text: `Exporting frame ${f}/${totalFrames}...`, progress: Math.round((f / totalFrames) * 100) });
+                setAnalysisStep({ text: `Rendering frame ${f}/${totalFrames}...`, progress: Math.round((f / totalFrames) * 100) });
 
-                playerRef.current.seekTo(f);
-                // Give React/Remotion a tiny bit of time to settle the DOM for the new frame
-                await new Promise(r => requestAnimationFrame(r));
+                // Find active slide(s) - handle overlapping transitions
+                const time = f / fps;
+                ctx.fillStyle = '#050505';
+                ctx.fillRect(0, 0, width, height);
 
-                const frameCanvas = await toCanvas(playerInner, {
-                    width: 1920,
-                    height: 1080,
-                    style: {
-                        transform: 'none',
-                        width: '1920px',
-                        height: '1080px'
-                    }
-                });
+                // Multi-slide transition check (Remotion overlapped duration logic)
+                // Simplified: draw the active slide
+                let activeSlideIndex = timeline.findIndex(t => time >= t.startTime && time <= t.endTime);
+                if (activeSlideIndex === -1) activeSlideIndex = timeline.length - 1;
 
-                ctx.clearRect(0, 0, 1920, 1080);
-                ctx.drawImage(frameCanvas, 0, 0);
+                const slide = processedPhotos[activeSlideIndex];
+                const tInfo = timeline[activeSlideIndex];
+                const frameInSlide = f - Math.floor(tInfo.startTime * fps);
+                const durationInFrames = Math.floor(tInfo.duration * fps);
 
-                // Ensure MediaRecorder captures the frame
-                await new Promise(r => setTimeout(r, 16));
+                if (slide.type === 'split') {
+                    drawKenBurns(slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: width / 2, h: height });
+                    drawKenBurns(slide.photos[1], frameInSlide, durationInFrames, { x: width / 2, y: 0, w: width / 2, h: height });
+                } else {
+                    drawKenBurns(slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: width, h: height });
+                }
+
+                // 5. Overlays
+                // Letterbox
+                ctx.fillStyle = 'black';
+                const lbH = height * 0.12;
+                ctx.fillRect(0, 0, width, lbH);
+                ctx.fillRect(0, height - lbH, width, lbH);
+
+                // Vignette
+                const grad = ctx.createRadialGradient(width / 2, height / 2, width * 0.2, width / 2, height / 2, width * 0.7);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Text (Title)
+                if (f < 180) { // First 6 seconds
+                    const textP = Math.min(1, f / 45); // Fade in
+                    const textOutP = f > 120 ? Math.max(0, 1 - (f - 120) / 40) : 1;
+                    const opacity = textP * textOutP;
+
+                    ctx.globalAlpha = opacity;
+                    ctx.fillStyle = 'white';
+                    ctx.font = '400 80px "Cinzel", serif';
+                    ctx.textAlign = 'center';
+                    // ctx.textTransform = 'uppercase'; // Not supported by canvas
+                    const title = (eventName || "Cinematic Memory").toUpperCase();
+
+                    // Letter spacing hack for canvas
+                    const chars = title.split('');
+                    const spacing = 15;
+                    let totalW = 0;
+                    chars.forEach(c => totalW += ctx.measureText(c).width + spacing);
+
+                    let currX = (width - totalW) / 2;
+                    chars.forEach(c => {
+                        ctx.fillText(c, currX, height / 2);
+                        currX += ctx.measureText(c).width + spacing;
+                    });
+
+                    // Line
+                    const lineW = 100 * Math.min(1, f / 60);
+                    ctx.fillRect(width / 2 - lineW / 2, height / 2 + 40, lineW, 2);
+                    ctx.globalAlpha = 1.0;
+                }
+
+                // Push frame to stream
+                await new Promise(r => setTimeout(r, 0));
             }
 
             recorder.stop();
         } catch (err) {
-            console.error(err);
-            alert("Failed to export video: " + err.message);
+            console.error("Export failure:", err);
+            alert("Export failed: " + err.message);
             setIsExportingVideo(false);
             playerRef.current.seekTo(originalFrame);
         }
