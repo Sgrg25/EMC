@@ -9,7 +9,8 @@ async def get_organizer_events(user_id: int):
     """Get all events associated with an organizer"""
     query = """
         SELECT e.*, 
-        (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count
+        (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
+        (SELECT COUNT(*) FROM attendees a WHERE a.event_id = e.id) as attendee_count
         FROM events e
         JOIN user_events ue ON e.id = ue.event_id
         WHERE ue.user_id = %s AND ue.role = 'organizer'

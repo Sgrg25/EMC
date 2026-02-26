@@ -27,7 +27,7 @@ const LAYOUTS = [
     { id: 'featured', label: 'Featured', icon: Layout, isFeatured: true },
 ];
 
-const CollageManager = ({ initialPhotos = [], onClose }) => {
+const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => {
     const [selectedLayoutId, setSelectedLayoutId] = useState('grid-3');
     const [photos, setPhotos] = useState([]);
     const [gap, setGap] = useState(16);
@@ -95,13 +95,17 @@ const CollageManager = ({ initialPhotos = [], onClose }) => {
                     <button
                         onClick={onClose}
                         style={{
-                            background: 'transparent', border: 'none',
-                            color: TOKENS.colors.textDim, cursor: 'pointer',
+                            background: 'white', border: `1px solid ${TOKENS.colors.border}`,
+                            color: TOKENS.colors.text, cursor: 'pointer',
                             display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            fontSize: '0.9rem', fontWeight: '500'
+                            fontSize: '0.9rem', fontWeight: '600',
+                            padding: '0.5rem 1rem', borderRadius: '8px',
+                            transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
                         }}
+                        onMouseEnter={e => e.currentTarget.style.background = '#F1F5F9'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'white'}
                     >
-                        <ArrowLeft size={18} /> Back
+                        <ArrowLeft size={18} /> {backLabel}
                     </button>
                     <div style={{ width: '1px', height: '24px', background: TOKENS.colors.border }} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

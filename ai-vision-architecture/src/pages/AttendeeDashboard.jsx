@@ -465,6 +465,7 @@ const AttendeeDashboard = () => {
                 <CollageManager
                     initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowCollage(false)}
+                    backLabel="Back to Dashboard"
                 />
             )}
 

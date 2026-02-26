@@ -252,11 +252,17 @@ const OrganizerDashboard = () => {
 
     const formatActivityTime = (timestamp) => {
         if (!timestamp) return 'Just now';
+
+        let timeString = timestamp;
+        if (typeof timeString === 'string' && !timeString.endsWith('Z') && !timeString.includes('+')) {
+            timeString = timeString.replace(' ', 'T') + 'Z';
+        }
+
         const now = new Date();
-        const then = new Date(timestamp);
+        const then = new Date(timeString);
         const diffInMinutes = Math.floor((now - then) / (1000 * 60));
 
-        if (diffInMinutes < 1) return 'Just now';
+        if (diffInMinutes < 1 || isNaN(diffInMinutes)) return 'Just now';
         if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
         if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
         return then.toLocaleDateString();
@@ -755,7 +761,7 @@ const OrganizerDashboard = () => {
                                                         <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>
                                                             {job.attendee_name || job.attendee_email || "Guest Upload"}
                                                         </div>
-                                                        <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos • {formatActivityTime(job.created_at)}</div>
+                                                        <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos • {formatActivityTime(job.created_at || job.started_at)}</div>
                                                     </div>
                                                 </div>
                                             ))
@@ -794,7 +800,7 @@ const OrganizerDashboard = () => {
                                                         <div style={{ fontSize: '0.9rem', fontWeight: '500', color: '#1E293B' }}>{job.folder_name || 'Manual Upload'}</div>
                                                         <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{job.photos_uploaded || 0} photos uploaded</div>
                                                     </div>
-                                                    <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatActivityTime(job.created_at)}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatActivityTime(job.created_at || job.started_at)}</div>
                                                 </div>
                                             ))
                                         ) : (

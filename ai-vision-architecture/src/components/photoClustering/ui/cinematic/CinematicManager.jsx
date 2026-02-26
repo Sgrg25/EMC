@@ -670,22 +670,49 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 } catch (e) { console.warn("Audio bypass failed:", e); }
             }
 
+            // Setup MediaRecorder
+            let mimeType = 'video/webm';
+            if (MediaRecorder.isTypeSupported('video/webm; codecs=vp9')) {
+                mimeType = 'video/webm; codecs=vp9';
+            } else if (MediaRecorder.isTypeSupported('video/webm; codecs=vp8')) {
+                mimeType = 'video/webm; codecs=vp8';
+            }
+
             const recorder = new MediaRecorder(finalStream, {
-                mimeType: 'video/webm; codecs=vp9',
-                bitsPerSecond: 15000000 // 15mbps
+                mimeType: mimeType,
+                videoBitsPerSecond: 15000000 // 15mbps
             });
 
-            recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) {
+                    chunks.push(e.data);
+                }
+            };
+
             recorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Cinematic_Memory_${new Date().getTime()}.webm`;
-                a.click();
-                URL.revokeObjectURL(url);
-                setIsExportingVideo(false);
-                playerRef.current.seekTo(originalFrame);
+                try {
+                    const blob = new Blob(chunks, { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = `Cinematic_Memory_${new Date().getTime()}.webm`;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                } catch (error) {
+                    console.error("Error creating download blob:", error);
+                    alert("Failed to save the exported video file.");
+                } finally {
+                    setIsExportingVideo(false);
+                    playerRef.current.seekTo(originalFrame);
+
+                    // Stop any tracks we created
+                    finalStream.getTracks().forEach(track => track.stop());
+                }
             };
 
             recorder.start();
@@ -901,7 +928,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         style={{
                             width: '100%',
                             height: '100%',
-                            aspectRatio: '16/9'
+                            aspectRatio: '16/9',
+                            maxWidth: '100vw',
+                            maxHeight: '100vh',
+                            objectFit: 'contain'
                         }}
                         controls
                         loop

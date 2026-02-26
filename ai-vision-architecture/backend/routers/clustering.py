@@ -22,6 +22,7 @@ async def get_metrics(event_id: Optional[int] = None):
         "total_photos": 0,
         "total_faces": 0,
         "unique_identities": 0,
+        "attendee_count": 0,
         "training_in_progress": False,
         "completion_status": "0%"
     }
@@ -45,6 +46,10 @@ async def get_metrics(event_id: Optional[int] = None):
         # Unique Identities (Clusters)
         cluster_count = execute_query("SELECT COUNT(*) as count FROM people_clusters WHERE event_id = %s", (event_id,))
         metrics["unique_identities"] = cluster_count[0]['count'] if cluster_count else 0
+        
+        # Attendee Count
+        attendee_count = execute_query("SELECT COUNT(*) as count FROM attendees WHERE event_id = %s", (event_id,))
+        metrics["attendee_count"] = attendee_count[0]['count'] if attendee_count else 0
 
         return metrics
     
