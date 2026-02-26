@@ -49,8 +49,17 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
 
         setIsExporting(true);
         try {
-            // Give a tiny bit of time for any animations to settle if needed
-            // although framer-motion might still be problematic if running
+            // Remove sizing constraints to capture full canvas
+            const originalMaxHeight = collageRef.current.style.maxHeight;
+            const originalMaxWidth = collageRef.current.style.maxWidth;
+            const originalOverflow = collageRef.current.style.overflow;
+
+            collageRef.current.style.maxHeight = 'none';
+            collageRef.current.style.maxWidth = 'none';
+            collageRef.current.style.overflow = 'visible';
+
+            // Allow DOM to update
+            await new Promise(r => setTimeout(r, 100));
 
             const dataUrl = await toPng(collageRef.current, {
                 quality: 1.0,
@@ -59,6 +68,11 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                 cacheBust: true,
                 skipFonts: true, // Fix for font security errors
             });
+
+            // Restore original constraints
+            collageRef.current.style.maxHeight = originalMaxHeight;
+            collageRef.current.style.maxWidth = originalMaxWidth;
+            collageRef.current.style.overflow = originalOverflow;
 
             saveAs(dataUrl, `collage-${new Date().getTime()}.png`);
             addToast('Collage exported successfully!', 'success');

@@ -742,11 +742,15 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
                 let drawW, drawH;
                 if (imgAspect > rectAspect) {
-                    drawH = rect.h;
-                    drawW = rect.h * imgAspect;
-                } else {
+                    // Image is wider than rect context. 
+                    // Fit to width, scale height down (letterbox)
                     drawW = rect.w;
                     drawH = rect.w / imgAspect;
+                } else {
+                    // Image is taller than rect context.
+                    // Fit to height, scale width down (pillarbox)
+                    drawH = rect.h;
+                    drawW = rect.h * imgAspect;
                 }
 
                 // Apply Ken Burns
@@ -966,7 +970,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         {isExportingVideo ? (
                             <>
                                 <div className="spin-slow" style={{ width: 14, height: 14, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }} />
-                                Recording...
+                                Generating Video...
                             </>
                         ) : (
                             <>
