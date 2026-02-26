@@ -53,13 +53,22 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
             const originalMaxHeight = collageRef.current.style.maxHeight;
             const originalMaxWidth = collageRef.current.style.maxWidth;
             const originalOverflow = collageRef.current.style.overflow;
+            const originalHeight = collageRef.current.style.height;
+            const originalWidth = collageRef.current.style.width;
 
+            // Get the true scroll dimensions before changing styles
+            const scrollHeight = collageRef.current.scrollHeight;
+            const scrollWidth = collageRef.current.scrollWidth;
+
+            // Force the container to expand to its full scroll size
             collageRef.current.style.maxHeight = 'none';
             collageRef.current.style.maxWidth = 'none';
             collageRef.current.style.overflow = 'visible';
+            collageRef.current.style.height = `${scrollHeight}px`;
+            collageRef.current.style.width = `${scrollWidth}px`;
 
             // Allow DOM to update
-            await new Promise(r => setTimeout(r, 100));
+            await new Promise(r => setTimeout(r, 150));
 
             const dataUrl = await toPng(collageRef.current, {
                 quality: 1.0,
@@ -67,12 +76,20 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                 backgroundColor: '#ffffff',
                 cacheBust: true,
                 skipFonts: true, // Fix for font security errors
+                width: scrollWidth, // Explicitly tell html-to-image the target width
+                height: scrollHeight, // Explicitly tell html-to-image the target height
+                style: {
+                    transform: 'none', // Prevent transform scaling issues
+                    margin: 0
+                }
             });
 
             // Restore original constraints
             collageRef.current.style.maxHeight = originalMaxHeight;
             collageRef.current.style.maxWidth = originalMaxWidth;
             collageRef.current.style.overflow = originalOverflow;
+            collageRef.current.style.height = originalHeight;
+            collageRef.current.style.width = originalWidth;
 
             saveAs(dataUrl, `collage-${new Date().getTime()}.png`);
             addToast('Collage exported successfully!', 'success');
