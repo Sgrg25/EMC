@@ -36,10 +36,10 @@ const AttendeeLogin = () => {
                     setTimeout(() => {
                         // If we have an eventId in URL, prioritize the upload page
                         if (eventId) {
-                            navigate(`/ZAF/attendee/${verifyResult.attendee_id}/upload/${eventId}`);
+                            navigate(`/attendee/${verifyResult.attendee_id}/upload/${eventId}`);
                         } else {
                             // Otherwise go to general welcome/results page
-                            navigate(`/ZAF/attendee/welcome/${verifyResult.attendee_id}`);
+                            navigate(`/attendee/welcome/${verifyResult.attendee_id}`);
                         }
                     }, 800);
                     return; // Stop execution, bypass OTP
