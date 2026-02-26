@@ -5,13 +5,11 @@ import { Camera, Calendar, ArrowRight, Users, Check, Activity, Server, Zap, X } 
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
 
-// Import the video file
-import demoVideo from '../../videos/EMC.mp4';
+
 
 const ClusteringDemoPage = () => {
     const navigate = useNavigate();
     const { addToast } = useToast();
-    const [showVideo, setShowVideo] = useState(false);
 
     const handleDemoLogin = (persona) => {
         if (persona === 'organizer') {
@@ -54,44 +52,7 @@ const ClusteringDemoPage = () => {
                             proprietary clustering algorithms in real-time.
                         </p>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-start', width: '100%', marginTop: '2rem', marginBottom: '2rem' }}>
-                            <motion.button
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                whileHover={{
-                                    scale: 1.05,
-                                    y: -2,
-                                    boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.25), 0 8px 10px -6px rgba(79, 70, 229, 0.1)'
-                                }}
-                                whileTap={{ scale: 0.95 }}
-                                transition={{ delay: 0.3, type: 'spring', stiffness: 400, damping: 17 }}
-                                style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '0.75rem',
-                                    padding: '0.875rem 2.5rem',
-                                    borderRadius: '9999px',
-                                    border: 'none',
-                                    background: 'linear-gradient(135deg, #4F46E5 0%, #4338CA 100%)',
-                                    color: 'white',
-                                    fontWeight: '600',
-                                    fontSize: '0.95rem',
-                                    cursor: 'pointer',
-                                    boxShadow: '0 4px 14px 0 rgba(79, 70, 229, 0.39)',
-                                    overflow: 'hidden'
-                                }}
-                                onClick={() => setShowVideo(true)}
-                            >
-                                <motion.div
-                                    animate={{ opacity: [1, 0.5, 1] }}
-                                    transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                                >
-                                    <Zap size={18} fill="currentColor" color="currentColor" />
-                                </motion.div>
-                                <span style={{ letterSpacing: '0.02em' }}>Simulate Event</span>
-                            </motion.button>
-                        </div>
+
 
                         {/* <div className="demo-feature-list">
                             <div className="demo-feature-item">
@@ -222,82 +183,7 @@ const ClusteringDemoPage = () => {
                     <Users size={24} strokeWidth={1.5} />
                 </button>
             </motion.div>
-            {/* Video Modal */}
-            <AnimatePresence>
-                {showVideo && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        style={{
-                            position: 'fixed',
-                            inset: 0,
-                            zIndex: 9999,
-                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                            backdropFilter: 'blur(8px)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2rem'
-                        }}
-                        onClick={() => setShowVideo(false)}
-                    >
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                            style={{
-                                position: 'relative',
-                                width: '100%',
-                                maxWidth: '1000px',
-                                aspectRatio: '16/9',
-                                backgroundColor: 'black',
-                                borderRadius: '16px',
-                                overflow: 'hidden',
-                                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <button
-                                onClick={() => setShowVideo(false)}
-                                style={{
-                                    position: 'absolute',
-                                    top: '1rem',
-                                    right: '1rem',
-                                    zIndex: 10,
-                                    background: 'rgba(0, 0, 0, 0.5)',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '50%',
-                                    width: '40px',
-                                    height: '40px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    transition: 'background 0.2s'
-                                }}
-                                onMouseOver={(e) => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.8)'}
-                                onMouseOut={(e) => e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)'}
-                            >
-                                <X size={24} />
-                            </button>
 
-                            <video
-                                src={demoVideo}
-                                controls
-                                autoPlay
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover'
-                                }}
-                            />
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
         </div>
     );
 };

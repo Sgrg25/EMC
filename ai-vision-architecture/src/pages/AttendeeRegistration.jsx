@@ -367,153 +367,103 @@ function AttendeeRegistration() {
                 }} />
             </div>
 
-            <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+            <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1rem', overflowY: 'auto' }}>
 
                 {/* Return Button */}
-                <button
-                    onClick={() => navigate(eventIdParam ? `/ZAF/event/${eventIdParam}` : '/ZAF/demo')}
-                    style={{
-                        position: 'absolute',
-                        top: '2rem',
-                        left: '2rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        color: '#64748B',
-                        background: 'transparent',
-                        border: 'none',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        zIndex: 50,
-                        transition: 'color 0.2s',
-                        fontSize: '0.95rem'
-                    }}
-                    onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
-                    onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
-                >
-                    <ArrowLeft size={18} />
-                    {eventIdParam ? 'Back to Event Details' : 'Back to Demo'}
-                </button>
+                <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>
+                    <button
+                        onClick={() => navigate(eventIdParam ? `/ZAF/event/${eventIdParam}` : '/ZAF/demo')}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            color: '#64748B',
+                            background: 'transparent',
+                            border: 'none',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            zIndex: 50,
+                            transition: 'color 0.2s',
+                            fontSize: '0.95rem',
+                            padding: 0
+                        }}
+                        onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
+                        onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+                    >
+                        <ArrowLeft size={18} />
+                        {eventIdParam ? 'Back to Event Details' : 'Back to Demo'}
+                    </button>
+                </div>
 
-                <AnimatePresence mode="wait">
-                    {step === 1 ? (
-                        <motion.div
-                            key="step1"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{ duration: 0.3 }}
-                            style={{ width: '100%', maxWidth: '480px' }}
-                        >
-                            <StandardCard style={{ padding: '2.5rem' }}>
-                                <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>{eventName}</h1>
-                                    <p style={{ color: '#64748B' }}>{eventName === 'Attendee Access' ? 'Enter your details to create your memory profile.' : `Registration for ${eventName}`}</p>
-                                </div>
-
-                                <form onSubmit={handleNextStep}>
-                                    <div style={{ marginBottom: '1.25rem' }}>
-                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Event ID</label>
-                                        <input
-                                            type="text"
-                                            name="eventId"
-                                            placeholder="EVT-XXXXXX"
-                                            value={formData.eventId}
-                                            onChange={handleChange}
-                                            readOnly={!!searchParams.get('eventId')}
-                                            required
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.75rem 1rem',
-                                                borderRadius: '8px',
-                                                border: '1px solid #E2E8F0',
-                                                fontSize: '1rem',
-                                                outline: 'none',
-                                                background: searchParams.get('eventId') ? '#F1F5F9' : '#F8FAFC',
-                                                cursor: searchParams.get('eventId') ? 'not-allowed' : 'text',
-                                                color: searchParams.get('eventId') ? '#94A3B8' : '#1E293B'
-                                            }}
-                                        />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100%', maxWidth: '500px', paddingBottom: '2rem' }}>
+                    <AnimatePresence mode="wait">
+                        {step === 1 ? (
+                            <motion.div
+                                key="step1"
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -20 }}
+                                transition={{ duration: 0.3 }}
+                                style={{ width: '100%', maxWidth: '480px' }}
+                            >
+                                <StandardCard style={{ padding: '2.5rem' }}>
+                                    <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
+                                        <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>{eventName}</h1>
+                                        <p style={{ color: '#64748B' }}>{eventName === 'Attendee Access' ? 'Enter your details to create your memory profile.' : `Registration for ${eventName}`}</p>
                                     </div>
 
-                                    <div style={{ marginBottom: '1.25rem' }}>
-                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Full Name</label>
-                                        <div style={{ position: 'relative' }}>
+                                    <form onSubmit={handleNextStep}>
+                                        <div style={{ marginBottom: '1.25rem' }}>
+                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Event ID</label>
                                             <input
                                                 type="text"
-                                                name="fullName"
-                                                placeholder="Jane Doe"
-                                                value={formData.fullName}
+                                                name="eventId"
+                                                placeholder="EVT-XXXXXX"
+                                                value={formData.eventId}
                                                 onChange={handleChange}
+                                                readOnly={!!searchParams.get('eventId')}
                                                 required
-                                                style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC' }}
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '0.75rem 1rem',
+                                                    borderRadius: '8px',
+                                                    border: '1px solid #E2E8F0',
+                                                    fontSize: '1rem',
+                                                    outline: 'none',
+                                                    background: searchParams.get('eventId') ? '#F1F5F9' : '#F8FAFC',
+                                                    cursor: searchParams.get('eventId') ? 'not-allowed' : 'text',
+                                                    color: searchParams.get('eventId') ? '#94A3B8' : '#1E293B'
+                                                }}
                                             />
-                                            <User size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                         </div>
-                                    </div>
 
-                                    <div style={{ marginBottom: '1.25rem' }}>
-                                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Email</label>
-                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                            <div style={{ position: 'relative', flex: '1 1 200px' }}>
+                                        <div style={{ marginBottom: '1.25rem' }}>
+                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Full Name</label>
+                                            <div style={{ position: 'relative' }}>
                                                 <input
-                                                    type="email"
-                                                    name="email"
-                                                    placeholder="jane@example.com"
-                                                    value={formData.email}
+                                                    type="text"
+                                                    name="fullName"
+                                                    placeholder="Jane Doe"
+                                                    value={formData.fullName}
                                                     onChange={handleChange}
                                                     required
-                                                    style={{
-                                                        width: '100%',
-                                                        padding: '0.75rem 1rem 0.75rem 2.5rem',
-                                                        borderRadius: '8px',
-                                                        border: '1px solid #E2E8F0',
-                                                        fontSize: '1rem',
-                                                        outline: 'none',
-                                                        background: isEmailVerified ? '#F1F5F9' : '#F8FAFC',
-                                                    }}
+                                                    style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '1rem', outline: 'none', background: '#F8FAFC' }}
                                                 />
-                                                <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                <User size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                             </div>
-                                            {!isEmailVerified && (
-                                                <button
-                                                    type="button"
-                                                    onClick={handleSendOtp}
-                                                    disabled={!formData.email || isOtpSending}
-                                                    style={{
-                                                        flex: '1 1 auto',
-                                                        padding: '0.75rem 1.25rem',
-                                                        borderRadius: '8px',
-                                                        background: '#1E293B',
-                                                        color: 'white',
-                                                        border: 'none',
-                                                        fontWeight: '600',
-                                                        cursor: (!formData.email || isOtpSending) ? 'not-allowed' : 'pointer',
-                                                        whiteSpace: 'nowrap'
-                                                    }}
-                                                >
-                                                    {isOtpSending ? <Loader2 size={16} className="spin-slow" /> : (isOtpSent ? "Resend" : "Send OTP")}
-                                                </button>
-                                            )}
                                         </div>
-                                        {isEmailVerified && (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#059669', fontSize: '0.875rem', fontWeight: '500' }}>
-                                                <CheckCircle size={14} /> Email Verified
-                                            </div>
-                                        )}
-                                    </div>
 
-                                    {isOtpSent && !isEmailVerified && (
                                         <div style={{ marginBottom: '1.25rem' }}>
-                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
+                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Email</label>
                                             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                                 <div style={{ position: 'relative', flex: '1 1 200px' }}>
                                                     <input
-                                                        type="text"
-                                                        value={otp}
-                                                        onChange={(e) => setOtp(e.target.value)}
-                                                        placeholder="123456"
-                                                        maxLength={6}
+                                                        type="email"
+                                                        name="email"
+                                                        placeholder="jane@example.com"
+                                                        value={formData.email}
+                                                        onChange={handleChange}
+                                                        required
                                                         style={{
                                                             width: '100%',
                                                             padding: '0.75rem 1rem 0.75rem 2.5rem',
@@ -521,194 +471,246 @@ function AttendeeRegistration() {
                                                             border: '1px solid #E2E8F0',
                                                             fontSize: '1rem',
                                                             outline: 'none',
-                                                            background: '#F8FAFC',
-                                                            letterSpacing: '4px',
-                                                            fontWeight: '700'
+                                                            background: isEmailVerified ? '#F1F5F9' : '#F8FAFC',
                                                         }}
                                                     />
-                                                    <Shield size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                    <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleVerifyOtp}
-                                                    disabled={!otp || otp.length < 6}
-                                                    style={{
-                                                        flex: '1 1 auto',
-                                                        padding: '0.75rem 1.25rem',
-                                                        borderRadius: '8px',
-                                                        background: '#4F46E5',
-                                                        color: 'white',
-                                                        border: 'none',
-                                                        fontWeight: '600',
-                                                        cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer',
-                                                        whiteSpace: 'nowrap'
-                                                    }}
-                                                >
-                                                    Verify
-                                                </button>
+                                                {!isEmailVerified && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleSendOtp}
+                                                        disabled={!formData.email || isOtpSending}
+                                                        style={{
+                                                            flex: '1 1 auto',
+                                                            padding: '0.75rem 1.25rem',
+                                                            borderRadius: '8px',
+                                                            background: '#1E293B',
+                                                            color: 'white',
+                                                            border: 'none',
+                                                            fontWeight: '600',
+                                                            cursor: (!formData.email || isOtpSending) ? 'not-allowed' : 'pointer',
+                                                            whiteSpace: 'nowrap'
+                                                        }}
+                                                    >
+                                                        {isOtpSending ? <Loader2 size={16} className="spin-slow" /> : (isOtpSent ? "Resend" : "Send OTP")}
+                                                    </button>
+                                                )}
                                             </div>
+                                            {isEmailVerified && (
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#059669', fontSize: '0.875rem', fontWeight: '500' }}>
+                                                    <CheckCircle size={14} /> Email Verified
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
 
-                                    {requireConsent && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                                            {[
-                                                { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
-                                                { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
-                                                // { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
-                                            ].map((item) => (
-                                                <div
-                                                    key={item.id}
-                                                    onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                                                    style={{
-                                                        display: 'flex', alignItems: 'center', gap: '1rem',
-                                                        padding: '0.75rem 1rem', borderRadius: '12px',
-                                                        border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
-                                                        backgroundColor: formData[item.id] ? '#F5F7FF' : 'white',
-                                                        cursor: 'pointer', transition: 'all 0.2s ease'
-                                                    }}
-                                                >
+                                        {isOtpSent && !isEmailVerified && (
+                                            <div style={{ marginBottom: '1.25rem' }}>
+                                                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
+                                                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                                    <div style={{ position: 'relative', flex: '1 1 200px' }}>
+                                                        <input
+                                                            type="text"
+                                                            value={otp}
+                                                            onChange={(e) => setOtp(e.target.value)}
+                                                            placeholder="123456"
+                                                            maxLength={6}
+                                                            style={{
+                                                                width: '100%',
+                                                                padding: '0.75rem 1rem 0.75rem 2.5rem',
+                                                                borderRadius: '8px',
+                                                                border: '1px solid #E2E8F0',
+                                                                fontSize: '1rem',
+                                                                outline: 'none',
+                                                                background: '#F8FAFC',
+                                                                letterSpacing: '4px',
+                                                                fontWeight: '700'
+                                                            }}
+                                                        />
+                                                        <Shield size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleVerifyOtp}
+                                                        disabled={!otp || otp.length < 6}
+                                                        style={{
+                                                            flex: '1 1 auto',
+                                                            padding: '0.75rem 1.25rem',
+                                                            borderRadius: '8px',
+                                                            background: '#4F46E5',
+                                                            color: 'white',
+                                                            border: 'none',
+                                                            fontWeight: '600',
+                                                            cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer',
+                                                            whiteSpace: 'nowrap'
+                                                        }}
+                                                    >
+                                                        Verify
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {requireConsent && (
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                                                {[
+                                                    { id: 'faceDistribution', label: 'I consent to the use of facial recognition technology to identify me in event photographs and securely distribute my images.' },
+                                                    { id: 'selfieRegistration', label: 'I consent to the collection and processing of my selfie for identity verification and accurate photo matching.' },
+                                                    // { id: 'photographyService', label: 'I consent to being photographed during the event, with the images processed and shared in accordance with the applicable privacy policy.' }
+                                                ].map((item) => (
+                                                    <div
+                                                        key={item.id}
+                                                        onClick={() => setFormData(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                        style={{
+                                                            display: 'flex', alignItems: 'center', gap: '1rem',
+                                                            padding: '0.75rem 1rem', borderRadius: '12px',
+                                                            border: formData[item.id] ? '1px solid #6366F1' : '1px solid #E2E8F0',
+                                                            backgroundColor: formData[item.id] ? '#F5F7FF' : 'white',
+                                                            cursor: 'pointer', transition: 'all 0.2s ease'
+                                                        }}
+                                                    >
+                                                        <div style={{
+                                                            minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
+                                                            border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
+                                                            backgroundColor: formData[item.id] ? '#6366F1' : 'white',
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                        }}>
+                                                            {formData[item.id] && <CheckCircle size={14} color="white" />}
+                                                        </div>
+                                                        <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        <button
+                                            type="submit"
+                                            disabled={!isEmailVerified || (requireConsent && (!formData.faceDistribution || !formData.selfieRegistration))}
+                                            style={{ width: '100%', background: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
+                                        >
+                                            Continue to Biometrics <ArrowRight size={18} />
+                                        </button>
+
+                                        <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+                                            <span style={{ color: '#64748B', fontSize: '0.875rem' }}>
+                                                Already registered?{' '}
+                                                <span onClick={() => navigate('/attendee/login')} style={{ color: '#4F46E5', fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}>
+                                                    Login here
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </form>
+                                </StandardCard>
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                key="step2"
+                                initial={{ opacity: 0, x: 20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: 20 }}
+                                transition={{ duration: 0.3 }}
+                                style={{ width: '100%', maxWidth: '500px' }}
+                            >
+                                <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
+                                    <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', background: 'white' }}>
+                                        <button onClick={handleBackStep} style={{ background: 'none', border: 'none', cursor: 'pointer', marginRight: '1rem', color: '#64748B', display: 'flex', alignItems: 'center' }}>
+                                            <ArrowLeft size={20} />
+                                        </button>
+                                        <h2 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Biometric Scan</h2>
+                                    </div>
+
+                                    <div style={{ position: 'relative', width: '100%', height: 'auto', aspectRatio: '3/4', maxHeight: '60vh', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                                        {cameraActive ? (
+                                            <>
+                                                <video
+                                                    ref={videoRef}
+                                                    autoPlay
+                                                    playsInline
+                                                    muted
+                                                    onLoadedMetadata={handleVideoLoaded}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                                                />
+
+                                                {/* Minimalist Face Overlay */}
+                                                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
                                                     <div style={{
-                                                        minWidth: '20px', width: '20px', height: '20px', borderRadius: '6px',
-                                                        border: '2px solid', borderColor: formData[item.id] ? '#6366F1' : '#CBD5E1',
-                                                        backgroundColor: formData[item.id] ? '#6366F1' : 'white',
+                                                        width: '240px', height: '300px',
+                                                        border: '2px solid rgba(255, 255, 255, 0.3)',
+                                                        borderRadius: '40%',
                                                         display: 'flex', alignItems: 'center', justifyContent: 'center'
                                                     }}>
-                                                        {formData[item.id] && <CheckCircle size={14} color="white" />}
+                                                        <div style={{ width: '100%', height: '2px', background: 'rgba(56, 189, 248, 0.6)', boxShadow: '0 0 10px rgba(56, 189, 248, 0.5)' }} />
                                                     </div>
-                                                    <span style={{ fontWeight: '500', color: '#1E293B', fontSize: '0.85rem', lineHeight: 1.4 }}>{item.label}</span>
                                                 </div>
-                                            ))}
+
+                                                <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', zIndex: 20 }}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={captureSelfie}
+                                                        disabled={!videoReady}
+                                                        style={{
+                                                            background: 'white', color: '#0F172A', border: 'none',
+                                                            padding: '1rem 2rem', borderRadius: '100px',
+                                                            fontSize: '1rem', fontWeight: '600', cursor: 'pointer',
+                                                            display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                                            boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
+                                                        }}
+                                                    >
+                                                        <Aperture size={20} /> Capture Face
+                                                    </button>
+                                                </div>
+                                            </>
+                                        ) : selfie ? (
+                                            <>
+                                                <img
+                                                    src={selfie}
+                                                    alt="Scan"
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                                                />
+                                                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent 30%)', pointerEvents: 'none' }} />
+                                                <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', display: 'flex', gap: '1rem', zIndex: 20 }}>
+                                                    <button
+                                                        onClick={retakeSelfie}
+                                                        style={{
+                                                            background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.4)',
+                                                            padding: '0.75rem 1.5rem', borderRadius: '100px',
+                                                            fontSize: '0.9rem', fontWeight: '600', cursor: 'pointer', backdropFilter: 'blur(4px)'
+                                                        }}
+                                                    >
+                                                        Retake
+                                                    </button>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <button onClick={startCamera} style={{ color: 'white' }}>Enable Camera</button>
+                                        )}
+                                        <canvas ref={canvasRef} style={{ display: 'none' }} />
+                                    </div>
+
+                                    {selfie && (
+                                        <div style={{ padding: '1.5rem', background: 'white', borderTop: '1px solid #E2E8F0' }}>
+                                            <button
+                                                onClick={handleSubmit}
+                                                disabled={isSubmitting}
+                                                style={{
+                                                    width: '100%', background: '#4F46E5', color: 'white', border: 'none',
+                                                    padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600',
+                                                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
+                                                }}
+                                            >
+                                                {isSubmitting ? (
+                                                    <><Loader2 size={20} className="spin-slow" /> Processing...</>
+                                                ) : (
+                                                    <>Complete Registration <CheckCircle size={18} /></>
+                                                )}
+                                            </button>
                                         </div>
                                     )}
-
-                                    <button
-                                        type="submit"
-                                        disabled={!isEmailVerified || (requireConsent && (!formData.faceDistribution || !formData.selfieRegistration))}
-                                        style={{ width: '100%', background: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '#4F46E5' : '#94A3B8', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                                    >
-                                        Continue to Biometrics <ArrowRight size={18} />
-                                    </button>
-
-                                    <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-                                        <span style={{ color: '#64748B', fontSize: '0.875rem' }}>
-                                            Already registered?{' '}
-                                            <span onClick={() => navigate('/attendee/login')} style={{ color: '#4F46E5', fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}>
-                                                Login here
-                                            </span>
-                                        </span>
-                                    </div>
-                                </form>
-                            </StandardCard>
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            key="step2"
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: 20 }}
-                            transition={{ duration: 0.3 }}
-                            style={{ width: '100%', maxWidth: '500px' }}
-                        >
-                            <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
-                                <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', background: 'white' }}>
-                                    <button onClick={handleBackStep} style={{ background: 'none', border: 'none', cursor: 'pointer', marginRight: '1rem', color: '#64748B', display: 'flex', alignItems: 'center' }}>
-                                        <ArrowLeft size={20} />
-                                    </button>
-                                    <h2 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Biometric Scan</h2>
-                                </div>
-
-                                <div style={{ position: 'relative', width: '100%', height: 'auto', aspectRatio: '3/4', maxHeight: '60vh', background: '#0F172A', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                                    {cameraActive ? (
-                                        <>
-                                            <video
-                                                ref={videoRef}
-                                                autoPlay
-                                                playsInline
-                                                muted
-                                                onLoadedMetadata={handleVideoLoaded}
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                                            />
-
-                                            {/* Minimalist Face Overlay */}
-                                            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                                                <div style={{
-                                                    width: '240px', height: '300px',
-                                                    border: '2px solid rgba(255, 255, 255, 0.3)',
-                                                    borderRadius: '40%',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                                }}>
-                                                    <div style={{ width: '100%', height: '2px', background: 'rgba(56, 189, 248, 0.6)', boxShadow: '0 0 10px rgba(56, 189, 248, 0.5)' }} />
-                                                </div>
-                                            </div>
-
-                                            <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', zIndex: 20 }}>
-                                                <button
-                                                    type="button"
-                                                    onClick={captureSelfie}
-                                                    disabled={!videoReady}
-                                                    style={{
-                                                        background: 'white', color: '#0F172A', border: 'none',
-                                                        padding: '1rem 2rem', borderRadius: '100px',
-                                                        fontSize: '1rem', fontWeight: '600', cursor: 'pointer',
-                                                        display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                                        boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
-                                                    }}
-                                                >
-                                                    <Aperture size={20} /> Capture Face
-                                                </button>
-                                            </div>
-                                        </>
-                                    ) : selfie ? (
-                                        <>
-                                            <img
-                                                src={selfie}
-                                                alt="Scan"
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                                            />
-                                            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent 30%)', pointerEvents: 'none' }} />
-                                            <div style={{ position: 'absolute', bottom: 'calc(2rem + var(--safe-bottom))', display: 'flex', gap: '1rem', zIndex: 20 }}>
-                                                <button
-                                                    onClick={retakeSelfie}
-                                                    style={{
-                                                        background: 'rgba(255,255,255,0.2)', color: 'white', border: '1px solid rgba(255,255,255,0.4)',
-                                                        padding: '0.75rem 1.5rem', borderRadius: '100px',
-                                                        fontSize: '0.9rem', fontWeight: '600', cursor: 'pointer', backdropFilter: 'blur(4px)'
-                                                    }}
-                                                >
-                                                    Retake
-                                                </button>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <button onClick={startCamera} style={{ color: 'white' }}>Enable Camera</button>
-                                    )}
-                                    <canvas ref={canvasRef} style={{ display: 'none' }} />
-                                </div>
-
-                                {selfie && (
-                                    <div style={{ padding: '1.5rem', background: 'white', borderTop: '1px solid #E2E8F0' }}>
-                                        <button
-                                            onClick={handleSubmit}
-                                            disabled={isSubmitting}
-                                            style={{
-                                                width: '100%', background: '#4F46E5', color: 'white', border: 'none',
-                                                padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600',
-                                                cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
-                                            }}
-                                        >
-                                            {isSubmitting ? (
-                                                <><Loader2 size={20} className="spin-slow" /> Processing...</>
-                                            ) : (
-                                                <>Complete Registration <CheckCircle size={18} /></>
-                                            )}
-                                        </button>
-                                    </div>
-                                )}
-                            </StandardCard>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                                </StandardCard>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </div>
 
             <style>{`
