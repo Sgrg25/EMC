@@ -46,39 +46,39 @@ app.add_middleware(
 def startup_db_migration():
     from database import execute_query, execute_update_safely
     try:
-        logger.info("Checking for event_size column...")
-        results = execute_query("DESCRIBE events")
-        columns = [row['Field'] for row in results]
-        if 'event_size' not in columns:
+        # PostgreSQL: check columns via information_schema
+        def _column_exists(table: str, column: str) -> bool:
+            rows = execute_query(
+                "SELECT 1 FROM information_schema.columns WHERE table_name = %s AND column_name = %s",
+                (table, column)
+            )
+            return bool(rows)
+
+        # Events table
+        if not _column_exists('events', 'event_size'):
             logger.info("event_size column missing. Adding it...")
-            execute_update_safely("ALTER TABLE `events` ADD COLUMN `event_size` VARCHAR(50) DEFAULT '1-300' AFTER `data_retention` ")
-            logger.info("Successfully added event_size column via auto-migration.")
-        
-        if 'owner_email' not in columns:
+            execute_update_safely("ALTER TABLE events ADD COLUMN event_size VARCHAR(50) DEFAULT '1-300'")
+            logger.info("Successfully added event_size column.")
+
+        if not _column_exists('events', 'owner_email'):
             logger.info("owner_email column missing. Adding it...")
-            execute_update_safely("ALTER TABLE `events` ADD COLUMN `owner_email` VARCHAR(255) NULL AFTER `event_uuid` ")
-            logger.info("Successfully added owner_email column via auto-migration.")
-        
-        logger.info("Checking photos table for attendee_id...")
-        photo_results = execute_query("DESCRIBE photos")
-        photo_columns = [row['Field'] for row in photo_results]
-        if 'attendee_id' not in photo_columns:
+            execute_update_safely("ALTER TABLE events ADD COLUMN owner_email VARCHAR(255)")
+            logger.info("Successfully added owner_email column.")
+
+        # Photos table
+        if not _column_exists('photos', 'attendee_id'):
             logger.info("attendee_id column missing in photos. Adding it...")
-            execute_update_safely("ALTER TABLE `photos` ADD COLUMN `attendee_id` INT UNSIGNED NULL AFTER `user_id` ")
-            execute_update_safely("ALTER TABLE `photos` ADD INDEX `photos_attendee_id_index` (`attendee_id`)")
-            execute_update_safely("ALTER TABLE `photos` ADD CONSTRAINT `fk_photos_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL")
+            execute_update_safely("ALTER TABLE photos ADD COLUMN attendee_id INTEGER")
+            execute_update_safely("CREATE INDEX IF NOT EXISTS idx_photos_attendee_id ON photos(attendee_id)")
             logger.info("Successfully added attendee_id to photos.")
 
-        logger.info("Checking upload_jobs table for attendee_id...")
-        job_results = execute_query("DESCRIBE upload_jobs")
-        job_columns = [row['Field'] for row in job_results]
-        if 'attendee_id' not in job_columns:
+        # Upload_jobs table
+        if not _column_exists('upload_jobs', 'attendee_id'):
             logger.info("attendee_id column missing in upload_jobs. Adding it...")
-            execute_update_safely("ALTER TABLE `upload_jobs` ADD COLUMN `attendee_id` INT UNSIGNED NULL AFTER `photographer_id` ")
-            execute_update_safely("ALTER TABLE `upload_jobs` ADD INDEX `upload_jobs_attendee_id_index` (`attendee_id`)")
-            execute_update_safely("ALTER TABLE `upload_jobs` ADD CONSTRAINT `fk_upload_jobs_attendee_id` FOREIGN KEY (`attendee_id`) REFERENCES `attendees` (`id`) ON DELETE SET NULL")
+            execute_update_safely("ALTER TABLE upload_jobs ADD COLUMN attendee_id INTEGER")
+            execute_update_safely("CREATE INDEX IF NOT EXISTS idx_upload_jobs_attendee_id ON upload_jobs(attendee_id)")
             logger.info("Successfully added attendee_id to upload_jobs.")
-            
+
         logger.info("Schema checks completed.")
     except Exception as e:
         logger.error(f"Auto-migration failed: {e}")

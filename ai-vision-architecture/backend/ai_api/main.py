@@ -82,7 +82,7 @@ async def register_face(
     phone: Optional[str] = Form(None),
     selfie: UploadFile = File(...)
 ):
-    """Register an attendee with biometric data (face embedding extraction)"""
+    """Register an attendee with biometric data (face embedding stored via pgvector)"""
     try:
         contents = await selfie.read()
         nparr = np.frombuffer(contents, np.uint8)
@@ -99,18 +99,10 @@ async def register_face(
         
         embedding = face_record['embedding']
 
-        # Save Embedding
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        safe_name = "".join(x for x in name if x.isalnum())
-        filename = f"attendee_{event_id}_{safe_name}_{timestamp}.npy"
-        rel_path = os.path.join("embeddings", "attendees", filename)
-        full_path = os.path.join(BASE_DIR, rel_path)
-        os.makedirs(os.path.dirname(full_path), exist_ok=True)
-        np.save(full_path, embedding)
-
-        # DB Insertion
-        query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding_path, consent) VALUES (%s, %s, %s, %s, %s, TRUE)"
-        attendee_id = execute_insert(query, (event_id, name, email, phone, rel_path))
+        # Store embedding directly in PostgreSQL via pgvector
+        # The numpy adapter in database.py handles the conversion automatically
+        query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding, consent) VALUES (%s, %s, %s, %s, %s, TRUE)"
+        attendee_id = execute_insert(query, (event_id, name, email, phone, embedding))
         
         # Send Registration Email
         try:
@@ -148,37 +140,43 @@ async def register_face(
 
 @app.post("/processing/recognize")
 async def recognize_face(file: UploadFile = File(...)):
-    """Recognize a face from a photo against known clusters"""
+    """Recognize a face from a photo using pgvector cosine similarity"""
     try:
         contents = await file.read()
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        
+        if not face_service.load_models():
+            raise HTTPException(status_code=500, detail="Models failed to load")
         
         face_record = face_service.get_embedding(img)
         if face_record is None:
             return {"status": "error", "message": "No face detected in photo"}
             
         embedding = face_record['embedding']
-            
-        clusters = execute_query("SELECT id, cluster_name, signature FROM clusters WHERE signature IS NOT NULL")
         
-        best_match = None
-        min_dist = 0.95
+        # Use pgvector cosine distance operator (<=>)  to find the closest cluster centroid
+        clusters = execute_query(
+            """
+            SELECT id, cluster_name, centroid,
+                   centroid <=> %s AS distance
+            FROM people_clusters 
+            WHERE centroid IS NOT NULL
+            ORDER BY distance ASC
+            LIMIT 1
+            """,
+            (embedding,)
+        )
         
-        for c in clusters:
-            sig = np.frombuffer(c['signature'], dtype=np.float32)
-            dist = np.linalg.norm(embedding - sig)
-            if dist < min_dist:
-                min_dist = dist
-                best_match = c
-                
-        if best_match:
+        if clusters and clusters[0]['distance'] < 0.95:
+            best_match = clusters[0]
             attendee = execute_query("SELECT * FROM attendees WHERE cluster_id = %s", (best_match['id'],))
             return {
                 "status": "success", 
                 "match": {
                     "cluster_id": best_match['id'],
                     "cluster_name": best_match['cluster_name'],
+                    "distance": float(best_match['distance']),
                     "attendee": attendee[0] if attendee else None
                 }
             }

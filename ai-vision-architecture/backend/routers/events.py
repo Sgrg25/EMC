@@ -98,10 +98,10 @@ async def create_event(
         event_id = execute_insert(query, params)
 
         # Link Users
-        execute_insert("INSERT IGNORE INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s)", (admin_id_int, event_id, 'organizer'))
+        execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (admin_id_int, event_id, 'organizer'))
         for pid in p_ids_int:
-            execute_insert("INSERT IGNORE INTO event_photographers (event_id, photographer_id) VALUES (%s, %s)", (event_id, pid))
-            execute_insert("INSERT IGNORE INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s)", (pid, event_id, 'photographer'))
+            execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, pid))
+            execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (pid, event_id, 'photographer'))
 
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")

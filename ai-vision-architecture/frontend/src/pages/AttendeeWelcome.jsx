@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, Image as ImageIcon, Upload, PartyPopper, ArrowRight, Loader2, Shield, X, Play } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import demoVideo from '../../videos/EMC.mp4';
+import demoVideo from '../../../videos/EMC.mp4';
 import { attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 

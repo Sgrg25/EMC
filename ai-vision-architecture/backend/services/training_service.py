@@ -133,14 +133,16 @@ class TrainingService:
                 for label in np.unique(labels):
                     cluster_name = f"Person_{int(label) + 1}"
                     thumbnail_photo_id = cluster_thumbnails[label]['photo_id']
-                    signature = centroids[label].astype(np.float32).tobytes() # Convert centroid to bytes
+                    centroid = centroids[label]
+                    
+                    # Store centroid as pgvector vector(512)
                     cluster_id = execute_insert(
-                        "INSERT INTO people_clusters (event_id, cluster_name, thumbnail_photo_id, signature) VALUES (%s, %s, %s, %s)",
-                        (event_id, cluster_name, thumbnail_photo_id, signature)
+                        "INSERT INTO people_clusters (event_id, cluster_name, thumbnail_photo_id, centroid, face_count) VALUES (%s, %s, %s, %s, %s)",
+                        (event_id, cluster_name, thumbnail_photo_id, centroid, int(np.sum(labels == label)))
                     )
                     cluster_map[label] = cluster_id
 
-                # Update faces with cluster IDs
+                # Update faces with cluster IDs and store embeddings as pgvector
                 for i, label in enumerate(labels):
                     cluster_id = cluster_map[label]
                     face_record = face_records[i]
@@ -148,8 +150,9 @@ class TrainingService:
                     x, y, w, h = face_record['bbox']
                     confidence = face_record['confidence']
                     quality = face_record['quality']
+                    emb = face_record['embedding']
 
-                    # Check if face exists for this photo (may have multiple faces per photo now)
+                    # Check if face exists for this photo
                     existing = execute_query(
                         "SELECT id FROM faces WHERE photo_id = %s AND x = %s AND y = %s",
                         (face_record["photo_id"], x, y)
@@ -157,21 +160,21 @@ class TrainingService:
                     
                     if existing:
                         execute_update(
-                            "UPDATE faces SET person_cluster_id = %s, embedding_path = 'blob', width=%s, height=%s, confidence=%s, quality_score=%s WHERE id = %s",
-                            (cluster_id, w, h, confidence, quality, existing[0]['id'])
+                            "UPDATE faces SET person_cluster_id = %s, embedding = %s, width = %s, height = %s, confidence = %s, quality_score = %s WHERE id = %s",
+                            (cluster_id, emb, w, h, confidence, quality, existing[0]['id'])
                         )
                     else:
                         execute_insert(
-                            "INSERT INTO faces (photo_id, person_cluster_id, embedding_path, x, y, width, height, confidence, quality_score) VALUES (%s, %s, 'blob', %s, %s, %s, %s, %s, %s)",
-                            (face_record["photo_id"], cluster_id, x, y, w, h, confidence, quality)
+                            "INSERT INTO faces (photo_id, person_cluster_id, embedding, x, y, width, height, confidence, quality_score) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                            (face_record["photo_id"], cluster_id, emb, x, y, w, h, confidence, quality)
                         )
 
-                # 4b. Match Clusters to Attendees
-                self.match_attendees_to_clusters(event_id, labels, face_records, cluster_map)
+                # 4b. Match Clusters to Attendees using pgvector
+                self.match_attendees_to_clusters(event_id, labels, face_records, cluster_map, centroids)
 
             # 5. Success update
             execute_update(
-                "UPDATE training_jobs SET status = 'completed', progress = 100, unique_identities = %s, completed_at = %s WHERE id = %s",
+                "UPDATE training_jobs SET status = 'completed', progress = 100, clusters_formed = %s, completed_at = %s WHERE id = %s",
                 (unique_identities, datetime.now(), training_job_id)
             )
 
@@ -208,14 +211,14 @@ class TrainingService:
 
             # 7. Notify Attendees
             try:
-                # Re-fetch event name just in case Step 6 was skipped or failed
+                # Re-fetch event name
                 event_name = "Your Event"
                 event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
                 if event_res: event_name = event_res[0]['name']
 
-                # Reuse pre-calculated centroids for attendee matching
+                # Get attendees with their face embeddings from pgvector
                 attendees = execute_query(
-                    "SELECT id, name, email, face_embedding_path FROM attendees WHERE event_id = %s",
+                    "SELECT id, name, email, face_embedding FROM attendees WHERE event_id = %s",
                     (event_id,)
                 )
                 
@@ -225,52 +228,33 @@ class TrainingService:
                         has_matches = False
                         best_label = None
                         
-                        # Only try matching if we actually found clusters
-                        if 'centroids' in locals() and len(centroids) > 0 and attendee['face_embedding_path']:
-                            emb_path = attendee['face_embedding_path']
-                            full_emb_path = os.path.join(BASE_DIR, emb_path)
-                            if os.path.exists(full_emb_path):
-                                try:
-                                    # allow_pickle=True handles legacy registrations that saved dicts
-                                    attendee_data = np.load(full_emb_path, allow_pickle=True)
+                        # Only try matching if we have clusters and attendee has an embedding
+                        if 'centroids' in locals() and len(centroids) > 0 and attendee.get('face_embedding') is not None:
+                            try:
+                                attendee_emb = np.array(attendee['face_embedding'], dtype=np.float32)
+                                
+                                # Normalize for cosine similarity
+                                attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
+                                
+                                max_sim = 0.55  # Matching threshold
+                                
+                                for label, centroid in centroids.items():
+                                    sim = np.dot(attendee_emb, centroid)
+                                    if sim > max_sim:
+                                        max_sim = sim
+                                        best_label = label
+                                
+                                if best_label is not None:
+                                    cluster_id = cluster_map[best_label]
+                                    logger.info(f"Match found! Attendee {attendee['email']} matched with cluster {best_label} (Sim: {max_sim:.4f})")
                                     
-                                    # Safety: handle both 0-d object arrays (pickled dict) and raw arrays
-                                    if attendee_data.ndim == 0:
-                                        # If it's a 0-d array, it's likely the pickled face_record dict
-                                        data_item = attendee_data.item()
-                                        if isinstance(data_item, dict) and 'embedding' in data_item:
-                                            attendee_emb = np.array(data_item['embedding'])
-                                        else:
-                                            attendee_emb = np.array(data_item)
-                                    else:
-                                        # Regular array
-                                        attendee_emb = attendee_data
-
-                                    # Normalize for cosine similarity
-                                    attendee_emb = attendee_emb.astype(np.float32)
-                                    attendee_emb = attendee_emb / (np.linalg.norm(attendee_emb) + 1e-10)
-                                    
-                                    max_sim = 0.55 # Matching threshold
-                                    
-                                    for label, centroid in centroids.items():
-                                        sim = np.dot(attendee_emb, centroid)
-                                        if sim > max_sim:
-                                            max_sim = sim
-                                            best_label = label
-                                    
-                                    if best_label is not None:
-                                        cluster_id = cluster_map[best_label]
-                                        logger.info(f"Match found! Attendee {attendee['email']} matched with cluster {best_label} (Sim: {max_sim:.4f})")
-                                        
-                                        # Link attendee to cluster
-                                        execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
-                                        has_matches = True
-                                    else:
-                                        logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f} < 0.65)")
-                                except Exception as e:
-                                    logger.error(f"Error processing attendee {attendee['email']}: {e}")
-                            else:
-                                logger.warning(f"Embedding file not found for attendee {attendee['email']} at {full_emb_path}")
+                                    # Link attendee to cluster
+                                    execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
+                                    has_matches = True
+                                else:
+                                    logger.info(f"No match found for attendee {attendee['email']} (Best Sim: {max_sim:.4f})")
+                            except Exception as e:
+                                logger.error(f"Error processing attendee {attendee['email']}: {e}")
 
                         # Send notification whether match found or not
                         notification_service.send_attendee_processing_complete(
@@ -290,44 +274,48 @@ class TrainingService:
             self.metrics["training_in_progress"] = False
             self.metrics["last_training_timestamp"] = datetime.now().isoformat()
 
-    def match_attendees_to_clusters(self, event_id, labels, face_records, cluster_map):
-        """Link attendees to discovered clusters based on embedding similarity"""
+    def match_attendees_to_clusters(self, event_id, labels, face_records, cluster_map, centroids=None):
+        """Link attendees to discovered clusters using pgvector similarity"""
         try:
             logger.info("Matching attendees to clusters...")
-            # 1. Calculate Cluster Centroids
-            cluster_centroids = {}
-            cluster_counts = {}
             
-            for idx, label in enumerate(labels):
-                if label not in cluster_centroids:
-                    cluster_centroids[label] = np.zeros_like(face_records[idx]['embedding'])
-                    cluster_counts[label] = 0
-                cluster_centroids[label] += face_records[idx]['embedding']
-                cluster_counts[label] += 1
+            # 1. Calculate cluster centroids if not provided
+            if centroids is None:
+                cluster_centroids = {}
+                cluster_counts = {}
                 
-            for label in cluster_centroids:
-                cluster_centroids[label] /= cluster_counts[label]
-                # Normalize centroid
-                norm = np.linalg.norm(cluster_centroids[label])
-                if norm > 0:
-                    cluster_centroids[label] /= norm
+                for idx, label in enumerate(labels):
+                    if label not in cluster_centroids:
+                        cluster_centroids[label] = np.zeros_like(face_records[idx]['embedding'])
+                        cluster_counts[label] = 0
+                    cluster_centroids[label] += face_records[idx]['embedding']
+                    cluster_counts[label] += 1
+                    
+                for label in cluster_centroids:
+                    cluster_centroids[label] /= cluster_counts[label]
+                    norm = np.linalg.norm(cluster_centroids[label])
+                    if norm > 0:
+                        cluster_centroids[label] /= norm
+            else:
+                cluster_centroids = centroids
 
-            # 2. Get Attendees
-            attendees = execute_query("SELECT id, face_embedding_path FROM attendees WHERE event_id = %s AND face_embedding_path IS NOT NULL", (event_id,))
+            # 2. Get attendees with embeddings stored in pgvector
+            attendees = execute_query(
+                "SELECT id, face_embedding FROM attendees WHERE event_id = %s AND face_embedding IS NOT NULL",
+                (event_id,)
+            )
             
             for attendee in attendees:
-                full_path = os.path.join(BASE_DIR, attendee['face_embedding_path'])
-                if not os.path.exists(full_path): continue
-                
                 try:
-                    attendee_embedding = np.load(full_path)
+                    attendee_embedding = np.array(attendee['face_embedding'], dtype=np.float32)
+                    
                     # Normalize attendee embedding
                     attendee_norm = np.linalg.norm(attendee_embedding)
                     if attendee_norm > 0:
                         attendee_embedding /= attendee_norm
                         
                     best_match_label = None
-                    min_dist = 0.6 # Strict threshold for identity matching
+                    min_dist = 0.6  # Strict threshold for identity matching
                     
                     for label, centroid in cluster_centroids.items():
                         dist = np.linalg.norm(attendee_embedding - centroid)
@@ -339,9 +327,6 @@ class TrainingService:
                         cluster_id = cluster_map[best_match_label]
                         execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_id, attendee['id']))
                         logger.info(f"Matched attendee {attendee['id']} to cluster {cluster_id}")
-                    else:
-                        pass
-                        # logger.info(f"No match found for attendee {attendee['id']}")
                         
                 except Exception as e:
                     logger.error(f"Error matching attendee {attendee['id']}: {e}")

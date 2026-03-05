@@ -59,7 +59,7 @@ async def download_cluster_zip(cluster_id: int):
     zip_path = os.path.join(BASE_DIR, "downloads", f"cluster_{cluster_id}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     
-    query = "SELECT p.file_path FROM photos p JOIN faces f ON p.id = f.photo_id WHERE f.cluster_id = %s"
+    query = "SELECT p.file_path FROM photos p JOIN faces f ON p.id = f.photo_id WHERE f.person_cluster_id = %s"
     photos = execute_query(query, (cluster_id,))
     
     with zipfile.ZipFile(zip_path, 'w') as zipf:
