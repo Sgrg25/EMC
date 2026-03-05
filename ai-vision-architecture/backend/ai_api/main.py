@@ -21,8 +21,8 @@ os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 
 from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL
 from database import execute_query, execute_insert
-from services.face_service import face_service
-from services.training_service import training_service
+from ai_api.services.face_service import face_service
+from ai_api.services.training_service import training_service
 
 # Configure logging
 logging.basicConfig(
@@ -112,7 +112,7 @@ async def register_face(
             event_name = event_res[0]['name'] if event_res else "Event"
             
             login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
-            script_path = os.path.join(BASE_DIR, "backend", "attendee_registration_email.js")
+            script_path = os.path.join(BASE_DIR, "backend", "ai_api", "attendee_registration_email.js")
             
             subprocess.Popen([
                 "node", 

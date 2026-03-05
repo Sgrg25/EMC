@@ -1,0 +1,46 @@
+# Complete API Component Usage Matrix
+
+Based on a full dependency trace of all imports, subprocess executions, and route structures within the `backend/` directory, here is the categorized list of files used by `general_api`, `ai_api`, and both.
+
+### 1. Files Used ONLY by `ai_api`
+These files are imported and utilized specifically for direct machine learning processing, loading embeddings, and the AI server routes:
+- `ai_api/main.py`
+- `services/face_service.py`
+- `services/training_service.py`
+- `model_manager.py` (Imported by `face_service.py` for model initialization)
+- `attendee_registration_email.js` (Invoked directly via subprocess in `ai_api/main.py`)
+
+### 2. Files Used ONLY by `general_api`
+These files handle standard CRUD operations, JWT logic, non-ML business rules, and the general REST API endpoints:
+- `general_api/main.py`
+- `routers/auth.py`
+- `routers/events.py`
+- `routers/photos.py`
+- `routers/organizer.py`
+- `routers/photographer.py`
+- `general_api/routers/attendees.py`
+- `general_api/routers/clustering.py`
+- `schemas/auth.py`
+- `schemas/events.py`
+- `schemas/photos.py`
+- `schemas/attendees.py`
+- `event_creation_notification.js` (Triggered during event creation via General API)
+- `photographer_notification.js` (Triggered when inviting a photographer via General API)
+- `invitation_service.js` (Triggered when a guest is invited via General API)
+- `mail_service.js` (Triggered for OTP/Auth emails via General API)
+
+### 3. Files Used COMMONLY by Both APIs
+These files provide shared configuration, models, database access, and cross-cutting services accessed by both microservices (or imported by files used in both):
+- `config.py` (Environment variables and paths used by all)
+- `database.py` (PostgreSQL connection pool and helpers)
+- `schema.sql` (Underlying DB tables used by both)
+- `services/notification_service.py` (Imported by both `training_service.py` and multiple General API routers)
+- `services/clustering_service.py` (Imported by `training_service.py` and `general_api/routers/clustering.py`)
+- `completion_service.js` (Executed by `notification_service` upon processing completion for organizers)
+- `organizer_notification.js` (Executed by `notification_service` for organizer alerts in both APIs)
+- `attendee_notification.js` (Executed by `notification_service` to notify attendees when their matches are ready)
+
+### 4. Standalone / Utility Scripts
+Files that are completely independent of the running API servers:
+- `scripts/add_organizer.py` (Setup/seed script)
+- `test_reqs.py` (Test script)
