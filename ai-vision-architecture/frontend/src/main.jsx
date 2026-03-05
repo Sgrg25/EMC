@@ -17,7 +17,7 @@ import { ToastProvider } from './context/ToastContext'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ToastProvider>
-      <Router basename="/ZAF">
+      <Router>
         <Routes>
           <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
           <Route path="/clusters/:eventId" element={<ClusterGrid />} />

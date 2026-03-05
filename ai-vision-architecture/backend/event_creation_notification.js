@@ -23,7 +23,7 @@ async function sendEventCreationNotification(recipientEmail, eventName, date, ti
     const baseUrl = `${protocol}://${host}`;
 
     // Default dashboard URL if not explicitly provided
-    const finalDashboardUrl = dashboardUrl || `${baseUrl}/ZAF/organizer/dashboard`;
+    const finalDashboardUrl = dashboardUrl || `${baseUrl}/organizer/dashboard`;
 
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 

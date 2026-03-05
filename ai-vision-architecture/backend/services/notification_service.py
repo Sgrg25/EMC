@@ -49,9 +49,9 @@ class NotificationService:
         try:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You are invited to {event_name}"
-            # Construct registration URL correctly with /ZAF/ base path
+            # Construct registration URL correctly
             # registration_url_base is https://events.digitalnexusai.com
-            registration_url = f"{registration_url_base}/ZAF/attendee-registration?eventId={event_id}&email={email}"
+            registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}&email={email}"
             
             logger.info(f"Generated Invitation URL: {registration_url}")
                         

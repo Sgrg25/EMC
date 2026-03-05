@@ -367,8 +367,8 @@ const OrganizerDashboard = () => {
     const handleDownload = () => {
         if (!activeEvent) return;
         addToast("Preparing download package...", "processing");
-        const API_BASE = 'https://events.digitalnexusai.com/api';
-        window.location.href = `${API_BASE}/events/${activeEvent.id}/download-zip`;
+        const downloadBase = '/api';
+        window.location.href = `${downloadBase}/events/${activeEvent.id}/download-zip`;
     };
 
     const fetchPhotographers = async () => {
@@ -931,7 +931,7 @@ const OrganizerDashboard = () => {
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
                                             <img
-                                                src={activeEvent.qr_code_path ? `https://events.digitalnexusai.com/api${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/ZAF/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
+                                                src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
                                                 alt="QR Code"
                                                 style={{ width: '200px', height: '200px', mixBlendMode: 'multiply' }}
                                             />

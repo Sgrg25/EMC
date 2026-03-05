@@ -1,13 +1,16 @@
 /**
  * API Service Layer for Event Photography System
- * Connects frontend to FastAPI backend
+ * Connects frontend to split backend APIs:
+ *   - General API (port 3001) via /api proxy
+ *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const API_BASE = 'https://events.digitalnexusai.com/api';
+const API_BASE = '/api';
+const AI_API_BASE = '/ai-api';
 
 // Helper function for API calls
-async function apiCall(endpoint, options = {}) {
-    const url = `${API_BASE}${endpoint}`;
+async function apiCall(endpoint, options = {}, base = API_BASE) {
+    const url = `${base}${endpoint}`;
     const config = {
         ...options,
         headers: {
@@ -38,7 +41,7 @@ async function apiCall(endpoint, options = {}) {
 
         return await response.json();
     } catch (error) {
-        console.error(`API call failed: ${endpoint}`, error);
+        console.error(`API call failed: ${url}`, error);
         throw error;
     }
 }
@@ -123,7 +126,7 @@ export const eventAPI = {
 
 export const attendeeAPI = {
     /**
-     * Register an attendee with selfie
+     * Register an attendee with selfie (calls AI API for face processing)
      */
     register: async (attendeeData, selfieBlob) => {
         const formData = new FormData();
@@ -136,10 +139,11 @@ export const attendeeAPI = {
             formData.append('selfie', selfieBlob, 'selfie.jpg');
         }
 
-        return apiCall('/attendees/register', {
+        // Registration uses AI API for face embedding
+        return apiCall('/processing/register-face', {
             method: 'POST',
             body: formData,
-        });
+        }, AI_API_BASE);
     },
 
     /**
@@ -302,21 +306,22 @@ export const photoAPI = {
 
 export const trainingAPI = {
     /**
-     * Start face detection and clustering training
+     * Start face detection and clustering training (calls AI API)
      */
     startTraining: async (eventId, adminId = '1') => {
         const formData = new FormData();
         formData.append('event_id', eventId);
         formData.append('admin_id', adminId);
 
-        return apiCall('/clustering/start', {
+        // Training uses AI API
+        return apiCall('/processing/start', {
             method: 'POST',
             body: formData,
-        });
+        }, AI_API_BASE);
     },
 
     /**
-     * Get training metrics
+     * Get training metrics (from General API)
      */
     getMetrics: async (eventId) => {
         const url = eventId ? `/clustering/metrics?event_id=${eventId}` : '/clustering/metrics';
@@ -324,7 +329,7 @@ export const trainingAPI = {
     },
 
     /**
-     * Get active training jobs
+     * Get active training jobs (from General API)
      */
     getActiveJobs: async () => {
         return apiCall('/clustering/active');

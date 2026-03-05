@@ -101,7 +101,7 @@ const OrganizerLogin = () => {
 
             {/* Back Button */}
             <button
-                onClick={() => navigate('/ZAF/demo')}
+                onClick={() => navigate('/demo')}
                 style={{
                     position: 'absolute',
                     top: '2rem',

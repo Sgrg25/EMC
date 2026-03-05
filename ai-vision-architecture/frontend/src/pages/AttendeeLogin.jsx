@@ -80,7 +80,7 @@ const AttendeeLogin = () => {
                     addToast("Welcome back!", "success");
                     // Add a small delay for the user to see the success state
                     setTimeout(() => {
-                        navigate(`/ZAF/attendee/welcome/${result.attendee_id}`);
+                        navigate(`/attendee/welcome/${result.attendee_id}`);
                     }, 800);
                 } else {
                     addToast("Email verified, but no account found.", "warning");
@@ -109,7 +109,7 @@ const AttendeeLogin = () => {
         }}>
             {/* Back Button */}
             <button
-                onClick={() => navigate('/ZAF/demo')}
+                onClick={() => navigate('/demo')}
                 style={{
                     position: 'absolute',
                     top: '2rem',

@@ -69,7 +69,7 @@ async def register_attendee(
             event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
             event_name = event_res[0]['name'] if event_res else "Event"
             
-            login_url = f"{FRONTEND_URL}/ZAF/attendee/login?email={email}&eventId={event_id}"
+            login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
             script_path = os.path.join(BASE_DIR, "backend", "attendee_registration_email.js")
             
             subprocess.Popen([

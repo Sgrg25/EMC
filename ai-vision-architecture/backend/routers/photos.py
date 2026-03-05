@@ -120,7 +120,7 @@ async def upload_folder(
                 event_data[0]['organizer_email'],
                 event_data[0]['name'],
                 event_data[0]['photographer_name'] or "Photographer",
-                "https://events.digitalnexusai.com/ZAF/organizer/dashboard"
+                "https://events.digitalnexusai.com/organizer/dashboard"
             )
     except Exception as e:
         logger.error(f"Failed to trigger organizer notification: {e}")

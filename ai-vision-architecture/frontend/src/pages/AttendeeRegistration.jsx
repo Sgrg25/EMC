@@ -372,7 +372,7 @@ function AttendeeRegistration() {
                 {/* Return Button */}
                 <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>
                     <button
-                        onClick={() => navigate(eventIdParam ? `/ZAF/event/${eventIdParam}` : '/ZAF/demo')}
+                        onClick={() => navigate(eventIdParam ? `/event/${eventIdParam}` : '/demo')}
                         style={{
                             display: 'inline-flex',
                             alignItems: 'center',

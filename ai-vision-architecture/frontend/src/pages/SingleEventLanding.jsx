@@ -62,7 +62,7 @@ function SingleEventLanding() {
     // Generate QR code as fallback
     const generateQRCode = async (evtId) => {
         try {
-            const registrationUrl = `${window.location.origin}/ZAF/attendee-registration?eventId=${evtId}`;
+            const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${evtId}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
                 width: 256, margin: 2, color: { dark: '#1E293B', light: '#ffffff' }
             });

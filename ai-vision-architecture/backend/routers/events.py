@@ -106,7 +106,7 @@ async def create_event(
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")
         os.makedirs(qr_dir, exist_ok=True)
-        img = qrcode.make(f"{FRONTEND_URL}/ZAF/attendee-registration?eventId={event_id}&email={owner_email or ''}").convert('RGB')
+        img = qrcode.make(f"{FRONTEND_URL}/attendee-registration?eventId={event_id}&email={owner_email or ''}").convert('RGB')
         qr_path = f"/uploads/qrcodes/event_{event_id}_qr.png"
         img.save(os.path.join(BASE_DIR, qr_path.lstrip('/')))
         execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (qr_path, event_id))
@@ -115,7 +115,7 @@ async def create_event(
         for pid in p_ids_int:
             p_data = execute_query("SELECT email FROM users WHERE id = %s", (pid,))
             if p_data:
-                background_tasks.add_task(notification_service.send_photographer_invitation, p_data[0]['email'], name, f"{FRONTEND_URL}/ZAF/photographer/login")
+                background_tasks.add_task(notification_service.send_photographer_invitation, p_data[0]['email'], name, f"{FRONTEND_URL}/photographer/login")
 
         # Send Event Creation Confirmation exactly here
         if owner_email:
@@ -126,7 +126,7 @@ async def create_event(
                 date,
                 time,
                 location,
-                f"{FRONTEND_URL}/ZAF/organizer/dashboard"
+                f"{FRONTEND_URL}/organizer/dashboard"
             )
 
         return {"status": "success", "id": event_id, "event_uuid": event_uuid, "qr_code_path": qr_path, "banner_path": banner_path}
