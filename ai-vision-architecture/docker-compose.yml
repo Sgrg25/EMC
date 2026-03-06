@@ -21,7 +21,7 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/commons/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
@@ -32,7 +32,7 @@ services:
   general-api:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: general_api/Dockerfile
     container_name: photo-clustering-general-api
     restart: unless-stopped
     environment:
@@ -56,7 +56,7 @@ services:
   ai-api:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: ai_api/Dockerfile
     container_name: photo-clustering-ai-api
     restart: unless-stopped
     environment:

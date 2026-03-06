@@ -1,7 +1,7 @@
 import os
 import subprocess
 import logging
-from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
+from general_api.config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
 
 logger = logging.getLogger("notification_service")
 
