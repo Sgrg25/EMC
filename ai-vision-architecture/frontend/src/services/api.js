@@ -5,7 +5,7 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const API_BASE = 'http://3.108.160.96:3001';
+const API_BASE = 'https://api.digitalnexusai.com';
 const AI_API_BASE = '/ai-api';
 
 // Helper function for API calls
@@ -313,11 +313,11 @@ export const trainingAPI = {
         formData.append('event_id', eventId);
         formData.append('admin_id', adminId);
 
-        // Training uses AI API
-        return apiCall('/processing/start', {
+        // Training uses AWS API Gateway
+        return apiCall('/start-ai', {
             method: 'POST',
             body: formData,
-        }, AI_API_BASE);
+        }, 'https://057befrti5.execute-api.ap-south-1.amazonaws.com');
     },
 
     /**
