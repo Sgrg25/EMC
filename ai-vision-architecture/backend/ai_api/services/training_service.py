@@ -67,7 +67,7 @@ class TrainingService:
                 aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
                 aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
             )
-            bucket_name = os.getenv('AWS_S3_BUCKET_NAME')
+            bucket_name = os.getenv('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
             
             for idx, photo in enumerate(photos):
                 storage_type = photo.get('storage_type', 'local')
@@ -106,8 +106,8 @@ class TrainingService:
                 
                 # Update progress
                 progress = int((idx + 1) / len(photos) * 70)  # Detection = 0-70%
-                execute_update("UPDATE training_jobs SET progress = %s, photos_processed = %s, faces_detected = %s WHERE id = %s",
-                    (progress, idx + 1, len(face_records), training_job_id))
+                execute_update("UPDATE training_jobs SET progress = %s WHERE id = %s",
+                    (progress, training_job_id))
             
             logger.info(f"Detection complete: {len(face_records)} faces from {len(photos)} photos")
             
