@@ -31,7 +31,8 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
 # We need to copy the root package.json for node extensions
 
 COPY package*.json ./
-RUN npm install --production || true
+RUN npm install --production || true \
+    && npm install nodemailer
 
 # ---------- Python Dependencies (cached layer) ----------
 # Copy the AI API specific requirements

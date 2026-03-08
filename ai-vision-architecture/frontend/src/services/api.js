@@ -6,7 +6,7 @@
  */
 
 const API_BASE = 'https://api.digitalnexusai.com';
-const AI_API_BASE = '/ai-api';
+const AI_API_BASE = 'http://65.0.49.93:5001';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}, base = API_BASE) {

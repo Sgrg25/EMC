@@ -24,7 +24,8 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
 # ---------- Node Dependencies (cached layer) ----------
 
 COPY package*.json ./
-RUN npm install --production || true
+RUN npm install --production || true \
+    && npm install nodemailer
 
 # ---------- Python Dependencies (cached layer) ----------
 # Copy General API specific requirements
