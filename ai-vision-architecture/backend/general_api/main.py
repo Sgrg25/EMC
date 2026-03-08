@@ -44,8 +44,35 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_db_migration():
-    from database import execute_query, execute_update_safely
+    from general_api.database import execute_query, execute_update_safely, execute_update
     try:
+        # First, ensure base schema is loaded since docker-entrypoint might not be fast enough
+        def _table_exists(table: str) -> bool:
+            rows = execute_query(
+                "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = %s",
+                (table,)
+            )
+            return bool(rows)
+
+        if not _table_exists('events') or not _table_exists('photos'):
+            logger.info("Base tables missing. Loading schema.sql directly...")
+            schema_path = os.path.join(backend_dir, "commons", "schema.sql")
+            if os.path.exists(schema_path):
+                with open(schema_path, 'r') as f:
+                    schema_sql = f.read()
+                
+                # Split schema by semicolons to execute statements individually, minimizing errors on extensions
+                statements = [s.strip() for s in schema_sql.split(';') if s.strip()]
+                for stmt in statements:
+                    try:
+                        execute_update_safely(stmt)
+                    except Exception as e:
+                        # Some statements like CREATE EXTENSION might fail if already exists or lacks permissions, ignore.
+                        pass
+                logger.info("Schema loaded successfully from commons/schema.sql")
+            else:
+                logger.error(f"Schema file not found at {schema_path}")
+
         # PostgreSQL: check columns via information_schema
         def _column_exists(table: str, column: str) -> bool:
             rows = execute_query(
@@ -54,30 +81,33 @@ def startup_db_migration():
             )
             return bool(rows)
 
-        # Events table
-        if not _column_exists('events', 'event_size'):
-            logger.info("event_size column missing. Adding it...")
-            execute_update_safely("ALTER TABLE events ADD COLUMN event_size VARCHAR(50) DEFAULT '1-300'")
-            logger.info("Successfully added event_size column.")
+        # Events table migrations
+        if _table_exists('events'):
+            if not _column_exists('events', 'event_size'):
+                logger.info("event_size column missing. Adding it...")
+                execute_update_safely("ALTER TABLE events ADD COLUMN event_size VARCHAR(50) DEFAULT '1-300'")
+                logger.info("Successfully added event_size column.")
 
-        if not _column_exists('events', 'owner_email'):
-            logger.info("owner_email column missing. Adding it...")
-            execute_update_safely("ALTER TABLE events ADD COLUMN owner_email VARCHAR(255)")
-            logger.info("Successfully added owner_email column.")
+            if not _column_exists('events', 'owner_email'):
+                logger.info("owner_email column missing. Adding it...")
+                execute_update_safely("ALTER TABLE events ADD COLUMN owner_email VARCHAR(255)")
+                logger.info("Successfully added owner_email column.")
 
         # Photos table
-        if not _column_exists('photos', 'attendee_id'):
-            logger.info("attendee_id column missing in photos. Adding it...")
-            execute_update_safely("ALTER TABLE photos ADD COLUMN attendee_id INTEGER")
-            execute_update_safely("CREATE INDEX IF NOT EXISTS idx_photos_attendee_id ON photos(attendee_id)")
-            logger.info("Successfully added attendee_id to photos.")
+        if _table_exists('photos'):
+            if not _column_exists('photos', 'attendee_id'):
+                logger.info("attendee_id column missing in photos. Adding it...")
+                execute_update_safely("ALTER TABLE photos ADD COLUMN attendee_id INTEGER")
+                execute_update_safely("CREATE INDEX IF NOT EXISTS idx_photos_attendee_id ON photos(attendee_id)")
+                logger.info("Successfully added attendee_id to photos.")
 
         # Upload_jobs table
-        if not _column_exists('upload_jobs', 'attendee_id'):
-            logger.info("attendee_id column missing in upload_jobs. Adding it...")
-            execute_update_safely("ALTER TABLE upload_jobs ADD COLUMN attendee_id INTEGER")
-            execute_update_safely("CREATE INDEX IF NOT EXISTS idx_upload_jobs_attendee_id ON upload_jobs(attendee_id)")
-            logger.info("Successfully added attendee_id to upload_jobs.")
+        if _table_exists('upload_jobs'):
+            if not _column_exists('upload_jobs', 'attendee_id'):
+                logger.info("attendee_id column missing in upload_jobs. Adding it...")
+                execute_update_safely("ALTER TABLE upload_jobs ADD COLUMN attendee_id INTEGER")
+                execute_update_safely("CREATE INDEX IF NOT EXISTS idx_upload_jobs_attendee_id ON upload_jobs(attendee_id)")
+                logger.info("Successfully added attendee_id to upload_jobs.")
 
         logger.info("Schema checks completed.")
     except Exception as e:

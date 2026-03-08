@@ -91,7 +91,7 @@ function App() {
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<ClusteringDemoPage />} />
         <Route path="/events" element={<EventLandingPage />} />
         <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
         <Route path="/clustering-demo" element={<ClusteringDemoPage />} />

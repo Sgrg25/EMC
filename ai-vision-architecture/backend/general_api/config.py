@@ -33,9 +33,10 @@ EMBEDDING_DIM = 512
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GENERAL_API_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOADS_DIR = os.path.join(BASE_DIR, "uploads")
 DOWNLOADS_DIR = os.path.join(BASE_DIR, "downloads")
-BANNERS_DIR = os.path.join(BASE_DIR, "banners")
+BANNERS_DIR = os.path.join(GENERAL_API_DIR, "banners")
 
 # Ensure directories exist
 os.makedirs(UPLOADS_DIR, exist_ok=True)

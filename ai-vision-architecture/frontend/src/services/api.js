@@ -5,7 +5,7 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const API_BASE = '/api';
+const API_BASE = 'http://3.108.160.96:3001';
 const AI_API_BASE = '/ai-api';
 
 // Helper function for API calls

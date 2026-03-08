@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
 from typing import Optional, List
 
-from general_api.config import BASE_DIR, FRONTEND_URL
+from general_api.config import BASE_DIR, FRONTEND_URL, BANNERS_DIR
 from general_api.database import execute_query, execute_insert, execute_update, execute_update_safely, get_connection
 from general_api.services.notification_service import notification_service
 from fastapi.responses import FileResponse
@@ -71,7 +71,7 @@ async def create_event(
                 if key in event_type.lower():
                     folder_name = key
                     break
-            banners_dir = os.path.join(BASE_DIR, "banners", folder_name)
+            banners_dir = os.path.join(BANNERS_DIR, folder_name)
             if os.path.exists(banners_dir):
                 files = [f for f in os.listdir(banners_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
                 if files:
