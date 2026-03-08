@@ -2,7 +2,6 @@ import os
 import boto3
 import logging
 from botocore.exceptions import ClientError
-from general_api.config import get_env_variable
 
 logger = logging.getLogger("s3_service")
 

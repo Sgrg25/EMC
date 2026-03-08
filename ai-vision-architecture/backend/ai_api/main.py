@@ -170,14 +170,20 @@ async def recognize_face(file: UploadFile = File(...)):
         
         if clusters and clusters[0]['distance'] < 0.95:
             best_match = clusters[0]
-            attendee = execute_query("SELECT * FROM attendees WHERE cluster_id = %s", (best_match['id'],))
+            attendee_db = execute_query("SELECT * FROM attendees WHERE cluster_id = %s", (best_match['id'],))
+            attendee = dict(attendee_db[0]) if attendee_db else None
+            
+            if attendee:
+                attendee.pop('face_embedding', None)
+                attendee.pop('face_embedding_path', None)
+                
             return {
                 "status": "success", 
                 "match": {
                     "cluster_id": best_match['id'],
                     "cluster_name": best_match['cluster_name'],
                     "distance": float(best_match['distance']),
-                    "attendee": attendee[0] if attendee else None
+                    "attendee": attendee
                 }
             }
         

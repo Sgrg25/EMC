@@ -28,7 +28,13 @@ async def get_attendee_details(attendee_id: int):
     results = execute_query(query, (attendee_id,))
     if not results:
         raise HTTPException(status_code=404, detail="Attendee not found")
-    return {"status": "success", "attendee": results[0]}
+        
+    attendee = dict(results[0])
+    # Remove un-serializable vector columns
+    attendee.pop('face_embedding', None)
+    attendee.pop('face_embedding_path', None)
+    
+    return {"status": "success", "attendee": attendee}
 
 @router.get("/{attendee_id}/photos")
 async def get_attendee_photos(attendee_id: int, event_id: Optional[int] = None):
@@ -92,7 +98,7 @@ async def upload_attendee_photos(
         upload_job_id = execute_insert(
             "INSERT INTO upload_jobs (event_id, attendee_id, folder_name, status, total_photos, started_at) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
             (event_id, attendee_id, folder_name, 'in_progress', len(files), datetime.now())
-        )[0]['id'] 
+        ) 
 
         from config import UPLOADS_DIR
         event_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", "attendee_uploads", folder_name)
