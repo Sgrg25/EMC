@@ -196,20 +196,22 @@ export const getFolderPhotos = async (folderId, folderName, eventId = 1) => {
  * Get photo URL for display
  */
 export const getPhotoUrl = (filePath) => {
+  if (!filePath) return '';
   // Remove any leading slash before normalizing
   const trimmedPath = filePath.startsWith('/') ? filePath.substring(1) : filePath;
 
   // Replace all backslashes with forward slashes for URLs
   const normalizedPath = trimmedPath.replace(/\\/g, '/');
+  const s3Base = 'https://photo-cluster-frontend.s3.ap-south-1.amazonaws.com';
 
   // Check if the path includes 'uploads' directory
   if (!normalizedPath.includes('uploads')) {
     // If no 'uploads' in path, assume we need to add it
-    return `${API_BASE_URL}/uploads/${normalizedPath}`;
+    return `${s3Base}/uploads/${normalizedPath}`;
   }
 
-  // If path already includes 'uploads', just ensure it starts with a forward slash
-  return `${API_BASE_URL}/${normalizedPath}`;
+  // If path already includes 'uploads', just append to base
+  return `${s3Base}/${normalizedPath}`;
 };
 
 /**

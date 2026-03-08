@@ -48,20 +48,30 @@ async def upload_folder(
                 continue
 
             unique_name = f"{uuid.uuid4()}{ext}"
-            file_path = os.path.join(event_path, unique_name)
-            relative_path = os.path.relpath(file_path, BASE_DIR)
+            s3_key = f"uploads/{event_id}/{folder_name}/{unique_name}"
 
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+            content = await file.read()
+            size = len(content)
+            
+            from services.s3_service import upload_file_to_s3
+            import io
+            file_obj = io.BytesIO(content)
+            bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
+            
+            success = upload_file_to_s3(file_obj, bucket_name, s3_key, file.content_type)
+            if not success:
+                logger.error(f"Failed to upload {file.filename} to S3")
+                failed_count += 1
+                continue
             
             # Add to batch
             photo_data_batch.append((
                 int(event_id), 
                 int(photographer_id), 
-                relative_path, 
+                s3_key, 
                 file.filename, 
                 file.content_type or 'image/jpeg', 
-                os.path.getsize(file_path), 
+                size, 
                 datetime.now()
             ))
             
@@ -72,7 +82,7 @@ async def upload_folder(
             if len(photo_data_batch) >= batch_size:
                 from database import execute_many
                 execute_many(
-                    "INSERT INTO photos (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                    "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
                     photo_data_batch
                 )
                 photo_data_batch = [] # Reset batch
@@ -92,7 +102,7 @@ async def upload_folder(
     if photo_data_batch:
         from database import execute_many
         execute_many(
-            "INSERT INTO photos (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
             photo_data_batch
         )
 
@@ -183,17 +193,28 @@ async def delete_folder(folder_name: str, event_id: int):
         execute_update("DELETE FROM upload_jobs WHERE event_id = %s AND folder_name = %s", (event_id, folder_name))
         return {"status": "success", "message": "No photos found, job record removed if existed"}
 
-    # 2. Delete files from disk
+    # 2. Delete files from disk or S3
     deleted_count = 0
+    s3_folder_deleted = False
+    bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
+    
     for photo in photos:
         rel_path = photo['file_path']
-        abs_path = os.path.join(BASE_DIR, rel_path)
-        try:
-            if os.path.exists(abs_path):
-                os.remove(abs_path)
-                deleted_count += 1
-        except Exception as e:
-            logger.error(f"Failed to delete file {abs_path}: {e}")
+        if rel_path.startswith('uploads/'):
+            if not s3_folder_deleted:
+                from services.s3_service import delete_folder_from_s3
+                prefix = f"uploads/{event_id}/{folder_name}/"
+                delete_folder_from_s3(bucket_name, prefix)
+                s3_folder_deleted = True
+            deleted_count += 1
+        else:
+            abs_path = os.path.join(BASE_DIR, rel_path)
+            try:
+                if os.path.exists(abs_path):
+                    os.remove(abs_path)
+                    deleted_count += 1
+            except Exception as e:
+                logger.error(f"Failed to delete file {abs_path}: {e}")
 
     # 3. Clean up the directory if it's empty
     event_folder_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", folder_name)

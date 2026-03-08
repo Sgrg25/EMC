@@ -491,7 +491,7 @@ export const photographerAPI = {
 };
 
 // Export base URL for static files
-export const UPLOADS_URL = `${API_BASE}/uploads`;
+export const UPLOADS_URL = `https://photo-cluster-frontend.s3.ap-south-1.amazonaws.com`;
 
 // ==========================================
 // AUTH APIs (OTP)

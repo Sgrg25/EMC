@@ -110,18 +110,25 @@ async def upload_attendee_photos(
                     continue
                 
                 unique_name = f"{uuid.uuid4()}{ext}"
-                file_path = os.path.join(event_path, unique_name)
+                s3_key = f"uploads/{event_id}/{unique_name}"
                 
-                with open(file_path, "wb") as buffer:
-                    content = await file.read()
-                    buffer.write(content)
+                content = await file.read()
+                size = len(content)
                 
-                relative_path = os.path.relpath(file_path, BASE_DIR)
-                size = os.path.getsize(file_path)
+                from services.s3_service import upload_file_to_s3
+                import io
+                file_obj = io.BytesIO(content)
+                bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
+                
+                success = upload_file_to_s3(file_obj, bucket_name, s3_key, file.content_type)
+                if not success:
+                    logger.error(f"Failed to upload {file.filename} to S3")
+                    failed_count += 1
+                    continue
                 
                 photo_data_batch.append((
                     event_id, 
-                    relative_path, 
+                    s3_key, 
                     file.filename, 
                     file.content_type or 'image/jpeg', 
                     size, 
@@ -133,10 +140,11 @@ async def upload_attendee_photos(
                 logger.error(f"Failed to save {file.filename}: {e}")
                 failed_count += 1
         
+        logger.info(photo_data_batch)
         if photo_data_batch:
             from database import execute_many
             execute_many(
-                "INSERT INTO photos (event_id, user_id, file_path, original_filename, mime_type, file_size, upload_date, attendee_id) VALUES (%s, NULL, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date, attendee_id) VALUES (%s, NULL, %s, 's3', %s, %s, %s, %s, %s)",
                 photo_data_batch
             )
 

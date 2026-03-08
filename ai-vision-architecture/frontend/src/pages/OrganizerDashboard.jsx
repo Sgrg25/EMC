@@ -826,7 +826,7 @@ const OrganizerDashboard = () => {
                                 <div style={{ padding: '1rem', display: 'flex', justifyContent: 'center', background: 'white' }}>
                                     {activeEvent && (
                                         <img
-                                            src={activeEvent.qr_code_path ? `https://events.digitalnexusai.com/api${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                            src={activeEvent.qr_code_path ? `https://api.digitalnexusai.com${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
                                             style={{ width: '140px', height: '140px', mixBlendMode: 'multiply' }}
                                             alt="QR"
                                         />
