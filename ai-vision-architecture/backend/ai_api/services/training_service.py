@@ -9,7 +9,7 @@ from PIL import Image
 # For absolute imports to work via sys.path set in main.py
 try:
     from database import execute_query, execute_insert, execute_update
-    from ai_api.services.face_service import face_service
+    from services.face_service import face_service
     from services.clustering_service import clustering_service
     from services.notification_service import notification_service
     from config import BASE_DIR
@@ -51,7 +51,7 @@ class TrainingService:
                 raise Exception("Failed to load face models")
 
             # 3. Get photos
-            photos = execute_query("SELECT id, file_path FROM photos WHERE event_id = %s", (event_id,))
+            photos = execute_query("SELECT id, file_path, storage_type FROM photos WHERE event_id = %s", (event_id,))
             if not photos:
                 logger.info("No photos to process.")
                 execute_update("UPDATE training_jobs SET status = 'completed', progress = 100 WHERE id = %s", (training_job_id,))
@@ -60,11 +60,34 @@ class TrainingService:
             all_embeddings = []
             face_records = []
             
+            import boto3
+            s3_client = boto3.client(
+                's3',
+                region_name=os.getenv('AWS_REGION', 'ap-south-1'),
+                aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
+                aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
+            )
+            bucket_name = os.getenv('AWS_S3_BUCKET_NAME')
+            
             for idx, photo in enumerate(photos):
-                photo_path = os.path.join(BASE_DIR, photo['file_path'])
-                if not os.path.exists(photo_path): continue
+                storage_type = photo.get('storage_type', 'local')
+                img = None
                 
-                img = cv2.imread(photo_path)
+                if storage_type == 's3':
+                    try:
+                        s3_key = photo['file_path']
+                        response = s3_client.get_object(Bucket=bucket_name, Key=s3_key)
+                        image_bytes = response['Body'].read()
+                        img_array = np.frombuffer(image_bytes, np.uint8)
+                        img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
+                    except Exception as e:
+                        logger.error(f"Failed to fetch S3 photo {photo['file_path']}: {e}")
+                        continue
+                else:
+                    photo_path = os.path.join(BASE_DIR, photo['file_path'])
+                    if not os.path.exists(photo_path): continue
+                    img = cv2.imread(photo_path)
+                
                 if img is None: continue
                 
                 # Detect ALL faces in this photo

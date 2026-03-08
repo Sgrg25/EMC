@@ -69,6 +69,7 @@ class SQSWorker:
             # Extract event_id and admin_id from the JSON payload
             event_id = data.get('event_id') or data.get('eventId')
             admin_id = data.get('admin_id') or data.get('adminId') or 1
+            training_job_id = data.get('training_job_id')
             
             if not event_id:
                 logger.error("SQS message missing 'event_id'. Skipping.")
@@ -80,11 +81,14 @@ class SQSWorker:
 
             logger.info(f"Triggering clustering for event {event_id} by admin {admin_id}")
             
-            # Create training job record
-            training_job_id = execute_insert(
-                "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
-                (event_id, admin_id, 'queued', 0, datetime.now())
-            )
+            # Use provided training_job_id from general_api, or create one for backward compatibility
+            if training_job_id:
+                training_job_id = int(training_job_id)
+            else:
+                training_job_id = execute_insert(
+                    "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
+                    (event_id, admin_id, 'queued', 0, datetime.now())
+                )
             
             # Run the training task (This runs synchronously in this worker thread)
             # This is desirable so we don't pick up multiple messages and OOM the container

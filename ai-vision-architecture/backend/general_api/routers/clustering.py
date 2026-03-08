@@ -84,7 +84,18 @@ async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
             logger.error(f"Failed to trigger AWS API Gateway: {e}")
             # Non-fatal error; EC2 might already be running
         
-        # 2. Publish message to SQS
+        # 2. Insert Job into Database immediately so frontend polling sees 'queued'
+        from datetime import datetime
+        try:
+            training_job_id = execute_insert(
+                "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
+                (event_id, admin_id, 'queued', 0, datetime.now())
+            )
+        except Exception as e:
+            logger.error(f"Failed to insert training job into database: {e}")
+            raise HTTPException(status_code=500, detail="Database error queuing job")
+        
+        # 3. Publish message to SQS
         try:
             sqs_client = boto3.client(
                 'sqs',
@@ -98,11 +109,12 @@ async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
             sqs_client.send_message(
                 QueueUrl=queue_url,
                 MessageBody=json.dumps({
+                    "training_job_id": training_job_id,
                     "event_id": event_id,
                     "admin_id": admin_id
                 })
             )
-            logger.info(f"Successfully published SQS message for event {event_id}")
+            logger.info(f"Successfully published SQS message for job {training_job_id} on event {event_id}")
             
         except Exception as e:
             logger.error(f"Failed to publish to SQS: {e}")
