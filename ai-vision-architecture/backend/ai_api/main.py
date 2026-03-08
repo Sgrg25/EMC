@@ -46,6 +46,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from ai_api.services.sqs_worker import sqs_worker
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("Initializing background SQS worker thread...")
+    sqs_worker.start()
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    logger.info("Shutting down SQS worker...")
+    sqs_worker.stop()
+
 
 # ==========================================
 # TRAINING / PROCESSING ENDPOINTS

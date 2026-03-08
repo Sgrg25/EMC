@@ -53,6 +53,67 @@ async def get_active_jobs():
     query = "SELECT * FROM training_jobs WHERE status IN ('queued', 'processing', 'in_progress')"
     return execute_query(query)
 
+@router.post("/start")
+async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
+    """Start face clustering (triggers AWS Lambda and publishes to SQS)"""
+    try:
+        import boto3
+        import json
+        
+        region = os.getenv('AWS_REGION', 'ap-south-1')
+        aws_access_key_id = os.getenv('AWS_ACCESS_KEY_ID')
+        aws_secret_access_key = os.getenv('AWS_SECRET_ACCESS_KEY')
+        
+        # 1. Trigger the EC2 Lambda via API Gateway URL
+        try:
+            import urllib.request
+            
+            api_gateway_url = os.getenv("AWS_API_GATEWAY_URL", "https://057befrti5.execute-api.ap-south-1.amazonaws.com/start-ai")
+            
+            req = urllib.request.Request(api_gateway_url, method="POST")
+            req.add_header('Content-Type', 'application/json')
+            
+            payload = json.dumps({"event_id": event_id}).encode('utf-8')
+            
+            # This triggers the EC2 starting lambda behind the gateway
+            with urllib.request.urlopen(req, data=payload) as response:
+                resp_body = response.read()
+                logger.info(f"Triggered AWS API Gateway successfully: {resp_body}")
+                
+        except Exception as e:
+            logger.error(f"Failed to trigger AWS API Gateway: {e}")
+            # Non-fatal error; EC2 might already be running
+        
+        # 2. Publish message to SQS
+        try:
+            sqs_client = boto3.client(
+                'sqs',
+                region_name=region,
+                aws_access_key_id=aws_access_key_id,
+                aws_secret_access_key=aws_secret_access_key
+            )
+            
+            queue_url = os.getenv("AWS_SQS_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/104363824017/photo-clustering")
+            
+            sqs_client.send_message(
+                QueueUrl=queue_url,
+                MessageBody=json.dumps({
+                    "event_id": event_id,
+                    "admin_id": admin_id
+                })
+            )
+            logger.info(f"Successfully published SQS message for event {event_id}")
+            
+        except Exception as e:
+            logger.error(f"Failed to publish to SQS: {e}")
+            raise HTTPException(status_code=500, detail="Failed to queue processing job")
+            
+        return {"status": "success", "message": "Clustering job queued successfully"}
+        
+    except Exception as e:
+        logger.error(f"Start training failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/clusters/{cluster_id}/download-zip")
 async def download_cluster_zip(cluster_id: int):
     """Download all photos in a cluster as ZIP"""

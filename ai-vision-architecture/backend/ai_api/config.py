@@ -23,6 +23,9 @@ MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "Nanite12#")
 # Frontend URL
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
 
+# AWS SQS Configuration
+AWS_SQS_QUEUE_URL = os.getenv("AWS_SQS_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/104363824017/photo-clustering")
+
 # Clustering Thresholds
 CLUSTERING_THRESHOLD = 0.55
 MERGE_THRESHOLD = 0.82

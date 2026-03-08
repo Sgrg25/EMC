@@ -306,18 +306,18 @@ export const photoAPI = {
 
 export const trainingAPI = {
     /**
-     * Start face detection and clustering training (calls AI API)
+     * Start face detection and clustering training
      */
     startTraining: async (eventId, adminId = '1') => {
         const formData = new FormData();
         formData.append('event_id', eventId);
         formData.append('admin_id', adminId);
 
-        // Training uses AWS API Gateway
-        return apiCall('/start-ai', {
+        // Training uses our backend General API logic to push to Lambda & SQS
+        return apiCall('/clustering/start', {
             method: 'POST',
             body: formData,
-        }, 'https://057befrti5.execute-api.ap-south-1.amazonaws.com');
+        });
     },
 
     /**

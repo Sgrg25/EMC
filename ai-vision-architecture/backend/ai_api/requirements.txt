@@ -35,3 +35,4 @@ onnxruntime-gpu>=1.17.0
 # --- Utilities & QR (Optional/Planned) ---
 qrcode[pil]
 pyzbar
+boto3
