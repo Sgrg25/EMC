@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { recognizeFace } from "../utils/api";
+import { systemAPI } from "../services/api";
 
 const CaptureController = ({ videoRef, onCapture, onResult, onError }) => {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -47,7 +47,7 @@ const CaptureController = ({ videoRef, onCapture, onResult, onError }) => {
             }
             
             console.log("Sending blob to API:", blob);
-            const result = await recognizeFace(blob);
+            const result = await systemAPI.recognizeFace(blob);
             
             if (onResult) {
               onResult(result);

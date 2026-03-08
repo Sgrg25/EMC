@@ -4,7 +4,7 @@
  * Note: Photo clustering endpoints are now part of face_api.py
  */
 
-import { API_BASE_URL } from './api';
+import { API_BASE_URL } from '../services/api';
 
 const PHOTO_CLUSTERING_BASE = `${API_BASE_URL}/face`;
 

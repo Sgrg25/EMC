@@ -6,7 +6,7 @@
  */
 
 const API_BASE = 'https://api.digitalnexusai.com';
-const AI_API_BASE = 'http://65.0.49.93:5001';
+const AI_API_BASE = 'https://aiapi.digitalnexusai.com';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}, base = API_BASE) {
@@ -541,7 +541,39 @@ export const authAPI = {
     }
 };
 
+export const API_BASE_URL = API_BASE;
+
+// ==========================================
+// SYSTEM APIs
+// ==========================================
+
+export const systemAPI = {
+    checkApiStatus: async () => {
+        try {
+            const response = await fetch(`${API_BASE}/`, {
+                method: 'GET',
+                signal: AbortSignal.timeout(3000)
+            });
+            return response.ok;
+        } catch (error) {
+            console.warn("API health check failed:", error);
+            return false;
+        }
+    },
+
+    recognizeFace: async (imageBlob) => {
+        const formData = new FormData();
+        formData.append('file', imageBlob);
+
+        return apiCall('/attendees/recognize', {
+            method: 'POST',
+            body: formData,
+        });
+    }
+};
+
 export default {
+    system: systemAPI,
     event: eventAPI,
     attendee: attendeeAPI,
     photo: photoAPI,

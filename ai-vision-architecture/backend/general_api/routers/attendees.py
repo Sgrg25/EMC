@@ -90,9 +90,9 @@ async def upload_attendee_photos(
         folder_name = f"attendee_{attendee_id}_{timestamp}"
         
         upload_job_id = execute_insert(
-            "INSERT INTO upload_jobs (event_id, attendee_id, folder_name, status, total_photos, started_at) VALUES (%s, %s, %s, %s, %s, %s)",
+            "INSERT INTO upload_jobs (event_id, attendee_id, folder_name, status, total_photos, started_at) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
             (event_id, attendee_id, folder_name, 'in_progress', len(files), datetime.now())
-        )
+        )[0]['id'] 
 
         from config import UPLOADS_DIR
         event_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", "attendee_uploads", folder_name)
