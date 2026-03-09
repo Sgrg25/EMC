@@ -6,7 +6,8 @@ import { attendeeAPI } from '../services/api';
 import '../components/photoClustering/ui/ClusterViewer.css';
 import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
 import CollageManager from '../components/photoClustering/ui/collage/CollageManager';
-import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload } from 'lucide-react';
+import FlipbookManager from '../components/photoClustering/ui/flipbook/FlipbookManager';
+import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload, BookOpen } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
 import JSZip from 'jszip';
@@ -44,6 +45,7 @@ const AttendeeDashboard = () => {
     const [selectedFace, setSelectedFace] = useState(null);
     const [showMemories, setShowMemories] = useState(false);
     const [showCollage, setShowCollage] = useState(false);
+    const [showFlipbook, setShowFlipbook] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
 
     const facesPerPage = 50;
@@ -218,10 +220,27 @@ const AttendeeDashboard = () => {
                 const imgFolder = zip.folder('photos');
                 await Promise.all(faces.map(async (face, index) => {
                     try {
-                        const url = face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url);
-                        const res = await fetch(url);
-                        const blob = await res.blob();
-                        imgFolder.file(`photo_${index + 1}.jpg`, blob);
+                        const path = face.photo_url;
+                        let url = path.startsWith('http') ? path : getPhotoUrl(path);
+                        
+                        try {
+                            const res = await fetch(url);
+                            if (!res.ok) throw new Error('CORS or Network error');
+                            const blob = await res.blob();
+                            imgFolder.file(`photo_${index + 1}.jpg`, blob);
+                        } catch (fetchErr) {
+                            console.warn("Retrying download from S3 for CORS issues", path);
+                            // If CloudFront fails due to CORS, try S3 directly which often has proper CORS for downloads
+                            try {
+                                const s3Url = getPhotoUrl(path, true);
+                                const res = await fetch(s3Url);
+                                if (!res.ok) throw new Error('S3 also failed');
+                                const blob = await res.blob();
+                                imgFolder.file(`photo_${index + 1}.jpg`, blob);
+                            } catch (s3Err) {
+                                console.error("Final download failure for", path);
+                            }
+                        }
                     } catch (e) { }
                 }));
                 const content = await zip.generateAsync({ type: 'blob' });
@@ -290,6 +309,16 @@ const AttendeeDashboard = () => {
 
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
 
+                            <button
+                                onClick={() => setShowFlipbook(true)}
+                                style={{
+                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
+                                    background: 'white', color: '#475569',
+                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                                }}
+                            >
+                                <BookOpen size={18} color="#10B981" /> Flipbook
+                            </button>
                             <button
                                 onClick={() => setShowMemories(true)}
                                 style={{
@@ -466,6 +495,16 @@ const AttendeeDashboard = () => {
                     initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowCollage(false)}
                     backLabel="Back to Dashboard"
+                />
+            )}
+
+            {/* Flipbook Modal */}
+            {showFlipbook && (
+                <FlipbookManager
+                    initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                    onClose={() => setShowFlipbook(false)}
+                    backLabel="Back to Dashboard"
+                    eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}
                 />
             )}
 

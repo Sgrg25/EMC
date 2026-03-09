@@ -459,20 +459,46 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             const loadedPhotos = await Promise.all(
                 initialPhotos.map(url => new Promise((resolve) => {
                     const img = new Image();
-                    // Only use crossOrigin for external URLs - local images don't need it
-                    // and it can cause CORS failures if server doesn't send proper headers
-                    if (url.startsWith('http') && !url.includes(window.location.hostname)) {
-                        img.crossOrigin = "Anonymous";
-                    }
-                    img.onload = () => {
-                        console.log('CinematicManager: Loaded image', url.substring(0, 50));
-                        resolve({ url, imageElement: img });
+                    
+                    const tryLoad = (useCors) => {
+                        if (useCors) {
+                            img.crossOrigin = "Anonymous";
+                        } else {
+                            img.crossOrigin = null;
+                        }
+
+                        img.onload = () => {
+                            console.log(`CinematicManager: Loaded image (cors: ${useCors})`, url.substring(0, 50));
+                            resolve({ url, imageElement: img });
+                        };
+
+                        img.onerror = (e) => {
+                            if (useCors) {
+                                console.warn('CinematicManager: CORS load failed, retrying without crossOrigin', url);
+                                // Clean up and retry without CORS
+                                img.onload = null;
+                                img.onerror = null;
+                                const retryImg = new Image();
+                                retryImg.onload = () => {
+                                    console.log('CinematicManager: Loaded image on retry', url.substring(0, 50));
+                                    resolve({ url, imageElement: retryImg });
+                                };
+                                retryImg.onerror = (err) => {
+                                    console.error('CinematicManager: Final failure loading image', url, err);
+                                    resolve(null);
+                                };
+                                retryImg.src = url;
+                            } else {
+                                console.error('CinematicManager: Failed to load image without CORS', url, e);
+                                resolve(null);
+                            }
+                        };
+                        img.src = url;
                     };
-                    img.onerror = (e) => {
-                        console.error('CinematicManager: Failed to load image', url, e);
-                        resolve(null); // Skip failed images
-                    };
-                    img.src = url;
+
+                    // Start with CORS for analysis if it's an external URL
+                    const needsCors = url.startsWith('http') && !url.includes(window.location.hostname);
+                    tryLoad(needsCors);
                 }))
             );
 

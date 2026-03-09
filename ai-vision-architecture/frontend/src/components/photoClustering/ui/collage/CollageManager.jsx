@@ -27,6 +27,24 @@ const LAYOUTS = [
     { id: 'featured', label: 'Featured', icon: Layout, isFeatured: true },
 ];
 
+const CollageImage = ({ url }) => {
+    const [error, setError] = useState(false);
+    return (
+        <img 
+            src={url} 
+            crossOrigin={error ? null : "anonymous"} 
+            onError={() => {
+                if (!error) {
+                    console.warn("Collage: CORS load failed, retrying without crossOrigin", url.substring(0, 50));
+                    setError(true);
+                }
+            }}
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }} 
+            alt="" 
+        />
+    );
+};
+
 const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => {
     const [selectedLayoutId, setSelectedLayoutId] = useState('grid-3');
     const [photos, setPhotos] = useState([]);
@@ -238,7 +256,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                         }}>
                             {photos.slice(0, 15).map((url, i) => (
                                 <div key={i} style={{ aspectRatio: '1', borderRadius: '6px', overflow: 'hidden', border: '1px solid white', boxShadow: '0 1px 2px rgba(0,0,0,0.1)', backgroundColor: '#1E293B' }}>
-                                    <img src={url} crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'contain' }} alt="" />
+                                    <CollageImage url={url} />
                                 </div>
                             ))}
                             {photos.length > 15 && (
@@ -311,12 +329,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                                             ...style
                                         }}
                                     >
-                                        <img
-                                            src={url}
-                                            crossOrigin="anonymous"
-                                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                                            alt=""
-                                        />
+                                        <CollageImage url={url} />
                                     </motion.div>
                                 );
                             })}

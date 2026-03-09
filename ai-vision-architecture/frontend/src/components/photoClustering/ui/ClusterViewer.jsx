@@ -3,7 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getClusterFaces, updateClusterName, getPhotoUrl } from '../../../utils/photoClusteringApi';
 import CinematicManager from './cinematic/CinematicManager';
 import CollageManager from './collage/CollageManager';
-import { Layout } from 'lucide-react';
+import FlipbookManager from './flipbook/FlipbookManager';
+import { Layout, BookOpen } from 'lucide-react';
 import Footer from '../../layout/Footer';
 import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -30,6 +31,7 @@ const ClusterViewer = () => {
   const [selectedFace, setSelectedFace] = useState(null);
   const [showMemories, setShowMemories] = useState(false);
   const [showCollage, setShowCollage] = useState(false);
+  const [showFlipbook, setShowFlipbook] = useState(false);
 
   const facesPerPage = 20;
 
@@ -237,6 +239,28 @@ const ClusterViewer = () => {
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
                 >
                   <Layout size={16} color="#6366F1" /> Collage
+                </button>
+                <button
+                  onClick={() => setShowFlipbook(true)}
+                  style={{
+                    padding: '0.6rem 1.25rem',
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                    background: 'white',
+                    color: '#1E293B',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                    fontSize: '0.9rem',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
+                >
+                  <BookOpen size={16} color="#10B981" /> Flipbook
                 </button>
                 <button
                   onClick={() => setShowMemories(true)}
@@ -463,6 +487,16 @@ const ClusterViewer = () => {
           initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
           onClose={() => setShowCollage(false)}
           backLabel="Back to Clusters"
+        />
+      )}
+
+      {/* Flipbook Manager Modal */}
+      {showFlipbook && (
+        <FlipbookManager
+          initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+          onClose={() => setShowFlipbook(false)}
+          backLabel="Back to Clusters"
+          eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}
         />
       )}
     </div>
