@@ -10,7 +10,13 @@ WORKDIR /app
 # ---------- System Dependencies ----------
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
     libpq-dev \
+    python3-dev \
     curl \
     gcc \
     g++ \
@@ -30,7 +36,7 @@ RUN npm install --production || true \
 # ---------- Python Dependencies (cached layer) ----------
 # Copy General API specific requirements
 
-COPY general_api/requirements.txt requirements.txt
+COPY requirements.txt requirements.txt
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip \

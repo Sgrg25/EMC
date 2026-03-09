@@ -139,11 +139,11 @@ export const attendeeAPI = {
             formData.append('selfie', selfieBlob, 'selfie.jpg');
         }
 
-        // Registration uses AI API for face embedding
-        return apiCall('/processing/register-face', {
+        // Registration now uses General API (port 3001) instead of AI API
+        return apiCall('/attendees/register-face', {
             method: 'POST',
             body: formData,
-        }, AI_API_BASE);
+        }, API_BASE);
     },
 
     /**

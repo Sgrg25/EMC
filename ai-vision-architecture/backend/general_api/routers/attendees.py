@@ -11,10 +11,75 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import BASE_DIR, FRONTEND_URL
 from database import execute_query, execute_insert, execute_update
+import numpy as np
+import cv2
+from general_api.services.face_service import face_service
 
 logger = logging.getLogger("attendees_router")
 
 router = APIRouter(prefix="/attendees", tags=["attendees"])
+
+# ==========================================
+# FACE REGISTRATION ENDPOINT
+# ==========================================
+
+@router.post("/register-face")
+async def register_face(
+    event_id: int = Form(...),
+    name: str = Form(...),
+    email: str = Form(...),
+    phone: Optional[str] = Form(None),
+    selfie: UploadFile = File(...)
+):
+    """Register an attendee with biometric data (face embedding stored via pgvector)"""
+    try:
+        contents = await selfie.read()
+        nparr = np.frombuffer(contents, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if img is None:
+            raise HTTPException(status_code=400, detail="Invalid image")
+        
+        if not face_service.load_models():
+            raise HTTPException(status_code=500, detail="Models failed to load")
+            
+        face_record = face_service.get_embedding(img)
+        if face_record is None:
+            raise HTTPException(status_code=400, detail="No face detected")
+        
+        embedding = face_record['embedding']
+
+        # Store embedding directly in PostgreSQL via pgvector
+        query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding, consent) VALUES (%s, %s, %s, %s, %s, TRUE) RETURNING id"
+        attendee_id = execute_insert(query, (event_id, name, email, phone, embedding))
+        
+        # Send Registration Email
+        try:
+            import subprocess
+            
+            event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
+            event_name = event_res[0]['name'] if event_res else "Event"
+            
+            login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
+            script_path = os.path.join(BASE_DIR, "backend", "general_api", "attendee_registration_email.js")
+            
+            subprocess.Popen([
+                "node", 
+                script_path, 
+                email, 
+                name, 
+                event_name, 
+                login_url
+            ], cwd=BASE_DIR)
+            
+        except Exception as e:
+            logger.error(f"Failed to trigger registration email: {e}")
+
+        return {"status": "success", "id": attendee_id, "message": "Registered successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Attendee registration failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/{attendee_id}")
 async def get_attendee_details(attendee_id: int):
