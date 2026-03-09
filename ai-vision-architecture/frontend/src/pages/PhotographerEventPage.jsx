@@ -10,6 +10,7 @@ import {
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
 import { eventAPI, photoAPI } from '../services/api';
+import { getPhotoUrl } from '../utils/photoClusteringApi';
 import { useToast } from '../context/ToastContext';
 
 // --- Shared Components (Mature SaaS) ---
@@ -843,7 +844,7 @@ const PhotographerEventPage = () => {
                                                 style={{ aspectRatio: '1', borderRadius: '12px', overflow: 'hidden', background: '#F8FAFC', border: '1px solid #F1F5F9' }}
                                             >
                                                 <img
-                                                    src={`https://events.digitalnexusai.com/api/${photo.file_path.replace(/\\/g, '/')}`}
+                                                    src={getPhotoUrl(photo.file_path, true)}
                                                     alt={photo.original_filename}
                                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                                     onError={(e) => e.target.src = 'https://via.placeholder.com/300?text=Error+Loading+Photo'}

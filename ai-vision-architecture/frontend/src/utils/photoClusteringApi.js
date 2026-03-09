@@ -4,7 +4,7 @@
  * Note: Photo clustering endpoints are now part of face_api.py
  */
 
-import { API_BASE_URL } from '../services/api';
+import { API_BASE_URL, S3_UPLOADS_URL, CLOUDFRONT_URL } from '../services/api';
 
 const PHOTO_CLUSTERING_BASE = `${API_BASE_URL}/face`;
 
@@ -195,14 +195,15 @@ export const getFolderPhotos = async (folderId, folderName, eventId = 1) => {
 /**
  * Get photo URL for display
  */
-export const getPhotoUrl = (filePath) => {
+export const getPhotoUrl = (filePath, preferS3 = false) => {
   if (!filePath) return '';
+  if (filePath.startsWith('http')) return filePath;
   // Remove any leading slash before normalizing
   const trimmedPath = filePath.startsWith('/') ? filePath.substring(1) : filePath;
 
   // Replace all backslashes with forward slashes for URLs
   const normalizedPath = trimmedPath.replace(/\\/g, '/');
-  const s3Base = 'https://photo-cluster-frontend.s3.ap-south-1.amazonaws.com';
+  const s3Base = preferS3 ? S3_UPLOADS_URL : CLOUDFRONT_URL;
 
   // Check if the path includes 'uploads' directory
   if (!normalizedPath.includes('uploads')) {
