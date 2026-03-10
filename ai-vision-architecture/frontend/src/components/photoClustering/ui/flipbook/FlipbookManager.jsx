@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, forwardRef } from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Download, PackageOpen } from 'lucide-react';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
 /* ─── Page Component (forwardRef required by react-pageflip) ─── */
 const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
@@ -54,20 +56,34 @@ const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
 
     // Photo object logic (smart crop with bbox)
     const bbox = photo?.bbox; 
-    let objectPosition = 'top center';
+    let objectPosition = 'center center';
+    let [imgWidth, imgHeight] = [0, 0];
     
-    if (bbox && bbox.length === 4 && bbox[2] > 0 && typeof photo !== 'string') {
+    if (bbox && bbox.length === 4 && typeof photo !== 'string') {
         const [x, y, w, h] = bbox;
-        const faceCenterX = x + (w / 2);
-        const faceCenterY = y + (h / 2);
-        
-        if (w <= 1 && h <= 1) {
-             const posX = Math.max(0, Math.min(100, faceCenterX * 100));
-             // Bias slightly above exact center to include hair/top of head comfortably
-             const posY = Math.max(0, Math.min(100, Math.max(0, faceCenterY * 100 - 10)));
-             objectPosition = `${posX}% ${posY}%`;
-        } 
+        if (w > 0) {
+            const faceCenterX = x + (w / 2);
+            const faceCenterY = y + (h / 2);
+            
+            if (w <= 1 && h <= 1) {
+                 const posX = Math.max(0, Math.min(100, faceCenterX * 100));
+                 // Bias slightly above exact center to include hair/top of head comfortably
+                 const posY = Math.max(0, Math.min(100, Math.max(0, faceCenterY * 100 - 10)));
+                 objectPosition = `${posX}% ${posY}%`;
+            } 
+        }
     }
+    
+    // Attempt to read explicit dimensions if provided by API
+    if (photo && typeof photo !== 'string' && photo.photo_width && photo.photo_height) {
+        imgWidth = photo.photo_width;
+        imgHeight = photo.photo_height;
+    }
+
+    // Determine strategy: If tall (portrait/square) use contain with blur background. If wide (landscape), use cover.
+    // Fallback to contain if we don't know dimensions, to be safe.
+    const isLandscape = imgWidth > imgHeight;
+    const objectFitMode = (imgWidth && imgHeight) ? (isLandscape ? 'cover' : 'contain') : 'contain';
 
     /* Photo Page — edge-to-edge */
     return (
@@ -80,16 +96,40 @@ const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
             {/* Subtle inner shadow overlay for depth */}
             <div style={{
                 position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none',
-                background: 'linear-gradient(90deg, rgba(0,0,0,0.4) 0%, transparent 5%, transparent 95%, rgba(0,0,0,0.4) 100%)',
+                background: 'linear-gradient(90deg, rgba(0,0,0,0.6) 0%, transparent 10%, transparent 90%, rgba(0,0,0,0.6) 100%)',
             }} />
+            
+            {/* Ambient Blurred Background (visible mostly for 'contain' tall photos) */}
+            <div style={{
+                position: 'absolute', inset: -40, zIndex: 1, // Slightly oversized to hide blur edges
+                background: `url(${photoUrl}) center/cover no-repeat`,
+                filter: 'blur(30px) brightness(0.6) saturate(1.2)',
+                transform: 'scale(1.1)', // help hide hard edges
+            }} />
+            
             <img
                 src={photoUrl}
                 alt={`Photo ${index + 1}`}
                 style={{
+                    position: 'relative', zIndex: 2,
                     width: '100%', height: '100%',
-                    objectFit: 'cover',
+                    objectFit: objectFitMode,
                     objectPosition: objectPosition,
                     display: 'block',
+                    boxShadow: objectFitMode === 'contain' ? '0 0 40px rgba(0,0,0,0.5)' : 'none',
+                }}
+                onLoad={(e) => {
+                    // Fallback evaluation if photo dimensions weren't strictly provided by API
+                    if (!imgWidth || !imgHeight) {
+                        const { naturalWidth, naturalHeight } = e.target;
+                        if (naturalHeight >= naturalWidth) {
+                            e.target.style.objectFit = 'contain';
+                            e.target.style.boxShadow = '0 0 40px rgba(0,0,0,0.5)';
+                        } else {
+                            e.target.style.objectFit = 'cover';
+                            e.target.style.boxShadow = 'none';
+                        }
+                    }
                 }}
             />
             {/* Subtle page number at bottom */}
@@ -119,6 +159,7 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     const [totalPages, setTotalPages] = useState(0);
     const [isReady, setIsReady] = useState(false);
     const [dimensions, setDimensions] = useState({ width: 500, height: 400 });
+    const [isZipping, setIsZipping] = useState(false);
 
     useEffect(() => {
         const filtered = initialPhotos.filter(p => !!p);
@@ -179,6 +220,119 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
 
     const progress = totalPages > 1 ? currentPage / (totalPages - 1) : 0;
 
+    // Helper to safely fetch images avoiding CORS blocks on S3/Cloudfront
+    const fetchImageSafe = async (imageUrl) => {
+        // Bypass browser cache which may have stored the image without CORS headers from a standard <img> tag
+        const cacheBustedUrl = imageUrl.includes('?') 
+            ? `${imageUrl}&cors_t=${Date.now()}` 
+            : `${imageUrl}?cors_t=${Date.now()}`;
+            
+        try {
+            const res = await fetch(cacheBustedUrl, { mode: 'cors' });
+            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+            return await res.blob();
+        } catch (e) {
+            console.warn('Direct fetch failed (likely CORS), trying proxy for:', imageUrl);
+            // Fallback to a free CORS proxy
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+            const res = await fetch(proxyUrl);
+            if (!res.ok) throw new Error(`Proxy HTTP error! status: ${res.status}`);
+            return await res.blob();
+        }
+    };
+
+    const handleDownload = async () => {
+        if (currentPage === 0 || currentPage === totalPages - 1) return;
+        
+        const photo = photos[currentPage - 1];
+        if (!photo) return;
+        
+        const url = typeof photo === 'string' ? photo : (photo.photo_url || photo.url);
+        if (!url) return;
+        
+        try {
+            const blob = await fetchImageSafe(url);
+            const blobUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            
+            // Safe filename extraction
+            const cleanUrl = url.split('?')[0];
+            let filename = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1);
+            if (!filename || !filename.includes('.')) filename = `photo-${currentPage}.jpg`;
+            
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (error) {
+            console.error('Error downloading image, falling back to new tab:', error);
+            window.open(url, '_blank');
+        }
+    };
+
+    const handleDownloadAll = async () => {
+        if (isZipping || photos.length === 0) return;
+        setIsZipping(true);
+
+        try {
+            const zip = new JSZip();
+            const folderName = eventName ? `${eventName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_photos` : 'flipbook_photos';
+            const imgFolder = zip.folder(folderName);
+            
+            // Fetch images in chunks of 5 to avoid overwhelming the browser or the proxy
+            const chunkArray = (array, size) => {
+                const results = [];
+                for (let i = 0; i < array.length; i += size) {
+                    results.push(array.slice(i, i + size));
+                }
+                return results;
+            };
+
+            const chunks = chunkArray(photos, 5);
+            let processedCount = 0;
+
+            for (const chunk of chunks) {
+                await Promise.all(chunk.map(async (photo, chunkIdx) => {
+                    const index = processedCount + chunkIdx;
+                    const url = typeof photo === 'string' ? photo : (photo.photo_url || photo.url);
+                    if (!url) return;
+                    
+                    try {
+                        const blob = await fetchImageSafe(url);
+                        
+                        // Safe extension parsing
+                        const cleanUrl = url.split('?')[0];
+                        let extension = cleanUrl.includes('.') ? cleanUrl.split('.').pop().toLowerCase() : 'jpg';
+                        if (extension.length > 4 || extension.includes('/')) extension = 'jpg';
+                        
+                        const filename = `photo_${String(index + 1).padStart(3, '0')}.${extension}`;
+                        imgFolder.file(filename, blob);
+                    } catch (e) {
+                        console.error(`Failed to fetch photo ${index + 1}:`, e);
+                    }
+                }));
+                processedCount += chunk.length;
+            }
+            
+            // Check if folder is actually empty
+            const filesInFolder = Object.keys(imgFolder.files).length;
+            if (filesInFolder === 0) {
+                throw new Error("No images could be downloaded.");
+            }
+            
+            const content = await zip.generateAsync({ type: 'blob' });
+            saveAs(content, `${folderName}.zip`);
+            
+        } catch (error) {
+            console.error('Error creating zip file:', error);
+            alert('Failed to download full flipbook. Please try downloading individual photos.');
+        } finally {
+            setIsZipping(false);
+        }
+    };
+
     /* Loading */
     if (photos.length === 0) {
         return (
@@ -218,24 +372,26 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                 borderBottom: '1px solid rgba(255,255,255,0.08)',
                 zIndex: 10,
             }}>
-                <button
-                    onClick={onClose}
-                    style={{
-                        background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)',
-                        color: 'rgba(255,255,255,0.7)', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', gap: '0.35rem',
-                        fontSize: '0.82rem', fontWeight: '600',
-                        padding: '0.35rem 0.8rem', borderRadius: '6px',
-                        transition: 'all 0.2s',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
-                >
-                    <ArrowLeft size={15} /> {backLabel}
-                </button>
+                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+                    <button
+                        onClick={onClose}
+                        style={{
+                            background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)',
+                            color: 'rgba(255,255,255,0.7)', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', gap: '0.35rem',
+                            fontSize: '0.82rem', fontWeight: '600',
+                            padding: '0.35rem 0.8rem', borderRadius: '6px',
+                            transition: 'all 0.2s',
+                        }}
+                        onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
+                    >
+                        <ArrowLeft size={15} /> {backLabel}
+                    </button>
+                </div>
 
                 {/* Progress */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, justifyContent: 'center' }}>
                     <span style={{
                         fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)',
                         fontWeight: '500', fontVariantNumeric: 'tabular-nums',
@@ -253,15 +409,52 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                             borderRadius: '1px',
                         }} />
                     </div>
+                </div>
+
+                {/* Right side actions */}
+                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem' }}>
+                    <button
+                        onClick={handleDownloadAll}
+                        disabled={isZipping || photos.length === 0}
+                        style={{
+                            background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)',
+                            color: '#e0e7ff', cursor: isZipping ? 'progress' : 'pointer', padding: '0.35rem 0.8rem', borderRadius: '6px',
+                            display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s',
+                            fontSize: '0.82rem', fontWeight: '600',
+                            opacity: (isZipping || photos.length === 0) ? 0.6 : 1
+                        }}
+                        onMouseEnter={e => { if (!isZipping) { e.currentTarget.style.background = 'rgba(99,102,241,0.25)'; e.currentTarget.style.color = '#fff'; } }}
+                        onMouseLeave={e => { if (!isZipping) { e.currentTarget.style.background = 'rgba(99,102,241,0.15)'; e.currentTarget.style.color = '#e0e7ff'; } }}
+                    >
+                        {isZipping ? <Loader2 size={15} className="animate-spin" /> : <PackageOpen size={15} />}
+                        {isZipping ? 'Zipping...' : 'Download All'}
+                    </button>
+
+                    {currentPage > 0 && currentPage < totalPages - 1 && (
+                        <button
+                            onClick={handleDownload}
+                            style={{
+                                background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)',
+                                color: 'rgba(255,255,255,0.7)', cursor: 'pointer', padding: '0.35rem 0.8rem', borderRadius: '6px',
+                                display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s',
+                                fontSize: '0.82rem', fontWeight: '600',
+                            }}
+                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
+                        >
+                            <Download size={15} /> Download
+                        </button>
+                    )}
                     <button
                         onClick={onClose}
                         style={{
                             background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)',
-                            cursor: 'pointer', padding: '0.3rem', borderRadius: '4px',
+                            cursor: 'pointer', padding: '0.35rem', borderRadius: '4px',
                             display: 'flex', transition: 'color 0.2s',
                         }}
                         onMouseEnter={e => e.currentTarget.style.color = '#f87171'}
                         onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.4)'}
+                        title="Close"
                     >
                         <X size={18} />
                     </button>

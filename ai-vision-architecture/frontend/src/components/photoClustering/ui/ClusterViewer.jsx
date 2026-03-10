@@ -4,6 +4,7 @@ import { getClusterFaces, updateClusterName, getPhotoUrl } from '../../../utils/
 import CinematicManager from './cinematic/CinematicManager';
 import CollageManager from './collage/CollageManager';
 import FlipbookManager from './flipbook/FlipbookManager';
+import { useToast } from '../../../context/ToastContext';
 import { Layout, BookOpen } from 'lucide-react';
 import Footer from '../../layout/Footer';
 import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight } from 'lucide-react';
@@ -18,6 +19,7 @@ import { motion } from 'framer-motion';
 const ClusterViewer = () => {
   const { clusterId } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
 
   const [faces, setFaces] = useState([]);
   const [cluster, setCluster] = useState(null);
@@ -123,21 +125,23 @@ const ClusterViewer = () => {
 
     setIsOpeningPremiumView(true);
     try {
-      // Fetch up to 1000 photos for the full preview
+      // Fetch up to 1000 photos for the full preview explicitly
       const data = await getClusterFaces(clusterId, 1000, 0);
-      const fullFaceList = data.faces || [];
+      
+      if (!data.faces || data.faces.length === 0) {
+         throw new Error("No photos found in this cluster to view.");
+      }
+      
+      const fullFaceList = data.faces;
       const urls = fullFaceList.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+      
       setAllPhotos(urls);
       
       if (type === 'collage') setShowCollage(true);
       if (type === 'flipbook') setShowFlipbook(true);
     } catch (err) {
       console.error('Failed to load all photos for view:', err);
-      // Fallback to currently loaded paginated faces
-      const fallbackUrls = faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
-      setAllPhotos(fallbackUrls);
-      if (type === 'collage') setShowCollage(true);
-      if (type === 'flipbook') setShowFlipbook(true);
+      addToast("Failed to load all photos. Please try again.", "error");
     } finally {
       setIsOpeningPremiumView(false);
     }
