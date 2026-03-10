@@ -60,7 +60,7 @@ async def register_face(
             event_name = event_res[0]['name'] if event_res else "Event"
             
             login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
-            script_path = os.path.join(BASE_DIR, "backend", "general_api", "attendee_registration_email.js")
+            script_path = os.path.join(BASE_DIR, "app", "attendee_registration_email.js")
             
             subprocess.Popen([
                 "node", 

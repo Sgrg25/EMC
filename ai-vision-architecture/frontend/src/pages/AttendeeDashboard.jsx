@@ -46,6 +46,8 @@ const AttendeeDashboard = () => {
     const [showMemories, setShowMemories] = useState(false);
     const [showCollage, setShowCollage] = useState(false);
     const [showFlipbook, setShowFlipbook] = useState(false);
+    const [allPhotos, setAllPhotos] = useState(null);
+    const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
 
     const facesPerPage = 50;
@@ -135,6 +137,47 @@ const AttendeeDashboard = () => {
 
     const handleLogout = () => {
         navigate('/attendee/login');
+    };
+
+    const openPremiumView = async (type) => {
+        if (allPhotos && allPhotos.length > 0) {
+            if (type === 'collage') setShowCollage(true);
+            if (type === 'flipbook') setShowFlipbook(true);
+            return;
+        }
+
+        setIsOpeningPremiumView(true);
+        try {
+            let fullUrls = [];
+            
+            // If attendee ID route, we can try to get all from standard getClusterFaces or getPhotos
+            if (clusterId.startsWith('attendee-')) {
+                const attendeeId = clusterId.replace('attendee-', '');
+                const photoData = await attendeeAPI.getPhotos(attendeeId, eventId);
+                fullUrls = (photoData.faces || []).map(f => {
+                    const url = f.photo_url || f.url || f.thumbnail_url;
+                    return url.startsWith('http') ? url : getPhotoUrl(url);
+                });
+            } else if (clusterId === 'demo_cluster_1') {
+                fullUrls = faces.map(f => f.photo_url);
+            } else {
+                const targetId = isNaN(parseInt(clusterId)) ? clusterId : parseInt(clusterId);
+                const data = await getClusterFaces(targetId, 1000, 0);
+                fullUrls = (data.faces || []).map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+            }
+            
+            setAllPhotos(fullUrls);
+            if (type === 'collage') setShowCollage(true);
+            if (type === 'flipbook') setShowFlipbook(true);
+        } catch (err) {
+            console.error('Failed to load all photos for view:', err);
+            const fallbackUrls = faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+            setAllPhotos(fallbackUrls);
+            if (type === 'collage') setShowCollage(true);
+            if (type === 'flipbook') setShowFlipbook(true);
+        } finally {
+            setIsOpeningPremiumView(false);
+        }
     };
 
     const saveClusterName = async (e) => {
@@ -310,14 +353,21 @@ const AttendeeDashboard = () => {
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
 
                             <button
-                                onClick={() => setShowFlipbook(true)}
+                                onClick={() => openPremiumView('flipbook')}
+                                disabled={isOpeningPremiumView || faces.length === 0}
                                 style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                    padding: '0.75rem 1rem', background: '#F8FAFC', color: '#1E293B',
+                                    border: '1px solid #E2E8F0', borderRadius: '12px', fontWeight: '600',
+                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.95rem',
+                                    transition: 'all 0.2s',
+                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
                                 }}
+                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
+                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
                             >
-                                <BookOpen size={18} color="#10B981" /> Flipbook
+                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#6366F1" /> : <BookOpen size={18} color="#10B981" />} 
+                                <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
                             </button>
                             <button
                                 onClick={() => setShowMemories(true)}
@@ -492,7 +542,7 @@ const AttendeeDashboard = () => {
             {/* Collage Modal */}
             {showCollage && (
                 <CollageManager
-                    initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                    initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowCollage(false)}
                     backLabel="Back to Dashboard"
                 />
@@ -501,7 +551,7 @@ const AttendeeDashboard = () => {
             {/* Flipbook Modal */}
             {showFlipbook && (
                 <FlipbookManager
-                    initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                    initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowFlipbook(false)}
                     backLabel="Back to Dashboard"
                     eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}

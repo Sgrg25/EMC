@@ -32,6 +32,8 @@ const ClusterViewer = () => {
   const [showMemories, setShowMemories] = useState(false);
   const [showCollage, setShowCollage] = useState(false);
   const [showFlipbook, setShowFlipbook] = useState(false);
+  const [allPhotos, setAllPhotos] = useState(null);
+  const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
 
   const facesPerPage = 20;
 
@@ -110,6 +112,36 @@ const ClusterViewer = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedFace, faces]);
+
+  const openPremiumView = async (type) => {
+    // If we already loaded them, just open
+    if (allPhotos && allPhotos.length > 0) {
+      if (type === 'collage') setShowCollage(true);
+      if (type === 'flipbook') setShowFlipbook(true);
+      return;
+    }
+
+    setIsOpeningPremiumView(true);
+    try {
+      // Fetch up to 1000 photos for the full preview
+      const data = await getClusterFaces(clusterId, 1000, 0);
+      const fullFaceList = data.faces || [];
+      const urls = fullFaceList.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+      setAllPhotos(urls);
+      
+      if (type === 'collage') setShowCollage(true);
+      if (type === 'flipbook') setShowFlipbook(true);
+    } catch (err) {
+      console.error('Failed to load all photos for view:', err);
+      // Fallback to currently loaded paginated faces
+      const fallbackUrls = faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+      setAllPhotos(fallbackUrls);
+      if (type === 'collage') setShowCollage(true);
+      if (type === 'flipbook') setShowFlipbook(true);
+    } finally {
+      setIsOpeningPremiumView(false);
+    }
+  };
 
   // Render loading state
   if (loading && !faces.length) {
@@ -219,7 +251,8 @@ const ClusterViewer = () => {
                 </div>
 
                 <button
-                  onClick={() => setShowCollage(true)}
+                  onClick={() => openPremiumView('collage')}
+                  disabled={isOpeningPremiumView}
                   style={{
                     padding: '0.6rem 1.25rem',
                     borderRadius: '8px',
@@ -227,13 +260,14 @@ const ClusterViewer = () => {
                     background: 'white',
                     color: '#1E293B',
                     fontWeight: '600',
-                    cursor: 'pointer',
+                    cursor: isOpeningPremiumView ? 'wait' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                     fontSize: '0.9rem',
                     transition: 'all 0.2s',
+                    opacity: isOpeningPremiumView ? 0.7 : 1,
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
@@ -241,7 +275,8 @@ const ClusterViewer = () => {
                   <Layout size={16} color="#6366F1" /> Collage
                 </button>
                 <button
-                  onClick={() => setShowFlipbook(true)}
+                  onClick={() => openPremiumView('flipbook')}
+                  disabled={isOpeningPremiumView}
                   style={{
                     padding: '0.6rem 1.25rem',
                     borderRadius: '8px',
@@ -249,18 +284,19 @@ const ClusterViewer = () => {
                     background: 'white',
                     color: '#1E293B',
                     fontWeight: '600',
-                    cursor: 'pointer',
+                    cursor: isOpeningPremiumView ? 'wait' : 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                     fontSize: '0.9rem',
                     transition: 'all 0.2s',
+                    opacity: isOpeningPremiumView ? 0.7 : 1,
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)'; }}
                 >
-                  <BookOpen size={16} color="#10B981" /> Flipbook
+                  {isOpeningPremiumView ? <Loader2 size={16} className="animate-spin" color="#6366F1" /> : <BookOpen size={16} color="#10B981" />} Flipbook
                 </button>
                 <button
                   onClick={() => setShowMemories(true)}
@@ -484,7 +520,7 @@ const ClusterViewer = () => {
       {/* Collage Manager Modal */}
       {showCollage && (
         <CollageManager
-          initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+          initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
           onClose={() => setShowCollage(false)}
           backLabel="Back to Clusters"
         />
@@ -493,7 +529,7 @@ const ClusterViewer = () => {
       {/* Flipbook Manager Modal */}
       {showFlipbook && (
         <FlipbookManager
-          initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+          initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
           onClose={() => setShowFlipbook(false)}
           backLabel="Back to Clusters"
           eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}

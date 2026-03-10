@@ -27,8 +27,10 @@ const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
         );
     }
 
-    /* Back Cover */
-    if (type === 'back') {
+    /* Back Cover or Missing Photo string fallback */
+    const photoUrl = photo ? (typeof photo === 'string' ? photo : (photo.photo_url || photo.url)) : null;
+
+    if (type === 'back' || (!photoUrl && type === 'photo')) {
         return (
             <div ref={ref} style={{ width: '100%', height: '100%', background: 'transparent' }}>
                 <div style={{
@@ -50,29 +52,56 @@ const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
         );
     }
 
+    // Photo object logic (smart crop with bbox)
+    const bbox = photo?.bbox; 
+    let objectPosition = 'top center';
+    
+    if (bbox && bbox.length === 4 && bbox[2] > 0 && typeof photo !== 'string') {
+        const [x, y, w, h] = bbox;
+        const faceCenterX = x + (w / 2);
+        const faceCenterY = y + (h / 2);
+        
+        if (w <= 1 && h <= 1) {
+             const posX = Math.max(0, Math.min(100, faceCenterX * 100));
+             // Bias slightly above exact center to include hair/top of head comfortably
+             const posY = Math.max(0, Math.min(100, Math.max(0, faceCenterY * 100 - 10)));
+             objectPosition = `${posX}% ${posY}%`;
+        } 
+    }
+
     /* Photo Page — edge-to-edge */
     return (
         <div ref={ref} style={{
             width: '100%', height: '100%',
             background: '#0a0a0a',
             position: 'relative', overflow: 'hidden',
+            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 0 20px rgba(0,0,0,0.5)',
         }}>
+            {/* Subtle inner shadow overlay for depth */}
+            <div style={{
+                position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none',
+                background: 'linear-gradient(90deg, rgba(0,0,0,0.4) 0%, transparent 5%, transparent 95%, rgba(0,0,0,0.4) 100%)',
+            }} />
             <img
-                src={photo}
+                src={photoUrl}
                 alt={`Photo ${index + 1}`}
                 style={{
                     width: '100%', height: '100%',
                     objectFit: 'cover',
+                    objectPosition: objectPosition,
                     display: 'block',
                 }}
             />
             {/* Subtle page number at bottom */}
             <div style={{
-                position: 'absolute', bottom: '0.6rem', right: '0.8rem',
-                fontSize: '0.6rem', color: 'rgba(255,255,255,0.4)',
-                fontWeight: '500', letterSpacing: '0.05em',
-                textShadow: '0 1px 4px rgba(0,0,0,0.8)',
+                position: 'absolute', bottom: '0.8rem', right: '1rem', zIndex: 10,
+                fontSize: '0.65rem', color: 'rgba(255,255,255,0.6)',
+                fontWeight: '600', letterSpacing: '0.08em',
+                textShadow: '0 2px 8px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.8)',
                 pointerEvents: 'none',
+                background: 'rgba(0,0,0,0.3)', padding: '4px 8px',
+                borderRadius: '4px', backdropFilter: 'blur(4px)',
+                border: '1px solid rgba(255,255,255,0.1)',
             }}>
                 {index + 1} / {total}
             </div>
@@ -166,11 +195,18 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     return (
         <div style={{
             position: 'fixed', inset: 0, zIndex: 2000,
-            background: '#000',
+            background: '#020617', // Deeper base background
             display: 'flex', flexDirection: 'column',
             fontFamily: '"Inter", -apple-system, sans-serif',
             color: 'white', overflow: 'hidden',
         }}>
+            
+            {/* Cinematic background ambiance */}
+            <div style={{
+                position: 'absolute', inset: 0, pointerEvents: 'none',
+                background: 'radial-gradient(circle at 50% 50%, rgba(99,102,241,0.08) 0%, rgba(0,0,0,0) 60%)',
+                opacity: 0.8,
+            }} />
 
             {/* ═══ Minimal top bar ═══ */}
             <div style={{
@@ -236,11 +272,19 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
             <div style={{
                 flex: 1, position: 'relative',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden',
+                overflow: 'hidden', zIndex: 1,
             }}>
+                {/* Intense dynamic book shadow */}
+                <div style={{
+                    position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+                    width: dimensions.width * 2, height: dimensions.height,
+                    background: 'rgba(0,0,0,1)', filter: 'blur(40px)', opacity: 0.6,
+                    pointerEvents: 'none', zIndex: -1,
+                }} />
+
                 {/* The flipbook */}
                 <div style={{
-                    filter: 'drop-shadow(0 20px 50px rgba(0,0,0,0.5))',
+                    filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.5)) drop-shadow(0 0 20px rgba(99,102,241,0.15))',
                 }}>
                     <HTMLFlipBook
                         ref={bookRef}
@@ -282,29 +326,37 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                     disabled={currentPage === 0}
                     aria-label="Previous page"
                     style={{
-                        position: 'absolute', left: 'clamp(0.5rem, 1.5vw, 1.5rem)',
+                        position: 'absolute', left: 'clamp(1rem, 3vw, 3rem)',
                         top: '50%', transform: 'translateY(-50%)',
-                        width: '44px', height: '44px', borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.08)',
+                        width: '52px', height: '52px', borderRadius: '50%',
+                        background: 'rgba(30,41,59,0.5)',
                         border: '1px solid rgba(255,255,255,0.1)',
                         color: 'white',
                         cursor: currentPage === 0 ? 'default' : 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        opacity: currentPage === 0 ? 0.2 : 0.7,
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                        backdropFilter: 'blur(8px)',
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+                        opacity: currentPage === 0 ? 0.2 : 0.8,
                     }}
                     onMouseEnter={e => {
                         if (currentPage !== 0) {
                             e.currentTarget.style.opacity = '1';
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.15)';
+                            e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+                            e.currentTarget.style.background = 'rgba(99,102,241,0.2)';
+                            e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)';
+                            e.currentTarget.style.boxShadow = '0 0 25px rgba(99,102,241,0.4)';
                         }
                     }}
                     onMouseLeave={e => {
-                        e.currentTarget.style.opacity = currentPage === 0 ? '0.2' : '0.7';
-                        e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                        e.currentTarget.style.opacity = currentPage === 0 ? '0.2' : '0.8';
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                        e.currentTarget.style.background = 'rgba(30,41,59,0.5)';
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.5)';
                     }}
                 >
-                    <ChevronLeft size={22} />
+                    <ChevronLeft size={26} strokeWidth={2.5} />
                 </button>
 
                 {/* Nav: Next */}
@@ -313,29 +365,37 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                     disabled={currentPage >= totalPages - 1}
                     aria-label="Next page"
                     style={{
-                        position: 'absolute', right: 'clamp(0.5rem, 1.5vw, 1.5rem)',
+                        position: 'absolute', right: 'clamp(1rem, 3vw, 3rem)',
                         top: '50%', transform: 'translateY(-50%)',
-                        width: '44px', height: '44px', borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.08)',
+                        width: '52px', height: '52px', borderRadius: '50%',
+                        background: 'rgba(30,41,59,0.5)',
                         border: '1px solid rgba(255,255,255,0.1)',
                         color: 'white',
                         cursor: currentPage >= totalPages - 1 ? 'default' : 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        transition: 'all 0.2s',
-                        opacity: currentPage >= totalPages - 1 ? 0.2 : 0.7,
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                        backdropFilter: 'blur(8px)',
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+                        opacity: currentPage >= totalPages - 1 ? 0.2 : 0.8,
                     }}
                     onMouseEnter={e => {
                         if (currentPage < totalPages - 1) {
                             e.currentTarget.style.opacity = '1';
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.15)';
+                            e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+                            e.currentTarget.style.background = 'rgba(99,102,241,0.2)';
+                            e.currentTarget.style.borderColor = 'rgba(99,102,241,0.5)';
+                            e.currentTarget.style.boxShadow = '0 0 25px rgba(99,102,241,0.4)';
                         }
                     }}
                     onMouseLeave={e => {
-                        e.currentTarget.style.opacity = currentPage >= totalPages - 1 ? '0.2' : '0.7';
-                        e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                        e.currentTarget.style.opacity = currentPage >= totalPages - 1 ? '0.2' : '0.8';
+                        e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+                        e.currentTarget.style.background = 'rgba(30,41,59,0.5)';
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.5)';
                     }}
                 >
-                    <ChevronRight size={22} />
+                    <ChevronRight size={26} strokeWidth={2.5} />
                 </button>
             </div>
 
@@ -351,11 +411,12 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                         <div
                             key={i}
                             style={{
-                                width: isActive ? '20px' : '5px',
-                                height: '5px',
+                                width: isActive ? '24px' : '6px',
+                                height: '6px',
                                 borderRadius: '3px',
-                                background: isActive ? '#6366F1' : 'rgba(255,255,255,0.15)',
-                                transition: 'all 0.3s ease',
+                                background: isActive ? '#818CF8' : 'rgba(255,255,255,0.2)',
+                                boxShadow: isActive ? '0 0 10px rgba(99,102,241,0.8)' : 'none',
+                                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
                                 cursor: 'pointer',
                             }}
                             onClick={() => bookRef.current?.pageFlip()?.flip(i)}
