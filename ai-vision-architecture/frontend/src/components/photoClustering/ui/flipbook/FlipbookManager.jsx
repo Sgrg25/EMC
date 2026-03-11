@@ -1,9 +1,294 @@
 import React, { useState, useEffect, useRef, useCallback, forwardRef } from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Download, PackageOpen } from 'lucide-react';
-import JSZip from 'jszip';
+import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Download, PackageOpen, ChevronDown, FileText, FileCode2 } from 'lucide-react';
 import { saveAs } from 'file-saver';
+import { jsPDF } from 'jspdf';
+
+// Helper function to convert a Blob to Base64 (needed for standalone HTML inside img tags)
+const blobToBase64 = (blob) => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+};
+
+const generateCoverCanvasBase64 = (title, count) => {
+    const canvas = document.createElement('canvas');
+    const canvasWidth = 1260; // 210 * 6
+    const canvasHeight = 1782; // 297 * 6
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+    
+    const grad = ctx.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+    grad.addColorStop(0, '#1E293B');
+    grad.addColorStop(1, '#0F172A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    
+    ctx.font = 'bold 80px sans-serif';
+    ctx.fillText(title, canvasWidth / 2, canvasHeight / 2 - 50);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.fillRect(canvasWidth / 2 - 200, canvasHeight / 2 + 50, 400, 4);
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = 'bold 35px sans-serif';
+    ctx.fillText(`${count} MEMORIES`, canvasWidth / 2, canvasHeight / 2 + 150);
+    
+    return canvas.toDataURL('image/jpeg', 0.8);
+};
+
+const generatePDFCanvasBase64 = (img, imgWidth, imgHeight, isCover) => {
+    const canvas = document.createElement('canvas');
+    const isLandscape = imgWidth > imgHeight;
+    const canvasWidth = isLandscape ? 1782 : 1260;
+    const canvasHeight = isLandscape ? 1260 : 1782;
+    
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    const ctx = canvas.getContext('2d');
+    
+    // Fill dark background like the webpage
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    
+    if (isCover) {
+        // Landscape (cover)
+        const scale = Math.max(canvasWidth / imgWidth, canvasHeight / imgHeight);
+        const drawW = imgWidth * scale;
+        const drawH = imgHeight * scale;
+        const drawX = (canvasWidth - drawW) / 2;
+        const drawY = (canvasHeight - drawH) / 2;
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    } else {
+        // Portrait (contain with ambient blur)
+        ctx.save();
+        ctx.filter = 'blur(40px) brightness(60%) saturate(120%)';
+        const bgScale = Math.max(canvasWidth / imgWidth, canvasHeight / imgHeight) * 1.1;
+        const bgW = imgWidth * bgScale;
+        const bgH = imgHeight * bgScale;
+        ctx.drawImage(img, (canvasWidth - bgW) / 2, (canvasHeight - bgH) / 2, bgW, bgH);
+        ctx.restore();
+        
+        // Draw crisp image
+        const scale = Math.min(canvasWidth / imgWidth, canvasHeight / imgHeight);
+        const drawW = imgWidth * scale;
+        const drawH = imgHeight * scale;
+        const drawX = (canvasWidth - drawW) / 2;
+        const drawY = (canvasHeight - drawH) / 2;
+        
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 40;
+        ctx.fillRect(drawX, drawY, drawW, drawH); 
+        ctx.restore();
+        
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+    }
+    
+    // Compress heavily to keep PDF small
+    return {
+        base64: canvas.toDataURL('image/jpeg', 0.6),
+        isLandscape
+    };
+};
+
+// ... (Helper function to generate offline vanilla HTML flipbook)
+const generateOfflineFlipbookHTML = (photoData, eventName) => {
+    const title = eventName || 'Photo Flipbook';
+    
+    // Generate page HTML strings
+    let pagesHtml = '';
+    
+    // Cover Page
+    pagesHtml += `
+    <div class="page page-cover page-cover-top">
+        <div class="page-content">
+            <h2 style="font-size: 3rem; color: #fff; margin-bottom: 1rem; width: 100%; word-wrap: break-word;">${title}</h2>
+            <div style="width: 100%; height: 2px; background: rgba(255,255,255,0.2); margin-bottom: 2rem;"></div>
+            <p style="text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.5);">${photoData.length} Memories</p>
+        </div>
+    </div>
+    <div class="page">
+        <div class="page-content" style="background-color: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #94a3b8;">
+            <h2>Open to begin</h2>
+        </div>
+    </div>`;
+
+    // Photo Pages using embedded base64
+    photoData.forEach((data) => {
+        pagesHtml += `
+        <div class="page">
+            <div class="page-content photo-page">
+                <div class="ambient-bg" style="background-image: url('${data.base64}')"></div>
+                <img src="${data.base64}" alt="Photo" class="photo-img" />
+            </div>
+        </div>`;
+    });
+
+    // Back Cover
+    pagesHtml += `
+    <div class="page page-cover page-cover-bottom">
+        <div class="page-content">
+            <h2>The End</h2>
+        </div>
+    </div>`;
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${title}</title>
+    <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0F172A;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.5px, transparent 1.5px);
+            background-size: 32px 32px;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        .flipbook-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100vh;
+            padding: 40px;
+            box-sizing: border-box;
+        }
+
+        .flip-book {
+            box-shadow: 0 0 100px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);
+            border-radius: 4px;
+        }
+
+        .page {
+            background-color: #fff;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2) inset;
+        }
+
+        .page-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .page-cover {
+            background-color: #1E293B;
+            background-image: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+            color: #fff;
+            border-left: solid 1px rgba(255, 255, 255, 0.1);
+            border-right: solid 1px rgba(0, 0, 0, 0.5);
+        }
+
+        .page-cover.page-cover-top { border-radius: 6px 4px 4px 6px; }
+        .page-cover.page-cover-bottom { border-radius: 4px 6px 6px 4px; }
+        
+        .page-cover .page-content {
+             padding: 40px;
+             box-sizing: border-box;
+        }
+
+        .photo-page {
+            background: #000;
+        }
+
+        .ambient-bg {
+            position: absolute;
+            inset: -40px;
+            z-index: 1;
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            filter: blur(30px) brightness(0.6) saturate(1.2);
+            transform: scale(1.1);
+        }
+
+        .photo-img {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+        }
+
+        /* Center spine shading */
+        .page-content::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 40px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .--left .page-content::after {
+            right: 0;
+            background: linear-gradient(to right, transparent, rgba(0,0,0,0.4));
+        }
+        .--right .page-content::after {
+            left: 0;
+            background: linear-gradient(to left, transparent, rgba(0,0,0,0.4));
+        }
+
+    </style>
+</head>
+<body>
+    <div class="flipbook-container">
+        <div id="flipbook" class="flip-book">
+            ${pagesHtml}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const flipBook = new St.PageFlip(
+                document.getElementById('flipbook'),
+                {
+                    width: 500,
+                    height: 650,
+                    size: 'stretch',
+                    minWidth: 315,
+                    maxWidth: 600,
+                    minHeight: 420,
+                    maxHeight: 780,
+                    showCover: true,
+                    maxShadowOpacity: 0.5,
+                    mobileScrollSupport: false,
+                    drawShadow: true,
+                }
+            );
+            
+            flipBook.loadFromHTML(document.querySelectorAll('.page'));
+        });
+    </script>
+</body>
+</html>`;
+};
 
 /* ─── Page Component (forwardRef required by react-pageflip) ─── */
 const Page = forwardRef(({ photo, index, total, type, eventName }, ref) => {
@@ -159,7 +444,10 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     const [totalPages, setTotalPages] = useState(0);
     const [isReady, setIsReady] = useState(false);
     const [dimensions, setDimensions] = useState({ width: 500, height: 400 });
-    const [isZipping, setIsZipping] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
+    const [exportFormat, setExportFormat] = useState(null); // 'html' or 'pdf'
+    const [showExportMenu, setShowExportMenu] = useState(false);
+    const dropdownRef = useRef(null);
 
     useEffect(() => {
         const filtered = initialPhotos.filter(p => !!p);
@@ -218,6 +506,16 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
         return () => window.removeEventListener('keydown', handleKey);
     }, [onClose]);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setShowExportMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     const progress = totalPages > 1 ? currentPage / (totalPages - 1) : 0;
 
     // Helper to safely fetch images avoiding CORS blocks on S3/Cloudfront
@@ -232,104 +530,143 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
             if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
             return await res.blob();
         } catch (e) {
-            console.warn('Direct fetch failed (likely CORS), trying proxy for:', imageUrl);
-            // Fallback to a free CORS proxy
-            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
-            const res = await fetch(proxyUrl);
-            if (!res.ok) throw new Error(`Proxy HTTP error! status: ${res.status}`);
-            return await res.blob();
+            console.warn('Direct fetch failed (likely CORS), trying primary proxy for:', imageUrl);
+            try {
+                // Primary proxy
+                const proxyUrl1 = `https://corsproxy.io/?url=${encodeURIComponent(imageUrl)}`;
+                const res1 = await fetch(proxyUrl1);
+                if (!res1.ok) throw new Error(`Proxy 1 HTTP error! status: ${res1.status}`);
+                return await res1.blob();
+            } catch (e2) {
+                console.warn('Primary proxy failed, trying secondary proxy for:', imageUrl);
+                // Secondary proxy
+                const proxyUrl2 = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+                const res2 = await fetch(proxyUrl2);
+                if (!res2.ok) throw new Error(`Proxy 2 HTTP error! status: ${res2.status}`);
+                return await res2.blob();
+            }
         }
     };
 
-    const handleDownload = async () => {
-        if (currentPage === 0 || currentPage === totalPages - 1) return;
+
+
+    const fetchAllPhotosAsBlobs = async () => {
+        const blobsData = [];
         
-        const photo = photos[currentPage - 1];
-        if (!photo) return;
-        
-        const url = typeof photo === 'string' ? photo : (photo.photo_url || photo.url);
-        if (!url) return;
-        
-        try {
-            const blob = await fetchImageSafe(url);
-            const blobUrl = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
+        // Fetch sequentially to avoid rate-limiting from free public proxies
+        for (let index = 0; index < photos.length; index++) {
+            const photo = photos[index];
+            const url = typeof photo === 'string' ? photo : (photo.photo_url || photo.url);
+            if (!url) continue;
             
-            // Safe filename extraction
-            const cleanUrl = url.split('?')[0];
-            let filename = cleanUrl.substring(cleanUrl.lastIndexOf('/') + 1);
-            if (!filename || !filename.includes('.')) filename = `photo-${currentPage}.jpg`;
-            
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(blobUrl);
-        } catch (error) {
-            console.error('Error downloading image, falling back to new tab:', error);
-            window.open(url, '_blank');
+            try {
+                const blob = await fetchImageSafe(url);
+                // Get natural dimensions from image to know if it's landscape/portrait for PDF
+                const img = new Image();
+                img.src = window.URL.createObjectURL(blob);
+                await new Promise(resolve => { img.onload = resolve; });
+                
+                blobsData.push({
+                    blob,
+                    width: img.naturalWidth,
+                    height: img.naturalHeight,
+                    index
+                });
+                
+                window.URL.revokeObjectURL(img.src);
+                
+                // Small delay to be polite to proxies
+                await new Promise(r => setTimeout(r, 100));
+            } catch (e) {
+                console.error(`Failed to fetch photo ${index + 1}:`, e);
+            }
         }
+
+        return blobsData;
     };
 
-    const handleDownloadAll = async () => {
-        if (isZipping || photos.length === 0) return;
-        setIsZipping(true);
+    const handleExportHTML = async () => {
+        if (isExporting || photos.length === 0) return;
+        setIsExporting(true);
+        setExportFormat('html');
+        setShowExportMenu(false);
 
         try {
-            const zip = new JSZip();
-            const folderName = eventName ? `${eventName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_photos` : 'flipbook_photos';
-            const imgFolder = zip.folder(folderName);
+            const baseName = eventName ? `${eventName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}` : 'flipbook';
             
-            // Fetch images in chunks of 5 to avoid overwhelming the browser or the proxy
-            const chunkArray = (array, size) => {
-                const results = [];
-                for (let i = 0; i < array.length; i += size) {
-                    results.push(array.slice(i, i + size));
-                }
-                return results;
-            };
+            const blobsData = await fetchAllPhotosAsBlobs();
+            if (blobsData.length === 0) throw new Error("No images could be downloaded.");
 
-            const chunks = chunkArray(photos, 5);
-            let processedCount = 0;
-
-            for (const chunk of chunks) {
-                await Promise.all(chunk.map(async (photo, chunkIdx) => {
-                    const index = processedCount + chunkIdx;
-                    const url = typeof photo === 'string' ? photo : (photo.photo_url || photo.url);
-                    if (!url) return;
-                    
-                    try {
-                        const blob = await fetchImageSafe(url);
-                        
-                        // Safe extension parsing
-                        const cleanUrl = url.split('?')[0];
-                        let extension = cleanUrl.includes('.') ? cleanUrl.split('.').pop().toLowerCase() : 'jpg';
-                        if (extension.length > 4 || extension.includes('/')) extension = 'jpg';
-                        
-                        const filename = `photo_${String(index + 1).padStart(3, '0')}.${extension}`;
-                        imgFolder.file(filename, blob);
-                    } catch (e) {
-                        console.error(`Failed to fetch photo ${index + 1}:`, e);
-                    }
-                }));
-                processedCount += chunk.length;
+            // Convert to base64
+            const photoData = [];
+            for (const item of blobsData) {
+                const base64 = await blobToBase64(item.blob);
+                photoData.push({ base64 });
             }
             
-            // Check if folder is actually empty
-            const filesInFolder = Object.keys(imgFolder.files).length;
-            if (filesInFolder === 0) {
-                throw new Error("No images could be downloaded.");
-            }
-            
-            const content = await zip.generateAsync({ type: 'blob' });
-            saveAs(content, `${folderName}.zip`);
+            // Generate and inject offline HTML index
+            const offlineHtml = generateOfflineFlipbookHTML(photoData, eventName);
+            const blob = new Blob([offlineHtml], { type: "text/html;charset=utf-8" });
+            saveAs(blob, `${baseName}_interactive.html`);
             
         } catch (error) {
-            console.error('Error creating zip file:', error);
-            alert('Failed to download full flipbook. Please try downloading individual photos.');
+            console.error('Error creating HTML export:', error);
+            alert('Failed to generate interactive HTML. Please try downloading individual photos.');
         } finally {
-            setIsZipping(false);
+            setIsExporting(false);
+            setExportFormat(null);
+        }
+    };
+
+    const handleExportPDF = async () => {
+        if (isExporting || photos.length === 0) return;
+        setIsExporting(true);
+        setExportFormat('pdf');
+        setShowExportMenu(false);
+
+        try {
+            const baseName = eventName ? `${eventName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}` : 'album';
+            
+            const blobsData = await fetchAllPhotosAsBlobs();
+            if (blobsData.length === 0) throw new Error("No images could be downloaded.");
+
+            const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            
+            // Generate Cover Page to match UI
+            const coverBase64 = generateCoverCanvasBase64(eventName || 'Photo Album', blobsData.length);
+            pdf.addImage(coverBase64, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+            
+            for (let i = 0; i < blobsData.length; i++) {
+                const item = blobsData[i];
+                
+                // Create temp image to draw on canvas
+                const img = new Image();
+                img.src = window.URL.createObjectURL(item.blob);
+                await new Promise(resolve => { img.onload = resolve; });
+                
+                // If width > height, use 'cover' logic, else use 'contain' with blur logic
+                const shouldCover = item.width > item.height;
+                
+                const { base64, isLandscape } = generatePDFCanvasBase64(img, item.width, item.height, shouldCover);
+                window.URL.revokeObjectURL(img.src);
+                
+                const pdfOrientation = isLandscape ? 'l' : 'p';
+                const pageWidth = isLandscape ? 297 : 210;
+                const pageHeight = isLandscape ? 210 : 297;
+                
+                pdf.addPage('a4', pdfOrientation);
+                // Canvas is exactly identical ratio to A4 (1920x1080 / 1080x1920 matches perfectly)
+                pdf.addImage(base64, 'JPEG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+            }
+            
+            pdf.save(`${baseName}_photos.pdf`);
+            
+        } catch (error) {
+            console.error('Error creating PDF export:', error);
+            alert('Failed to generate PDF album. Please try downloading individual photos.');
+        } finally {
+            setIsExporting(false);
+            setExportFormat(null);
         }
     };
 
@@ -413,38 +750,76 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
 
                 {/* Right side actions */}
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem' }}>
-                    <button
-                        onClick={handleDownloadAll}
-                        disabled={isZipping || photos.length === 0}
-                        style={{
-                            background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)',
-                            color: '#e0e7ff', cursor: isZipping ? 'progress' : 'pointer', padding: '0.35rem 0.8rem', borderRadius: '6px',
-                            display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s',
-                            fontSize: '0.82rem', fontWeight: '600',
-                            opacity: (isZipping || photos.length === 0) ? 0.6 : 1
-                        }}
-                        onMouseEnter={e => { if (!isZipping) { e.currentTarget.style.background = 'rgba(99,102,241,0.25)'; e.currentTarget.style.color = '#fff'; } }}
-                        onMouseLeave={e => { if (!isZipping) { e.currentTarget.style.background = 'rgba(99,102,241,0.15)'; e.currentTarget.style.color = '#e0e7ff'; } }}
-                    >
-                        {isZipping ? <Loader2 size={15} className="animate-spin" /> : <PackageOpen size={15} />}
-                        {isZipping ? 'Zipping...' : 'Download All'}
-                    </button>
-
-                    {currentPage > 0 && currentPage < totalPages - 1 && (
+                    
+                    {/* Export Dropdown Container */}
+                    <div style={{ position: 'relative' }} ref={dropdownRef}>
                         <button
-                            onClick={handleDownload}
+                            onClick={() => setShowExportMenu(!showExportMenu)}
+                            disabled={isExporting || photos.length === 0}
                             style={{
-                                background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)',
-                                color: 'rgba(255,255,255,0.7)', cursor: 'pointer', padding: '0.35rem 0.8rem', borderRadius: '6px',
+                                background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)',
+                                color: '#e0e7ff', cursor: isExporting ? 'progress' : 'pointer', padding: '0.35rem 0.6rem 0.35rem 0.8rem', borderRadius: '6px',
                                 display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s',
                                 fontSize: '0.82rem', fontWeight: '600',
+                                opacity: (isExporting || photos.length === 0) ? 0.6 : 1
                             }}
-                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
-                            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
+                            onMouseEnter={e => { if (!isExporting && !showExportMenu) { e.currentTarget.style.background = 'rgba(99,102,241,0.25)'; e.currentTarget.style.color = '#fff'; } }}
+                            onMouseLeave={e => { if (!isExporting && !showExportMenu) { e.currentTarget.style.background = 'rgba(99,102,241,0.15)'; e.currentTarget.style.color = '#e0e7ff'; } }}
                         >
-                            <Download size={15} /> Download
+                            {isExporting ? <Loader2 size={15} className="animate-spin" /> : <PackageOpen size={15} />}
+                            {isExporting ? `Exporting ${exportFormat?.toUpperCase()}...` : 'Export Album'}
+                            <ChevronDown size={14} style={{ marginLeft: '4px', transform: showExportMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                         </button>
-                    )}
+
+                        {/* Dropdown Menu */}
+                        {showExportMenu && !isExporting && (
+                            <div style={{
+                                position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                                background: 'rgba(15,23,42,0.95)',
+                                backdropFilter: 'blur(16px)',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                borderRadius: '8px',
+                                padding: '0.5rem',
+                                minWidth: '200px',
+                                boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5), 0 8px 10px -6px rgba(0,0,0,0.3)',
+                                zIndex: 50,
+                                display: 'flex', flexDirection: 'column', gap: '4px'
+                            }}>
+                                <button
+                                    onClick={handleExportPDF}
+                                    style={{
+                                        width: '100%', display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                        padding: '0.6rem 0.75rem', background: 'transparent',
+                                        border: 'none', borderRadius: '4px', color: '#f1f5f9',
+                                        cursor: 'pointer', textAlign: 'left',
+                                        fontSize: '0.85rem', fontWeight: '500', transition: 'background 0.2s'
+                                    }}
+                                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                >
+                                    <FileText size={16} color="#ef4444" />
+                                    Export as PDF Album
+                                </button>
+                                <button
+                                    onClick={handleExportHTML}
+                                    style={{
+                                        width: '100%', display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                        padding: '0.6rem 0.75rem', background: 'transparent',
+                                        border: 'none', borderRadius: '4px', color: '#f1f5f9',
+                                        cursor: 'pointer', textAlign: 'left',
+                                        fontSize: '0.85rem', fontWeight: '500', transition: 'background 0.2s'
+                                    }}
+                                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                                >
+                                    <FileCode2 size={16} color="#3b82f6" />
+                                    Export Interactive HTML
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+
                     <button
                         onClick={onClose}
                         style={{
