@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Stage, Layer, Image as KonvaImage, Transformer, Rect } from 'react-konva';
-import useImage from 'use-image';
-import { X, Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2, BringToFront, SendToBack, Trash2, Maximize, PlusSquare } from 'lucide-react';
+import { Stage, Layer, Image as KonvaImage, Transformer, Rect, Text as KonvaText } from 'react-konva';
+import { X, Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2, BringToFront, SendToBack, Trash2, Maximize, PlusSquare, Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
 import { useToast } from '../../../../context/ToastContext';
 import { motion } from 'framer-motion';
+import COLLAGE_TEMPLATES from './collageTemplates';
 
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1080;
@@ -22,20 +22,193 @@ const TOKENS = {
     }
 };
 
+// Mini preview renderer for templates in the sidebar
+const TemplatePreview = ({ template, onClick, isActive }) => {
+    const previewW = 120;
+    const previewH = previewW * (template.height / template.width);
+    const sx = previewW / template.width;
+    const sy = previewH / template.height;
+    
+    return (
+        <div 
+            onClick={onClick}
+            style={{
+                cursor: 'pointer',
+                border: isActive ? `2px solid ${TOKENS.colors.primary}` : '2px solid #E2E8F0',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                transition: 'all 0.15s',
+                background: 'white',
+                boxShadow: isActive ? '0 0 0 2px rgba(99,102,241,0.2)' : 'none',
+            }}
+        >
+            <Stage width={previewW} height={previewH} style={{ display: 'block' }}>
+                <Layer>
+                    <Rect x={0} y={0} width={previewW} height={previewH} fill="white" />
+                    {template.layers.map((layer, i) => {
+                        if (layer.type === 'image') {
+                            return (
+                                <Rect
+                                    key={i}
+                                    x={layer.x * sx}
+                                    y={layer.y * sy}
+                                    width={layer.width * sx}
+                                    height={layer.height * sy}
+                                    fill="#E2E8F0"
+                                    stroke="#CBD5E1"
+                                    strokeWidth={0.5}
+                                    cornerRadius={2}
+                                />
+                            );
+                        }
+                        if (layer.type === 'text') {
+                            return (
+                                <KonvaText
+                                    key={i}
+                                    x={layer.x * sx}
+                                    y={layer.y * sy}
+                                    text={layer.text}
+                                    fontSize={Math.max(5, (layer.fontSize || 16) * sx)}
+                                    fill={layer.fill || '#1E293B'}
+                                    fontStyle={layer.fontStyle || 'normal'}
+                                />
+                            );
+                        }
+                        return null;
+                    })}
+                </Layer>
+            </Stage>
+            <div style={{ padding: '4px 6px', fontSize: '0.65rem', fontWeight: '600', color: TOKENS.colors.text, textAlign: 'center', borderTop: '1px solid #F1F5F9' }}>
+                {template.name}
+            </div>
+        </div>
+    );
+};
+
+// Helper to safely fetch images avoiding CORS blocks on S3/Cloudfront
+const fetchImageSafe = async (imageUrl) => {
+    // Bypass browser cache which may have stored the image without CORS headers from a standard <img> tag
+    const cacheBustedUrl = imageUrl.includes('?') 
+        ? `${imageUrl}&cors_t=${Date.now()}` 
+        : `${imageUrl}?cors_t=${Date.now()}`;
+        
+    try {
+        const res = await fetch(cacheBustedUrl, { mode: 'cors' });
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        return await res.blob();
+    } catch (e) {
+        console.warn('Direct fetch failed (likely CORS), trying primary proxy for:', imageUrl);
+        try {
+            // Primary proxy
+            const proxyUrl1 = `https://corsproxy.io/?url=${encodeURIComponent(imageUrl)}`;
+            const res1 = await fetch(proxyUrl1);
+            if (!res1.ok) throw new Error(`Proxy 1 HTTP error! status: ${res1.status}`);
+            return await res1.blob();
+        } catch (e2) {
+            console.warn('Primary proxy failed, trying secondary proxy for:', imageUrl);
+            // Secondary proxy
+            const proxyUrl2 = `https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`;
+            const res2 = await fetch(proxyUrl2);
+            if (!res2.ok) throw new Error(`Proxy 2 HTTP error! status: ${res2.status}`);
+            return await res2.blob();
+        }
+    }
+};
+
 const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange }) => {
     const shapeRef = useRef();
     const trRef = useRef();
+    const [image, setImage] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
     
-    // Bypass CORS caching issues
-    const safeUrl = imageElem.url.includes('?') ? `${imageElem.url}&cors_t=${Date.now()}` : `${imageElem.url}?cors_t=${Date.now()}`;
-    const [image] = useImage(safeUrl, 'anonymous');
+    useEffect(() => {
+        let isMounted = true;
+        let objectUrl = null;
+
+        const loadImg = async () => {
+            try {
+                const blob = await fetchImageSafe(imageElem.url);
+                if (!isMounted) return;
+                
+                objectUrl = window.URL.createObjectURL(blob);
+                const img = new window.Image();
+                img.src = objectUrl;
+                img.onload = () => {
+                    if (isMounted) {
+                        setImage(img);
+                        setIsLoading(false);
+                        
+                        if (!shapeProps.naturalWidth) {
+                            const nW = img.naturalWidth || 1;
+                            const nH = img.naturalHeight || 1;
+                            const imgRatio = nW / nH;
+                            
+                            // Use existing slot dimensions as the container bounds
+                            const containerW = shapeProps.width || 300;
+                            const containerH = shapeProps.height || 300;
+                            const containerRatio = containerW / containerH;
+                            
+                            // Object-fit: contain within the slot
+                            let fitW, fitH;
+                            if (imgRatio > containerRatio) {
+                                fitW = containerW;
+                                fitH = containerW / imgRatio;
+                            } else {
+                                fitH = containerH;
+                                fitW = containerH * imgRatio;
+                            }
+                            
+                            // Center within original slot bounds
+                            const xOffset = (containerW - fitW) / 2;
+                            const yOffset = (containerH - fitH) / 2;
+                            
+                            onChange({
+                                ...shapeProps,
+                                naturalWidth: nW,
+                                naturalHeight: nH,
+                                x: (shapeProps.x || 0) + xOffset,
+                                y: (shapeProps.y || 0) + yOffset,
+                                width: Math.max(50, fitW),
+                                height: Math.max(50, fitH),
+                            });
+                        }
+                    }
+                };
+            } catch (err) {
+                console.error("Failed to load image for canvas:", err);
+                if (isMounted) setIsLoading(false);
+            }
+        };
+
+        loadImg();
+
+        return () => {
+            isMounted = false;
+            if (objectUrl) {
+                window.URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [imageElem.url]);
 
     useEffect(() => {
-        if (isSelected && trRef.current) {
+        if (isSelected && trRef.current && image) {
             trRef.current.nodes([shapeRef.current]);
             trRef.current.getLayer().batchDraw();
         }
-    }, [isSelected]);
+    }, [isSelected, image]);
+
+    if (!image) {
+        // Return invisible placeholder while loading blob
+        return (
+            <Rect 
+                {...shapeProps} 
+                fill="#E2E8F0"
+                stroke="#CBD5E1"
+                strokeWidth={2}
+                dash={[5, 10]}
+            />
+        );
+    }
 
     return (
         <React.Fragment>
@@ -73,7 +246,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange }) => 
             {isSelected && (
                 <Transformer
                     ref={trRef}
-                    keepRatio={true} // Essential for photos
+                    keepRatio={false} // Allow free stretching
                     boundBoxFunc={(oldBox, newBox) => {
                         if (newBox.width < 20 || newBox.height < 20) {
                             return oldBox;
@@ -89,71 +262,76 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange }) => 
 
 const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => {
     const [images, setImages] = useState([]);
+    const [availablePhotos, setAvailablePhotos] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
     const [scale, setScale] = useState(0.5); // Dynamic zoom scale for the viewer
     const [gap, setGap] = useState(20);
+    const [activeLayoutCols, setActiveLayoutCols] = useState(null);
     const stageRef = useRef(null);
     const containerRef = useRef(null);
     const { addToast } = useToast();
 
-    // Auto layout functions
-    const applyGridLayout = useCallback((cols, gapSize) => {
-        if (images.length === 0) return;
+    // Auto layout pure function
+    const applyGridLayout = useCallback((cols, gapSize, currentImages) => {
+        if (currentImages.length === 0) return currentImages;
         const totalGapX = (cols + 1) * gapSize;
         const widthPerCell = (CANVAS_WIDTH - totalGapX) / cols;
-        const rows = Math.ceil(images.length / cols);
+        const rows = Math.ceil(currentImages.length / cols);
         const totalGapY = (rows + 1) * gapSize;
         const heightPerCell = (CANVAS_HEIGHT - totalGapY) / Math.max(rows, 1);
 
-        const newImages = images.map((img, i) => {
+        return currentImages.map((img, i) => {
             const col = i % cols;
             const row = Math.floor(i / cols);
+            
+            let drawW = widthPerCell;
+            let drawH = heightPerCell;
+            
+            if (img.naturalWidth && img.naturalHeight) {
+                const imgRatio = img.naturalWidth / img.naturalHeight;
+                const cellRatio = widthPerCell / heightPerCell;
+                if (imgRatio > cellRatio) {
+                    drawH = widthPerCell / imgRatio;
+                } else {
+                    drawW = heightPerCell * imgRatio;
+                }
+            }
+
+            const xOffset = (widthPerCell - drawW) / 2;
+            const yOffset = (heightPerCell - drawH) / 2;
+
             return {
                 ...img,
-                x: gapSize + col * (widthPerCell + gapSize),
-                y: gapSize + row * (heightPerCell + gapSize),
-                width: widthPerCell,
-                height: heightPerCell,
+                x: gapSize + col * (widthPerCell + gapSize) + xOffset,
+                y: gapSize + row * (heightPerCell + gapSize) + yOffset,
+                width: Math.max(10, drawW),
+                height: Math.max(10, drawH),
                 rotation: 0
             };
         });
-        setImages(newImages);
-        setSelectedId(null);
-    }, [images]);
+    }, []);
 
     const handleAutoLayoutSelected = (layoutType) => {
-        if (layoutType === 'grid2') applyGridLayout(2, gap);
-        else if (layoutType === 'grid3') applyGridLayout(3, gap);
-        else if (layoutType === 'grid4') applyGridLayout(4, gap);
-        // Additional creative layouts could be added here
+        let cols = 2;
+        if (layoutType === 'grid3') cols = 3;
+        if (layoutType === 'grid4') cols = 4;
+        
+        setActiveLayoutCols(cols);
+        setImages(prev => applyGridLayout(cols, gap, prev));
+        setSelectedId(null);
     };
 
-    // Load initial photos into grid3 by default on mount
+    // Load initial photos on mount
     useEffect(() => {
-        const initialValid = initialPhotos.filter(p => !!p).slice(0, 12); // Limit for sane initial grid
-        const cols = 3;
-        const gapSize = 20;
-        const totalGapX = (cols + 1) * gapSize;
-        const widthPerCell = (CANVAS_WIDTH - totalGapX) / cols;
-        const rows = Math.ceil(initialValid.length / cols);
-        const totalGapY = (rows + 1) * gapSize;
-        const heightPerCell = (CANVAS_HEIGHT - totalGapY) / Math.max(rows, 1);
-
-        const loadedImages = initialValid.map((url, i) => {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            return {
-                id: uuidv4(),
-                url: typeof url === 'string' ? url : (url.photo_url || url.url),
-                x: gapSize + col * (widthPerCell + gapSize),
-                y: gapSize + row * (heightPerCell + gapSize),
-                width: widthPerCell,
-                height: heightPerCell,
-                rotation: 0,
-            };
-        });
-        setImages(loadedImages);
+        const initialValid = initialPhotos.filter(p => !!p).map(url => ({
+            id: uuidv4(),
+            url: typeof url === 'string' ? url : (url.photo_url || url.url)
+        }));
+        setAvailablePhotos(initialValid);
+        
+        // Start with an empty canvas so the user can select exactly what they want
+        setImages([]);
     }, [initialPhotos]);
 
     // Fit canvas scale to window perfectly
@@ -221,6 +399,124 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
         setImages(images.filter(img => img.id !== selectedId));
         setSelectedId(null);
     }
+
+    const togglePhoto = (photo) => {
+        const exists = images.find(img => img.id === photo.id);
+        if (exists) {
+            setImages(images.filter(img => img.id !== photo.id));
+            if (selectedId === photo.id) setSelectedId(null);
+        } else {
+            // Add to center
+            const staggerX = (Math.random() * 100) - 50;
+            const staggerY = (Math.random() * 100) - 50;
+            const newImg = {
+                id: photo.id,
+                url: photo.url,
+                x: (CANVAS_WIDTH / 2) - 150 + staggerX,
+                y: (CANVAS_HEIGHT / 2) - 150 + staggerY,
+                width: 300,
+                height: 300,
+                rotation: 0
+            };
+            setImages(prev => [...prev, newImg]);
+            setSelectedId(photo.id);
+            setActiveLayoutCols(null); // Custom addition breaks auto layout grid
+        }
+    };
+
+    const applyTemplate = (template) => {
+        const imageSlots = template.layers.filter(l => l.type === 'image');
+        const textSlots  = template.layers.filter(l => l.type === 'text');
+        
+        // Map available photos into the image slots sequentially
+        const newImages = imageSlots.map((slot, i) => {
+            // Cycle through available photos if we have fewer than slots
+            const photo = availablePhotos.length > 0 
+                ? availablePhotos[i % availablePhotos.length] 
+                : null;
+            
+            return {
+                id: photo ? photo.id : uuidv4(),
+                url: photo ? photo.url : '',
+                x: slot.x,
+                y: slot.y,
+                width: slot.width,
+                height: slot.height,
+                rotation: 0,
+                isTemplateSlot: true,
+            };
+        }).filter(img => img.url); // Only include ones with actual photos
+
+        // Add text layers as special entries
+        const textImages = textSlots.map(slot => ({
+            id: uuidv4(),
+            type: 'text',
+            text: slot.text,
+            fontSize: slot.fontSize || 24,
+            fontStyle: slot.fontStyle || 'normal',
+            fill: slot.fill || '#1E293B',
+            x: slot.x,
+            y: slot.y,
+            rotation: 0,
+        }));
+
+        setImages([...newImages, ...textImages]);
+        setSelectedId(null);
+        setActiveLayoutCols(null);
+    };
+
+    const applyCrop = (ratioType) => {
+        if (!selectedId) return;
+        const items = images.slice();
+        const idx = items.findIndex(i => i.id === selectedId);
+        if (idx === -1) return;
+
+        const img = { ...items[idx] };
+        if (!img.naturalWidth || !img.naturalHeight) return;
+
+        const nW = img.naturalWidth;
+        const nH = img.naturalHeight;
+        let crop = undefined;
+        let newW = img.width;
+        let newH = img.height;
+
+        if (ratioType === 'reset') {
+            crop = undefined;
+            // Best effort to restore natural layout
+            newH = img.width / (nW / nH);
+        } else {
+            let targetRatio = 1; // square
+            if (ratioType === 'portrait') targetRatio = 4 / 5;
+            if (ratioType === 'landscape') targetRatio = 16 / 9;
+
+            const imageRatio = nW / nH;
+            let cropW = nW;
+            let cropH = nH;
+
+            // Fit crop box completely inside natural image bounds
+            if (imageRatio > targetRatio) {
+                cropW = nH * targetRatio;
+                cropH = nH;
+            } else {
+                cropH = nW / targetRatio;
+                cropW = nW;
+            }
+
+            crop = {
+                x: (nW - cropW) / 2, // Center crop perfectly
+                y: (nH - cropH) / 2,
+                width: cropW,
+                height: cropH
+            };
+
+            // Shape visual canvas box to match this perfect new ratio
+            newH = img.width / targetRatio;
+        }
+
+        items[idx] = { ...img, crop, width: newW, height: newH };
+        setImages(items);
+        setActiveLayoutCols(null);
+    };
 
     const handleExport = () => {
         if (!stageRef.current) return;
@@ -338,7 +634,29 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                         <button onClick={handleDelete} disabled={!selectedId} style={{ width: '100%', marginTop: '0.5rem', background: selectedId ? '#FEE2E2' : '#F1F5F9', color: selectedId ? '#EF4444' : '#94A3B8', border: 'none', padding: '0.75rem', borderRadius: '8px', cursor: selectedId ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: '600' }}>
                             <Trash2 size={16} /> Delete Photo
                         </button>
-                        {!selectedId && <p style={{ fontSize: '0.75rem', color: TOKENS.colors.textDim, marginTop: '0.75rem', textAlign: 'center' }}>Click a photo on the canvas to select it for editing.</p>}
+                        
+                        {/* Crop Tools */}
+                        <div style={{ marginTop: '1.5rem', opacity: selectedId ? 1 : 0.5, pointerEvents: selectedId ? 'auto' : 'none' }}>
+                            <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '0.75rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                <Crop size={14} /> Crop Shape
+                            </h3>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                                <button onClick={() => applyCrop('square')} style={btnStyle(false)}>
+                                    <Square size={16} /> 1:1
+                                </button>
+                                <button onClick={() => applyCrop('portrait')} style={btnStyle(false)}>
+                                    <RectangleVertical size={16} /> 4:5
+                                </button>
+                                <button onClick={() => applyCrop('landscape')} style={btnStyle(false)}>
+                                    <RectangleHorizontal size={16} /> 16:9
+                                </button>
+                                <button onClick={() => applyCrop('reset')} style={btnStyle(false)}>
+                                    <RotateCcw size={16} /> Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        {!selectedId && <p style={{ fontSize: '0.75rem', color: TOKENS.colors.textDim, marginTop: '1rem', textAlign: 'center' }}>Click a photo on the canvas to select it for editing.</p>}
                     </div>
 
                     <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
@@ -360,9 +678,68 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                                 <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, margin: 0, fontWeight: '700' }}>Generation Gap</h3>
                                 <span style={{ fontSize: '0.8rem', fontWeight: '600', color: TOKENS.colors.primary }}>{gap}px</span>
                             </div>
-                            <input type="range" min="0" max="150" value={gap} onChange={(e) => setGap(parseInt(e.target.value))} style={{ width: '100%', accentColor: TOKENS.colors.primary, cursor: 'pointer' }} />
+                            <input type="range" min="0" max="150" value={gap} onChange={(e) => {
+                                const newGap = parseInt(e.target.value);
+                                setGap(newGap);
+                                if (activeLayoutCols) {
+                                    setImages(prev => applyGridLayout(activeLayoutCols, newGap, prev));
+                                }
+                            }} style={{ width: '100%', accentColor: TOKENS.colors.primary, cursor: 'pointer' }} />
                         </div>
                         <p style={{ fontSize: '0.7rem', color: TOKENS.colors.textDim, marginTop: '0.75rem', lineHeight: 1.4 }}>Tip: Once photos are generated onto the Canvas, you can freely drag, resize, and rotate them!</p>
+                    </div>
+                    
+                    <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
+
+                    {/* Design Templates */}
+                    <div>
+                        <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <Palette size={14} /> Design Templates
+                        </h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                            {COLLAGE_TEMPLATES.map(t => (
+                                <TemplatePreview 
+                                    key={t.id} 
+                                    template={t} 
+                                    onClick={() => applyTemplate(t)}
+                                    isActive={false}
+                                />
+                            ))}
+                        </div>
+                        {availablePhotos.length === 0 && (
+                            <p style={{ fontSize: '0.7rem', color: '#EF4444', marginTop: '0.75rem', lineHeight: 1.4 }}>Add photos from the cluster below before applying a template.</p>
+                        )}
+                    </div>
+                    
+                    <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
+
+                    {/* Cluster Photos */}
+                    <div>
+                        <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700' }}>Cluster Photos ({images.length}/{availablePhotos.length})</h3>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                            {availablePhotos.map(photo => {
+                                const isAdded = images.some(img => img.id === photo.id);
+                                return (
+                                    <div 
+                                        key={photo.id} 
+                                        onClick={() => togglePhoto(photo)}
+                                        style={{ 
+                                            aspectRatio: '1', 
+                                            borderRadius: '6px', 
+                                            overflow: 'hidden', 
+                                            cursor: 'pointer',
+                                            border: isAdded ? `2px solid ${TOKENS.colors.primary}` : '2px solid transparent',
+                                            opacity: isAdded ? 1 : 0.6,
+                                            transition: 'all 0.1s',
+                                            backgroundImage: `url(${photo.url})`,
+                                            backgroundSize: 'cover',
+                                            backgroundPosition: 'center',
+                                            pointerEvents: 'auto'
+                                        }} 
+                                    />
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
 
@@ -404,20 +781,47 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                                     fill="white"
                                 />
 
-                                {images.map((img, i) => (
-                                    <URLImage
-                                        key={img.id}
-                                        imageElem={img}
-                                        shapeProps={img}
-                                        isSelected={img.id === selectedId}
-                                        onSelect={() => setSelectedId(img.id)}
-                                        onChange={(newAttrs) => {
-                                            const imgs = images.slice();
-                                            imgs[i] = newAttrs;
-                                            setImages(imgs);
-                                        }}
-                                    />
-                                ))}
+                                {images.map((img, i) => {
+                                    // Render text layers differently
+                                    if (img.type === 'text') {
+                                        return (
+                                            <KonvaText
+                                                key={img.id}
+                                                x={img.x}
+                                                y={img.y}
+                                                text={img.text}
+                                                fontSize={img.fontSize || 24}
+                                                fontStyle={img.fontStyle || 'normal'}
+                                                fill={img.fill || '#1E293B'}
+                                                draggable
+                                                rotation={img.rotation || 0}
+                                                onClick={() => setSelectedId(img.id)}
+                                                onTap={() => setSelectedId(img.id)}
+                                                onDragEnd={(e) => {
+                                                    const imgs = images.slice();
+                                                    imgs[i] = { ...img, x: e.target.x(), y: e.target.y() };
+                                                    setImages(imgs);
+                                                }}
+                                            />
+                                        );
+                                    }
+                                    
+                                    return (
+                                        <URLImage
+                                            key={img.id}
+                                            imageElem={img}
+                                            shapeProps={img}
+                                            isSelected={img.id === selectedId}
+                                            onSelect={() => setSelectedId(img.id)}
+                                            onChange={(newAttrs) => {
+                                                const imgs = images.slice();
+                                                imgs[i] = newAttrs;
+                                                setImages(imgs);
+                                                setActiveLayoutCols(null);
+                                            }}
+                                        />
+                                    );
+                                })}
                             </Layer>
                         </Stage>
                     </div>
