@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft
+    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -126,7 +126,10 @@ const OrganizerDashboard = () => {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadHistory, setUploadHistory] = useState([]);
+    const [uploadStats, setUploadStats] = useState({ totalFiles: 0, uploadedFiles: 0 });
+    const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef(null);
+    const folderInputRef = useRef(null);
     const { addToast } = useToast();
 
     React.useEffect(() => {
@@ -282,29 +285,68 @@ const OrganizerDashboard = () => {
         fileInputRef.current?.click();
     };
 
-    const handleUpload = async (e) => {
-        const files = e.target.files;
-        if (!files?.length || !activeEvent) return;
+    const handleFileSelect = async (e, isFolder = false) => {
+        const rawFiles = e.target.files;
+        if (!rawFiles?.length || !activeEvent) return;
+
+        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+        const validFiles = Array.from(rawFiles).filter(file => {
+            const lowerName = file.name.toLowerCase();
+            return allowedExtensions.some(ext => lowerName.endsWith(ext));
+        });
+
+        if (validFiles.length === 0) {
+            addToast('No valid images. Allowed: .jpg, .jpeg, .png, .webp', 'error');
+            return;
+        }
 
         setIsUploading(true);
         setUploadProgress(0);
+        setUploadStats({ totalFiles: validFiles.length, uploadedFiles: 0 });
 
         try {
-            const folderName = `Upload_${new Date().toISOString().split('T')[0]}_${files.length}`;
+            const folderName = isFolder
+                ? validFiles[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
+                : `Upload_${new Date().toISOString().split('T')[0]}_${validFiles.length}`;
+
             await photoAPI.uploadFolder(
-                files, folderName, activeEvent.id, user?.id?.toString() || '1',
-                (percent) => setUploadProgress(percent)
+                validFiles, folderName, activeEvent.id, user?.id?.toString() || '1',
+                (percent) => {
+                    setUploadProgress(percent);
+                    setUploadStats(prev => ({
+                        ...prev,
+                        uploadedFiles: Math.floor((percent / 100) * validFiles.length)
+                    }));
+                }
             );
             loadEvents(user.id);
-            const metrics = await trainingAPI.getMetrics(activeEvent.id);
-            setTrainingMetrics(metrics);
-            addToast(`Successfully uploaded ${files.length} photos.`, "success");
+            addToast(`Successfully uploaded ${validFiles.length} photos.`, 'success');
         } catch (error) {
-            addToast(`Upload Failed: ${error.message}`, "error");
+            addToast(`Upload Failed: ${error.message}`, 'error');
         } finally {
             setIsUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
+            if (folderInputRef.current) folderInputRef.current.value = '';
         }
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        setIsDragging(false);
+        const files = e.dataTransfer?.files;
+        if (files?.length) {
+            handleFileSelect({ target: { files } }, false);
+        }
+    };
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        setIsDragging(true);
+    };
+
+    const handleDragLeave = (e) => {
+        e.preventDefault();
+        setIsDragging(false);
     };
 
     // Share Modal State
@@ -698,7 +740,8 @@ const OrganizerDashboard = () => {
                                         </div>
                                     )}
                                 </motion.button>
-                                <input type="file" ref={fileInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={handleUpload} />
+                                <input type="file" ref={fileInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, false)} />
+                                <input type="file" ref={folderInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, true)} {...{ webkitdirectory: '', directory: '' }} />
 
                                 {/* View Clusters Card */}
                                 <motion.button
@@ -727,6 +770,134 @@ const OrganizerDashboard = () => {
                                         <p style={{ color: '#64748B', fontSize: '0.85rem' }}>Review identified identities.</p>
                                     </div>
                                 </motion.button>
+                            </div>
+
+                            {/* 3. Upload Photos Section */}
+                            <div style={{
+                                background: 'white',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: '16px',
+                                padding: '1.5rem',
+                                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
+                            }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                                    <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                                        <Upload size={18} color="#6366F1" /> Upload Photos
+                                    </h3>
+                                    <span style={{ fontSize: '0.75rem', color: '#64748B', background: '#F1F5F9', padding: '0.25rem 0.75rem', borderRadius: '100px', fontWeight: '600' }}>
+                                        {uploadHistory.filter(j => !j.attendee_id).length} Uploads
+                                    </span>
+                                </div>
+
+                                {/* Drag and Drop Zone */}
+                                <div
+                                    onDrop={handleDrop}
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                    onClick={handleQuickUpload}
+                                    style={{
+                                        border: `2px dashed ${isDragging ? '#6366F1' : '#CBD5E1'}`,
+                                        borderRadius: '12px',
+                                        padding: '2rem 1rem',
+                                        textAlign: 'center',
+                                        cursor: isUploading ? 'not-allowed' : 'pointer',
+                                        background: isDragging ? '#EEF2FF' : '#FAFBFC',
+                                        transition: 'all 0.2s',
+                                        marginBottom: '1rem',
+                                        opacity: isUploading ? 0.5 : 1,
+                                        pointerEvents: isUploading ? 'none' : 'auto'
+                                    }}
+                                >
+                                    <div style={{
+                                        width: '48px', height: '48px', borderRadius: '12px',
+                                        background: isDragging ? '#C7D2FE' : '#EEF2FF',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        margin: '0 auto 0.75rem', color: '#6366F1'
+                                    }}>
+                                        <UploadCloud size={24} />
+                                    </div>
+                                    <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#1E293B', margin: '0 0 0.25rem' }}>
+                                        {isDragging ? 'Drop photos here' : 'Drag & drop photos here'}
+                                    </p>
+                                    <p style={{ fontSize: '0.8rem', color: '#94A3B8', margin: 0 }}>
+                                        or click to browse · JPG, PNG, WEBP
+                                    </p>
+                                </div>
+
+                                {/* Action Buttons Row */}
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                                    <button
+                                        onClick={handleQuickUpload}
+                                        disabled={isUploading}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                            padding: '0.75rem', borderRadius: '10px',
+                                            background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+                                            border: 'none', color: 'white', fontWeight: '600', cursor: 'pointer',
+                                            fontSize: '0.85rem',
+                                            boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)',
+                                            opacity: isUploading ? 0.5 : 1
+                                        }}
+                                    >
+                                        <ImageIcon size={16} /> Upload Photos
+                                    </button>
+                                    <button
+                                        onClick={() => folderInputRef.current?.click()}
+                                        disabled={isUploading}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                            padding: '0.75rem', borderRadius: '10px',
+                                            background: 'white',
+                                            border: '1px solid #E2E8F0', color: '#475569', fontWeight: '600', cursor: 'pointer',
+                                            fontSize: '0.85rem',
+                                            opacity: isUploading ? 0.5 : 1
+                                        }}
+                                    >
+                                        <FolderOpen size={16} /> Upload Folder
+                                    </button>
+                                </div>
+
+                                {/* Upload History Table */}
+                                {uploadHistory.filter(j => !j.attendee_id).length > 0 && (
+                                    <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+                                        <h4 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#94A3B8', fontWeight: '700', marginBottom: '0.75rem' }}>Upload History</h4>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0', maxHeight: '240px', overflowY: 'auto' }}>
+                                            {uploadHistory.filter(j => !j.attendee_id).slice(0, 10).map((job, i) => {
+                                                const status = job.status?.toLowerCase() || '';
+                                                const isDone = status === 'completed' || status === 'success' || status === 'done';
+                                                const isFailed = status === 'failed' || status === 'error';
+                                                return (
+                                                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 0', borderBottom: '1px solid #F8FAFC' }}>
+                                                        <div style={{
+                                                            width: '32px', height: '32px', borderRadius: '8px', flexShrink: 0,
+                                                            background: isDone ? '#ECFDF5' : isFailed ? '#FEF2F2' : '#EEF2FF',
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                        }}>
+                                                            <FolderOpen size={14} color={isDone ? '#059669' : isFailed ? '#DC2626' : '#6366F1'} />
+                                                        </div>
+                                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                                            <div style={{ fontSize: '0.85rem', fontWeight: '500', color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                                {job.folder_name || 'Manual Upload'}
+                                                            </div>
+                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+                                                                {job.photos_uploaded || 0} photos · {formatActivityTime(job.created_at || job.started_at)}
+                                                            </div>
+                                                        </div>
+                                                        <span style={{
+                                                            fontSize: '0.65rem', fontWeight: '700', padding: '0.2rem 0.5rem', borderRadius: '100px',
+                                                            background: isDone ? '#ECFDF5' : isFailed ? '#FEF2F2' : '#FFFBEB',
+                                                            color: isDone ? '#059669' : isFailed ? '#DC2626' : '#B45309',
+                                                            border: `1px solid ${isDone ? '#D1FAE5' : isFailed ? '#FCA5A5' : '#FDE68A'}`,
+                                                            textTransform: 'uppercase', letterSpacing: '0.03em'
+                                                        }}>
+                                                            {isDone ? 'Done' : isFailed ? 'Failed' : 'Processing'}
+                                                        </span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
