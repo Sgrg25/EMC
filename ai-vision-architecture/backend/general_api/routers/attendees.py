@@ -9,11 +9,11 @@ import uuid
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import BASE_DIR, FRONTEND_URL
-from database import execute_query, execute_insert, execute_update
+from ..config import BASE_DIR, FRONTEND_URL
+from ..database import execute_query, execute_insert, execute_update
 import numpy as np
 import cv2
-from general_api.services.face_service import face_service
+from ..services.face_service import face_service
 
 logger = logging.getLogger("attendees_router")
 
@@ -79,6 +79,23 @@ async def register_face(
         raise
     except Exception as e:
         logger.error(f"Attendee registration failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/by-event/{event_id}")
+async def get_attendees_by_event(event_id: int):
+    """Get all registered attendees for an event"""
+    try:
+        query = """
+            SELECT id, name, email, phone, created_at
+            FROM attendees
+            WHERE event_id = %s
+            ORDER BY created_at DESC
+        """
+        results = execute_query(query, (event_id,))
+        attendees = [dict(row) for row in results] if results else []
+        return {"status": "success", "attendees": attendees, "total": len(attendees)}
+    except Exception as e:
+        logger.error(f"Error fetching attendees for event {event_id}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/{attendee_id}")

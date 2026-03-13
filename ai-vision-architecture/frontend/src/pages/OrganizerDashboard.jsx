@@ -8,7 +8,7 @@ import {
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI, authAPI } from '../services/api';
+import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -367,6 +367,25 @@ const OrganizerDashboard = () => {
     // Settings Modal State
     const [showSettingsModal, setShowSettingsModal] = useState(false);
 
+    // Attendees Modal State
+    const [showAttendeesModal, setShowAttendeesModal] = useState(false);
+    const [attendeesList, setAttendeesList] = useState([]);
+    const [loadingAttendees, setLoadingAttendees] = useState(false);
+
+    const fetchAttendees = async () => {
+        if (!activeEvent) return;
+        setLoadingAttendees(true);
+        try {
+            const result = await attendeeAPI.getByEvent(activeEvent.id);
+            setAttendeesList(result.attendees || []);
+        } catch (error) {
+            addToast('Failed to load attendees.', 'error');
+            setAttendeesList([]);
+        } finally {
+            setLoadingAttendees(false);
+        }
+    };
+
     // Confirmation Modal State
     const [confirmationModal, setConfirmationModal] = useState({
         isOpen: false,
@@ -527,15 +546,39 @@ const OrganizerDashboard = () => {
 
     // --- specialized components for the new layout ---
 
-    const MetricCard = ({ label, value, subtext, icon: Icon, trend }) => (
+    const MetricCard = ({ label, value, subtext, icon: Icon, trend, onAction, actionLabel }) => (
         <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                 <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
                 <Icon size={16} style={{ color: '#94A3B8' }} />
             </div>
             <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#1E293B' }}>{value}</div>
-            {subtext && <div style={{ fontSize: '0.85rem', color: trend === 'up' ? '#10B981' : '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            {subtext && <div style={{ fontSize: '0.85rem', color: trend === 'up' ? '#10B981' : '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
                 {trend === 'up' && <span style={{ fontSize: '1rem' }}>↑</span>} {subtext}
+                {onAction && actionLabel && (
+                    <button
+                        onClick={onAction}
+                        style={{
+                            marginLeft: '0.5rem',
+                            padding: '0.2rem 0.6rem',
+                            fontSize: '0.75rem',
+                            fontWeight: '600',
+                            color: '#6366F1',
+                            background: '#EEF2FF',
+                            border: '1px solid #C7D2FE',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                        }}
+                        onMouseOver={(e) => { e.currentTarget.style.background = '#C7D2FE'; }}
+                        onMouseOut={(e) => { e.currentTarget.style.background = '#EEF2FF'; }}
+                    >
+                        <Eye size={12} /> {actionLabel}
+                    </button>
+                )}
             </div>}
         </div>
     );
@@ -694,6 +737,8 @@ const OrganizerDashboard = () => {
                                     icon={Users}
                                     subtext={`${trainingMetrics.attendee_count || stats.guests || 0} Registered`}
                                     trend="up"
+                                    actionLabel="View Attendees"
+                                    onAction={() => { setShowAttendeesModal(true); fetchAttendees(); }}
                                 />
                                 <MetricCard
                                     label="Processing Status"
@@ -1347,6 +1392,81 @@ const OrganizerDashboard = () => {
                         </motion.div>
                     </div>)}
                     {showSettingsModal && (<div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettingsModal(false)}> <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ width: '90%', maxWidth: '450px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }} onClick={e => e.stopPropagation()} > <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}> <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Event Settings</h2> <button onClick={() => setShowSettingsModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><XCircle size={20} /></button> </div> <div style={{ padding: '1.5rem' }}> <label style={{ display: 'block', marginBottom: '0.5rem', color: '#475569', fontSize: '0.9rem', fontWeight: '600' }}>Organization / Host Name</label> <input type="text" value={settings.organizationName} onChange={e => setSettings({ ...settings, organizationName: e.target.value })} className="saas-input" style={{ width: '100%', padding: '0.75rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', marginBottom: '1.5rem', outline: 'none' }} placeholder="e.g. Acme Corp" /> <button onClick={handleSaveSettings} style={{ width: '100%', padding: '0.75rem', background: '#6366F1', border: 'none', borderRadius: '8px', color: 'white', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)' }}> {isSavingSettings ? 'Saving...' : 'Save Changes'} </button> </div> </motion.div> </div>)}
+
+                    {/* View Attendees Modal */}
+                    {showAttendeesModal && (
+                        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowAttendeesModal(false)}>
+                            <motion.div
+                                initial={{ scale: 0.95, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                style={{ width: '90%', maxWidth: '550px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}
+                                onClick={e => e.stopPropagation()}
+                            >
+                                <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            <Users size={18} color="#6366F1" />
+                                        </div>
+                                        <div>
+                                            <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Registered Attendees</h2>
+                                            <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>{attendeesList.length} total</p>
+                                        </div>
+                                    </div>
+                                    <button onClick={() => setShowAttendeesModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: '0.25rem' }}><X size={20} /></button>
+                                </div>
+                                <div style={{ overflowY: 'auto', flex: 1 }}>
+                                    {loadingAttendees ? (
+                                        <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>
+                                            <div style={{ width: '32px', height: '32px', border: '3px solid #E2E8F0', borderTopColor: '#6366F1', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
+                                            Loading attendees...
+                                        </div>
+                                    ) : attendeesList.length === 0 ? (
+                                        <div style={{ padding: '3rem', textAlign: 'center', color: '#94A3B8' }}>
+                                            <Users size={40} style={{ margin: '0 auto 0.75rem', opacity: 0.4 }} />
+                                            <p style={{ fontSize: '0.95rem', fontWeight: '500' }}>No attendees registered yet.</p>
+                                            <p style={{ fontSize: '0.8rem' }}>Share the QR code to let guests register.</p>
+                                        </div>
+                                    ) : (
+                                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                            {attendeesList.map((attendee, i) => (
+                                                <div key={attendee.id || i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1.5rem', borderBottom: '1px solid #F1F5F9', transition: 'background 0.15s' }}
+                                                    onMouseOver={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
+                                                    onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                                                >
+                                                    <div style={{
+                                                        width: '38px', height: '38px', borderRadius: '50%', flexShrink: 0,
+                                                        background: `hsl(${(attendee.name || '').charCodeAt(0) * 7 % 360}, 60%, 92%)`,
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                        fontWeight: '700', fontSize: '0.85rem',
+                                                        color: `hsl(${(attendee.name || '').charCodeAt(0) * 7 % 360}, 50%, 40%)`
+                                                    }}>
+                                                        {(attendee.name || '?').charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                                        <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            {attendee.name || 'Unknown'}
+                                                        </div>
+                                                        <div style={{ fontSize: '0.8rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            {attendee.email || '—'}
+                                                        </div>
+                                                    </div>
+                                                    {attendee.phone && (
+                                                        <span style={{ fontSize: '0.75rem', color: '#94A3B8', flexShrink: 0 }}>{attendee.phone}</span>
+                                                    )}
+                                                    {attendee.created_at && (
+                                                        <span style={{ fontSize: '0.7rem', color: '#CBD5E1', flexShrink: 0, whiteSpace: 'nowrap' }}>
+                                                            {new Date(attendee.created_at).toLocaleDateString()}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+                            </motion.div>
+                        </div>
+                    )}
                 </AnimatePresence>
 
                 <ConfirmationModal
