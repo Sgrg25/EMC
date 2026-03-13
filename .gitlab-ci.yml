@@ -20,8 +20,9 @@ build_frontend:
 
 deploy_to_s3:
   stage: deploy
-  image: amazon/aws-cli
-  entrypoint: [""]
+  image:
+    name: amazon/aws-cli
+    entrypoint: [""]
   only:
     - main
   script:
