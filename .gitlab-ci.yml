@@ -12,12 +12,12 @@ image: node:18
 only:
 - main
 script:
-- cd frontend
+- cd ai-vision-architecture/frontend
 - npm install
 - npm run build
 artifacts:
 paths:
-- frontend/dist
+- ai-vision-architecture/frontend/dist
 
 deploy_to_s3:
 stage: deploy
@@ -25,4 +25,4 @@ image: amazon/aws-cli
 only:
 - main
 script:
-- aws s3 sync frontend/dist s3://photo-clustering-frontend
+- aws s3 sync ai-vision-architecture/frontend/dist s3://photo-clustering-frontend
