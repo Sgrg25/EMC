@@ -1,7 +1,7 @@
 stages:
 
-* build
-* deploy
+  - build
+  - deploy
 
 variables:
 AWS_DEFAULT_REGION: ap-south-1
@@ -17,7 +17,7 @@ script:
 - npm run build
 artifacts:
 paths:
-- frontend/build
+- frontend/dist
 
 deploy_to_s3:
 stage: deploy
@@ -25,4 +25,4 @@ image: amazon/aws-cli
 only:
 - main
 script:
-- aws s3 sync frontend/dist s3://photo-clustering-frontend --delete
+- aws s3 sync frontend/dist s3://photo-clustering-frontend
