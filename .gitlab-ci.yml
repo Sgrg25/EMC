@@ -7,7 +7,7 @@ variables:
 
 build_frontend:
   stage: build
-  image: node:18
+  image: node:20
   only:
     - main
   script:
