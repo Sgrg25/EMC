@@ -1,0 +1,74 @@
+from fastapi import APIRouter, HTTPException, Form
+from typing import List, Optional
+from database import execute_query, execute_insert, execute_update
+
+router = APIRouter(prefix="/organizer", tags=["organizer"])
+
+@router.get("/events/{user_id}")
+async def get_organizer_events(user_id: int):
+    """Get all events associated with an organizer"""
+    query = """
+        SELECT e.*, 
+        (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
+        (SELECT COUNT(*) FROM attendees a WHERE a.event_id = e.id) as attendee_count
+        FROM events e
+        JOIN user_events ue ON e.id = ue.event_id
+        WHERE ue.user_id = %s AND ue.role = 'organizer'
+        ORDER BY e.created_at DESC
+    """
+    events = execute_query(query, (user_id,))
+    return {"status": "success", "events": events}
+
+@router.get("/photographers")
+async def get_all_photographers():
+    """Get list of all registered photographers"""
+    # Increased flexibility in photographer identification
+    query = """
+        SELECT id, full_name, email, organization, username FROM users 
+        WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
+        AND is_active = 1
+    """
+    photographers = execute_query(query)
+    return {"status": "success", "photographers": photographers}
+
+@router.get("/photographers/{event_id}")
+async def get_photographers_by_event(event_id: int):
+    """Get photographers assigned and available for a specific event"""
+    # 1. Get Assigned
+    assigned_query = """
+        SELECT u.id, u.full_name, u.email, u.organization 
+        FROM users u
+        JOIN event_photographers ep ON u.id = ep.photographer_id
+        WHERE ep.event_id = %s
+    """
+    assigned = execute_query(assigned_query, (event_id,))
+    
+    # 2. Get Available (Photographers NOT yet assigned to this event)
+    # We use the same loose match as get_all_photographers
+    available_query = """
+        SELECT id, full_name, email, organization FROM users 
+        WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
+        AND is_active = 1
+        AND id NOT IN (SELECT photographer_id FROM event_photographers WHERE event_id = %s)
+    """
+    available = execute_query(available_query, (event_id,))
+    
+    return {
+        "status": "success", 
+        "assigned": assigned,
+        "available": available
+    }
+
+@router.post("/photographers/{event_id}/assign")
+async def assign_photographer(event_id: int, photographer_id: int = Form(...)):
+    """Assign a photographer to an event"""
+    execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
+    execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
+    return {"status": "success", "message": "Photographer assigned"}
+
+@router.delete("/photographers/{event_id}/remove/{photographer_id}")
+async def remove_photographer(event_id: int, photographer_id: int):
+    """Remove a photographer from an event"""
+    execute_update("DELETE FROM event_photographers WHERE event_id = %s AND photographer_id = %s", (event_id, photographer_id))
+    execute_update("DELETE FROM user_events WHERE event_id = %s AND user_id = %s AND role = 'photographer'", (event_id, photographer_id))
+    return {"status": "success", "message": "Photographer removed"}
