@@ -10,6 +10,35 @@ const PHOTO_CLUSTERING_BASE = `${API_BASE_URL}/face`;
 
 const CLUSTERING_ROUTER_BASE = `${API_BASE_URL}/clustering`;
 
+const normalizePhotoPath = (filePath) =>
+  filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+
+const stripUploadsPrefix = (normalizedPath) => {
+  const uploadsIndex = normalizedPath.toLowerCase().lastIndexOf('/uploads/');
+  if (uploadsIndex !== -1) {
+    return normalizedPath.slice(uploadsIndex + '/uploads/'.length);
+  }
+
+  if (normalizedPath.toLowerCase().startsWith('uploads/')) {
+    return normalizedPath.slice('uploads/'.length);
+  }
+
+  return normalizedPath;
+};
+
+const isLikelyLocalUploadPath = (normalizedPath, storageType) => {
+  if (storageType === 'local') return true;
+  if (storageType === 's3') return false;
+
+  return (
+    /^[a-zA-Z]:\//.test(normalizedPath) ||
+    normalizedPath.startsWith('event_') ||
+    normalizedPath.startsWith('uploads/event_') ||
+    normalizedPath.includes('/uploads/event_') ||
+    normalizedPath.includes('/event_')
+  );
+};
+
 /**
  * Search/Match face against existing clusters
  */
@@ -195,24 +224,23 @@ export const getFolderPhotos = async (folderId, folderName, eventId = 1) => {
 /**
  * Get photo URL for display
  */
-export const getPhotoUrl = (filePath, preferS3 = false) => {
+export const getPhotoUrl = (filePath, preferS3 = false, storageType = null) => {
   if (!filePath) return '';
   if (filePath.startsWith('http')) return filePath;
-  // Remove any leading slash before normalizing
-  const trimmedPath = filePath.startsWith('/') ? filePath.substring(1) : filePath;
 
-  // Replace all backslashes with forward slashes for URLs
-  const normalizedPath = trimmedPath.replace(/\\/g, '/');
-  const s3Base = preferS3 ? S3_UPLOADS_URL : CLOUDFRONT_URL;
+  const normalizedPath = normalizePhotoPath(filePath);
 
-  // Check if the path includes 'uploads' directory
-  if (!normalizedPath.includes('uploads')) {
-    // If no 'uploads' in path, assume we need to add it
-    return `${s3Base}/uploads/${normalizedPath}`;
+  if (isLikelyLocalUploadPath(normalizedPath, storageType)) {
+    const relativeUploadsPath = stripUploadsPrefix(normalizedPath);
+    return `${API_BASE_URL}/uploads/${relativeUploadsPath}`;
   }
 
-  // If path already includes 'uploads', just append to base
-  return `${s3Base}/${normalizedPath}`;
+  const s3Base = preferS3 ? S3_UPLOADS_URL : CLOUDFRONT_URL;
+  const s3Path = normalizedPath.toLowerCase().startsWith('uploads/')
+    ? normalizedPath
+    : `uploads/${normalizedPath}`;
+
+  return `${s3Base}/${s3Path}`;
 };
 
 /**

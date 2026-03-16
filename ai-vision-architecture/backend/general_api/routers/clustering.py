@@ -15,6 +15,12 @@ logger = logging.getLogger("clustering_router")
 
 router = APIRouter(prefix="/clustering", tags=["clustering"])
 
+
+def _normalize_photo_path(path: Optional[str]) -> Optional[str]:
+    if not path:
+        return path
+    return path.replace("\\", "/")
+
 @router.get("/metrics")
 async def get_metrics(event_id: Optional[int] = None):
     """Get training metrics and status"""
@@ -151,6 +157,7 @@ async def get_clusters(event_id: int):
         pc.*, 
         (SELECT COUNT(*) FROM faces WHERE person_cluster_id = pc.id) as face_count,
         p.file_path as thumbnail_path,
+        p.storage_type as thumbnail_storage_type,
         f.x, f.y, f.width, f.height
     FROM people_clusters pc
     LEFT JOIN photos p ON pc.thumbnail_photo_id = p.id
@@ -174,7 +181,8 @@ async def get_clusters(event_id: int):
                 if x is None: x, y, w, h = 0, 0, 0, 0
                 
                 cluster['sample_faces'].append({
-                    "photo_url": row['thumbnail_path'],
+                    "photo_url": _normalize_photo_path(row['thumbnail_path']),
+                    "storage_type": row.get('thumbnail_storage_type') or 'local',
                     "bbox": [x, y, w, h]
                 })
             
@@ -205,7 +213,7 @@ async def get_cluster_faces(cluster_id: int, limit: int = 100, offset: int = 0):
     
     query = """
     SELECT f.id, f.photo_id, f.x, f.y, f.width, f.height, f.confidence, f.quality_score,
-           p.file_path
+           p.file_path, p.storage_type
     FROM faces f 
     JOIN photos p ON f.photo_id = p.id 
     WHERE f.person_cluster_id = %s 
@@ -219,7 +227,8 @@ async def get_cluster_faces(cluster_id: int, limit: int = 100, offset: int = 0):
         faces.append({
             "id": row['id'],
             "photo_id": row['photo_id'],
-            "photo_url": row['file_path'],
+            "photo_url": _normalize_photo_path(row['file_path']),
+            "storage_type": row.get('storage_type') or 'local',
             "bbox": [row['x'] or 0, row['y'] or 0, row['width'] or 0, row['height'] or 0],
             "confidence": row['confidence'] or 0.0,
             "quality_score": row['quality_score'] or 0.0

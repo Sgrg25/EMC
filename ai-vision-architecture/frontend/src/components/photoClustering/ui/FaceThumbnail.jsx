@@ -19,30 +19,31 @@ const FaceThumbnail = ({ face, onClick, style, className }) => {
   const { bbox, photo_url } = face;
   // bbox format: [x, y, width, height]
   const [x, y, width, height] = bbox;
-  const [imageError, setImageError] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState('');
+  const [failedUrl, setFailedUrl] = useState('');
   const [showDebug, setShowDebug] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   const canvasRef = useRef(null);
 
   // Prepare the URL
-  const fullPhotoUrl = photo_url.startsWith('http')
+  const fullPhotoUrl = photo_url?.startsWith('http')
     ? photo_url
-    : getPhotoUrl(photo_url);
+    : getPhotoUrl(photo_url, false, face.storage_type);
+  const imageError = !!fullPhotoUrl && failedUrl === fullPhotoUrl;
+  const loading = !!fullPhotoUrl && loadedUrl !== fullPhotoUrl && failedUrl !== fullPhotoUrl;
 
   // Draw image to canvas on change
   useEffect(() => {
-    setLoading(true);
+    let cancelled = false;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
-    const img = new Image();
 
-    // Allow cross-origin if needed (though mostly local)
-    img.crossOrigin = "Anonymous";
+    const drawFaceThumbnail = (img) => {
+      if (cancelled) return;
 
-    img.onload = () => {
       // Set canvas size (e.g. 150x150 for thumbnail quality)
       // Increasing this improves quality on retina displays
       const THUMBNAIL_SIZE = 300;
@@ -97,35 +98,54 @@ const FaceThumbnail = ({ face, onClick, style, className }) => {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       }
 
-      setLoading(false);
+      setFailedUrl('');
+      setLoadedUrl(fullPhotoUrl);
     };
 
-    img.onerror = (e) => {
-      // Retry logic for localhost issues similar to before
-      if (fullPhotoUrl.includes('http://localhost')) {
-        const fallbackUrl = fullPhotoUrl.replace(/http:\/\/localhost:[0-9]+/, '');
-        const fallbackImg = new Image();
-        fallbackImg.onload = () => {
-          // Redraw with fallback logic
-          img.src = fallbackUrl;
-          // BEWARE: This might loop if not careful. 
-          // Simpler to just duplicate the logic or use a flag. 
-          // Img.src change triggers onload again.
-        };
-        fallbackImg.onerror = () => {
-          setImageError(true);
-          setLoading(false);
-        };
-        fallbackImg.src = fallbackUrl;
-      } else {
-        setImageError(true);
-        setLoading(false);
+    const loadImage = (url, useCors) => new Promise((resolve, reject) => {
+      const img = new Image();
+      if (useCors) {
+        img.crossOrigin = 'Anonymous';
       }
+
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+      img.src = url;
+    });
+
+    const candidateUrls = [
+      fullPhotoUrl,
+      !photo_url?.startsWith('http') && face.storage_type === 's3'
+        ? getPhotoUrl(photo_url, true, face.storage_type)
+        : null,
+      fullPhotoUrl.includes('http://localhost')
+        ? fullPhotoUrl.replace(/http:\/\/localhost:[0-9]+/, '')
+        : null
+    ].filter(Boolean).filter((url, index, urls) => urls.indexOf(url) === index);
+
+    (async () => {
+      for (const url of candidateUrls) {
+        for (const useCors of [true, false]) {
+          try {
+            const img = await loadImage(url, useCors);
+            if (cancelled) return;
+            drawFaceThumbnail(img);
+            return;
+          } catch {
+            continue;
+          }
+        }
+      }
+
+      if (!cancelled) {
+        setFailedUrl(fullPhotoUrl);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
     };
-
-    img.src = fullPhotoUrl;
-
-  }, [fullPhotoUrl, photo_url, face.id, bbox, width, height, x, y]);
+  }, [face.id, face.storage_type, bbox, fullPhotoUrl, height, photo_url, width, x, y]);
 
   return (
     <div
@@ -137,7 +157,7 @@ const FaceThumbnail = ({ face, onClick, style, className }) => {
         overflow: 'hidden'
       }}
       onClick={onClick ? () => onClick(face) : undefined}
-      title={`Confidence: ${Math.round(face.confidence * 100)}%`}
+      title={`Confidence: ${Math.round((face.confidence || 0) * 100)}%`}
       onContextMenu={(e) => {
         e.preventDefault();
         setShowDebug(!showDebug);
@@ -178,9 +198,11 @@ const FaceThumbnail = ({ face, onClick, style, className }) => {
           <div className="face-debug" style={{
             position: 'absolute', bottom: 0, left: 0,
             background: 'rgba(0,0,0,0.8)', color: '#fff',
-            fontSize: '8px', padding: '2px', zIndex: 10
+            fontSize: '8px', padding: '2px', zIndex: 10,
+            maxWidth: '100%',
+            overflow: 'hidden'
           }}>
-            {Math.round(width)}x{Math.round(height)}
+            {Math.round(width)}x{Math.round(height)} {face.storage_type ? `| ${face.storage_type}` : ''}
           </div>
         )}
       </div>

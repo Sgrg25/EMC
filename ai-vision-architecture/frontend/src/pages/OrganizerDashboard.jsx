@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
@@ -8,7 +8,7 @@ import {
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI, authAPI } from '../services/api';
+import { organizerAPI, trainingAPI, photoAPI, authAPI, API_BASE } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -37,76 +37,15 @@ const GlassCard = ({ children, className = "", style = {} }) => (
     </motion.div>
 );
 
-const ActionCard = ({ title, description, icon: Icon, onClick, accentColor = "#6366F1", disabled = false }) => (
-    <motion.button
-        whileHover={!disabled ? { scale: 1.02, translateY: -2 } : {}}
-        whileTap={!disabled ? { scale: 0.98 } : {}}
-        onClick={onClick}
-        disabled={disabled}
-        style={{
-            background: 'white',
-            border: '1px solid #E2E8F0',
-            borderRadius: '16px',
-            padding: '1.5rem',
-            textAlign: 'left',
-            cursor: disabled ? 'not-allowed' : 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            position: 'relative',
-            overflow: 'hidden',
-            width: '100%',
-            height: '100%',
-            opacity: disabled ? 0.6 : 1,
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
-        }}
-    >
-        <div style={{
-            position: 'absolute', top: 0, left: 0, right: 0, height: '4px',
-            background: disabled ? '#E2E8F0' : accentColor
-        }} />
-
-        <div style={{
-            width: '48px', height: '48px',
-            borderRadius: '12px',
-            background: disabled ? '#F1F5F9' : `${accentColor}15`, /* 15% opacity */
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: disabled ? '#94A3B8' : accentColor
-        }}>
-            <Icon size={24} />
-        </div>
-
-        <div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '600', color: '#1E293B', marginBottom: '0.25rem' }}>{title}</h3>
-            <p style={{ fontSize: '0.85rem', color: '#64748B', lineHeight: 1.4 }}>{description}</p>
-        </div>
-    </motion.button>
-);
-
-const StatBadge = ({ icon: Icon, label, value }) => (
-    <div style={{
-        display: 'flex', alignItems: 'center', gap: '0.5rem',
-        background: 'white',
-        padding: '0.4rem 0.8rem',
-        borderRadius: '100px',
-        border: '1px solid #E2E8F0',
-        boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-    }}>
-        <Icon size={14} style={{ color: '#6366F1' }} />
-        <span style={{ fontSize: '0.9rem', color: '#1E293B', fontWeight: '600' }}>{value}</span>
-        <span style={{ fontSize: '0.8rem', color: '#64748B' }}>{label}</span>
-    </div>
-);
-
 const OrganizerDashboard = () => {
     const { eventId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const [user, setUser] = useState(null);
-    const [events, setEvents] = useState([]);
+    const [, setEvents] = useState([]);
     const [activeEvent, setActiveEvent] = useState(null);
     const [stats, setStats] = useState({ guests: 0, photos: 0, processed: 0 });
-    const [processingStatus, setProcessingStatus] = useState("idle");
+    const [, setProcessingStatus] = useState("idle");
 
     // Training State
     const [isTraining, setIsTraining] = useState(false);
@@ -124,26 +63,15 @@ const OrganizerDashboard = () => {
 
     // Upload State
     const [isUploading, setIsUploading] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
+    const [, setUploadProgress] = useState(0);
     const [uploadHistory, setUploadHistory] = useState([]);
-    const [uploadStats, setUploadStats] = useState({ totalFiles: 0, uploadedFiles: 0 });
+    const [, setUploadStats] = useState({ totalFiles: 0, uploadedFiles: 0 });
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const { addToast } = useToast();
 
-    React.useEffect(() => {
-        const storedUser = localStorage.getItem('organizer_user');
-        if (storedUser) {
-            const userData = JSON.parse(storedUser);
-            setUser(userData);
-            loadEvents(userData.id);
-        } else {
-            navigate(`/organizer/login?redirect=${encodeURIComponent(location.pathname)}`);
-        }
-    }, [eventId, navigate, location.pathname]);
-
-    const loadEvents = async (userId) => {
+    const loadEvents = useCallback(async (userId) => {
         try {
             // MOCK DATA FALLBACK
             const mockEvents = [
@@ -172,7 +100,7 @@ const OrganizerDashboard = () => {
                 } else {
                     resultEvents = mockEvents;
                 }
-            } catch (e) {
+            } catch (_e) {
                 resultEvents = mockEvents;
             }
 
@@ -194,7 +122,18 @@ const OrganizerDashboard = () => {
         } catch (error) {
             console.error("Failed to load events", error);
         }
-    };
+    }, [eventId]);
+
+    React.useEffect(() => {
+        const storedUser = localStorage.getItem('organizer_user');
+        if (storedUser) {
+            const userData = JSON.parse(storedUser);
+            setUser(userData);
+            loadEvents(userData.id);
+        } else {
+            navigate(`/organizer/login?redirect=${encodeURIComponent(location.pathname)}`);
+        }
+    }, [loadEvents, navigate, location.pathname]);
 
     // Poll for metrics
     React.useEffect(() => {
@@ -276,11 +215,6 @@ const OrganizerDashboard = () => {
         navigate(`/photo-clustering?eventId=${activeEvent.id}`);
     };
 
-    const handleNavigateUpload = () => {
-        if (!activeEvent) return;
-        navigate(`/photographer/event/${activeEvent.id}`);
-    };
-
     const handleQuickUpload = () => {
         fileInputRef.current?.click();
     };
@@ -351,7 +285,7 @@ const OrganizerDashboard = () => {
 
     // Share Modal State
     const [showShareModal, setShowShareModal] = useState(false);
-    const [selectedEventForQR, setSelectedEventForQR] = useState(null);
+    const [, setSelectedEventForQR] = useState(null);
     const [inviteEmails, setInviteEmails] = useState('');
     const [isSendingInvites, setIsSendingInvites] = useState(false);
 
@@ -399,10 +333,9 @@ const OrganizerDashboard = () => {
         try {
             await organizerAPI.updateEventStatus(activeEvent.id, newStatus);
             addToast(`Event is now ${newStatus.toUpperCase()}`, "success");
-            const metrics = await trainingAPI.getMetrics(activeEvent.id);
             setTrainingMetrics(prev => ({ ...prev, event_status: newStatus }));
-        } catch (error) {
-            addToast(`Failed to update status: ${error.message}`, "error");
+        } catch (_error) {
+            addToast(`Failed to update status: ${_error.message}`, "error");
         }
     };
 
@@ -425,7 +358,7 @@ const OrganizerDashboard = () => {
                 setAssignedPhotographers([]);
                 setAvailablePhotographers([]);
             }
-        } catch (error) {
+        } catch (_error) {
             setAssignedPhotographers([]);
             setAvailablePhotographers([]);
         } finally {
@@ -452,7 +385,7 @@ const OrganizerDashboard = () => {
                     } else {
                         addToast(result.message || 'Failed to remove.', 'error');
                     }
-                } catch (error) {
+                } catch (_error) {
                     addToast('Failed to remove.', 'error');
                 } finally {
                     setIsConfirmProcessing(false);
@@ -483,8 +416,8 @@ const OrganizerDashboard = () => {
             } else {
                 addToast(result.message || 'Failed to create account.', 'error');
             }
-        } catch (error) {
-            addToast(error.message || 'Failed to create account.', 'error');
+        } catch (_error) {
+            addToast(_error.message || 'Failed to create account.', 'error');
         } finally {
             setIsCreatingPhotographer(false);
         }
@@ -504,12 +437,10 @@ const OrganizerDashboard = () => {
             } else {
                 addToast('Failed to assign.', 'error');
             }
-        } catch (error) {
+        } catch (_error) {
             addToast('Failed to assign.', 'error');
         }
     };
-
-    const eventCover = activeEvent ? getEventCover(activeEvent.id) : null;
 
     // Missing state for settings - adding it here to prevent errors
     const [settings, setSettings] = useState({ organizationName: '' });

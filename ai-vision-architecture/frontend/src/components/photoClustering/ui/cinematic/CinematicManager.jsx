@@ -63,7 +63,7 @@ class VisualWeightAnalyzer {
                 tertiary: { x: regions[2].x, y: regions[2].y, weight: 0.5 },
                 aspectRatio: canvas.width / canvas.height
             };
-        } catch (e) {
+        } catch (_e) {
             // CORS error - return center-focused fallback
             console.log('VisualWeightAnalyzer: CORS fallback used');
             return {
@@ -118,9 +118,6 @@ class MotionPathGenerator {
 
     static getPatternTransform(pattern, focal) {
         const microRotate = () => (Math.random() - 0.5) * 1.2;
-        // 3D rotation helpers
-        const tiltX = (val) => ({ rotateX: val, rotateY: val * 0.5 });
-
         const transforms = {
             [MOTION_PATTERNS.HERO_REVEAL]: {
                 start: { scale: 1, x: 0, y: 0, rotate: 0, perspective: 1000 },
@@ -232,7 +229,7 @@ class PhotoQualityAnalyzer {
                 score: Math.max(0, totalScore),
                 isScreenshot: screenshotPenalty > 0
             };
-        } catch (e) {
+        } catch (_e) {
             // CORS error - return high quality fallback (assume good quality)
             console.log('PhotoQualityAnalyzer: CORS fallback used');
             const resolutionScore = Math.min(30, (imageElement.width * imageElement.height) / 100000);
@@ -314,7 +311,7 @@ class SimpleFaceDetector {
             }
 
             return skinPixels / totalPixels > 0.05;
-        } catch (e) {
+        } catch (_e) {
             // CORS error - assume face is present (these are face cluster photos after all)
             console.log('SimpleFaceDetector: CORS fallback used');
             return true;
@@ -429,12 +426,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [photos, setPhotos] = useState([]);
     const [processedPhotos, setProcessedPhotos] = useState([]);
     const [music, setMusic] = useState(null);
-    const [selectedMood, setSelectedMood] = useState('cinematic');
+    const [selectedMood] = useState('cinematic');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisStep, setAnalysisStep] = useState({ text: '', progress: 0 });
     const [isPlaying, setIsPlaying] = useState(false);
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [progress, setProgress] = useState(0);
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isExportingVideo, setIsExportingVideo] = useState(false);
@@ -516,13 +511,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         if (photos.length > 0 && !isPlaying && !isAnalyzing && processedPhotos.length === 0) {
             generateMemory();
         }
-    }, [photos]);
-
-    // Auto-select default music
-    const selectDefaultMusic = () => {
-        const track = DEFAULT_MUSIC_TRACKS[Math.floor(Math.random() * DEFAULT_MUSIC_TRACKS.length)];
-        setMusic({ ...track, isCustom: false });
-    };
+    }, [photos.length, isPlaying, isAnalyzing, processedPhotos.length, generateMemory]);
 
     // Generate memory
     const generateMemory = useCallback(async () => {
@@ -598,8 +587,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
         setIsAnalyzing(false);
         setIsPlaying(true);
-        setCurrentIndex(0);
-        setProgress(0);
     }, [photos, music]);
 
     // Create timeline
@@ -644,12 +631,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     // We can keeps some state if we want to show a custom progress bar, but for now let's reliance on Player controls
     // or just simple state if needed.
     // For now, removing the complex manual sync logic.
-
-    const handleAudioEnd = () => {
-        setIsPlaying(false);
-        setProgress(0);
-        setCurrentIndex(0);
-    };
 
     const handleDownloadVideo = async () => {
         if (!playerRef.current || processedPhotos.length === 0) return;

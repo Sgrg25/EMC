@@ -19,6 +19,12 @@ logger = logging.getLogger("attendees_router")
 
 router = APIRouter(prefix="/attendees", tags=["attendees"])
 
+
+def _normalize_photo_path(path: Optional[str]) -> Optional[str]:
+    if not path:
+        return path
+    return path.replace("\\", "/")
+
 # ==========================================
 # FACE REGISTRATION ENDPOINT
 # ==========================================
@@ -114,13 +120,18 @@ async def get_attendee_photos(attendee_id: int, event_id: Optional[int] = None):
         
         if cluster_id:
             query = """
-                SELECT f.id, p.file_path as photo_url 
+                SELECT f.id, p.file_path as photo_url, p.storage_type
                 FROM faces f 
                 JOIN photos p ON f.photo_id = p.id 
                 WHERE f.person_cluster_id = %s
             """
             results = execute_query(query, (cluster_id,))
-            faces.extend(results)
+            for row in results:
+                faces.append({
+                    "id": row["id"],
+                    "photo_url": _normalize_photo_path(row["photo_url"]),
+                    "storage_type": row.get("storage_type") or "local"
+                })
         
         return {"status": "success", "faces": faces, "total": len(faces)}
     except Exception as e:

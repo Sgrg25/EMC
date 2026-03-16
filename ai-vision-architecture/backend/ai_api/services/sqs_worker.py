@@ -7,9 +7,9 @@ from datetime import datetime
 import boto3
 from botocore.exceptions import ClientError
 
-from config import AWS_SQS_QUEUE_URL
-from database import execute_insert
-from services.training_service import training_service
+from ai_api.config import AWS_SQS_QUEUE_URL
+from ai_api.database import execute_insert
+from ai_api.services.training_service import training_service
 
 logger = logging.getLogger("sqs_worker")
 

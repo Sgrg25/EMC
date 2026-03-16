@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getClusterFaces, updateClusterName, getPhotoUrl, getAttendeeDetails } from '../utils/photoClusteringApi';
 import { attendeeAPI } from '../services/api';
@@ -31,17 +31,13 @@ const StandardCard = ({ children, style = {} }) => (
 
 const AttendeeDashboard = () => {
     const { clusterId } = useParams();
-    const navigate = useNavigate();
     const { addToast } = useToast();
     const [faces, setFaces] = useState([]);
     const [cluster, setCluster] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [page, setPage] = useState(0);
     const [totalFaces, setTotalFaces] = useState(0);
     const [isEditing, setIsEditing] = useState(false);
     const [newName, setNewName] = useState('');
-    const [isSaving, setIsSaving] = useState(false);
     const [selectedFace, setSelectedFace] = useState(null);
     const [showMemories, setShowMemories] = useState(false);
     const [showCollage, setShowCollage] = useState(false);
@@ -61,7 +57,6 @@ const AttendeeDashboard = () => {
         async function fetchClusterFaces() {
             if (!clusterId) return;
             setLoading(true);
-            setError(null);
             try {
                 if (clusterId.startsWith('attendee-')) {
                     const attendeeId = clusterId.replace('attendee-', '');
@@ -91,11 +86,11 @@ const AttendeeDashboard = () => {
                                     }));
                                 }
                             }
-                        } catch (e) {
-                            console.error("Photo fetch error", e);
+                        } catch (_e) {
+                            console.error("Photo fetch error");
                         }
-                    } catch (e) {
-                        console.error("Attendee fetch error", e);
+                    } catch (_e) {
+                        console.error("Attendee fetch error");
                         setCluster({ cluster_name: 'Attendee' });
                     }
                     setLoading(false);
@@ -120,24 +115,19 @@ const AttendeeDashboard = () => {
                 const idToFetch = parseInt(clusterId);
                 const targetId = isNaN(idToFetch) ? clusterId : idToFetch;
 
-                const data = await getClusterFaces(targetId, facesPerPage, page * facesPerPage);
+                const data = await getClusterFaces(targetId, facesPerPage, 0);
                 setFaces(data.faces || []);
                 setCluster(data.cluster || {});
                 setTotalFaces(data.total || 0);
                 if (data.cluster?.cluster_name) setNewName(data.cluster.cluster_name);
             } catch (err) {
                 console.error('Portal load error', err);
-                setError('Unable to load your photos.');
             } finally {
                 setLoading(false);
             }
         }
         fetchClusterFaces();
-    }, [clusterId, page, eventId]);
-
-    const handleLogout = () => {
-        navigate('/attendee/login');
-    };
+    }, [clusterId, eventId]);
 
     const openPremiumView = async (type) => {
         if (allPhotos && allPhotos.length > 0) {
@@ -186,36 +176,34 @@ const AttendeeDashboard = () => {
             setIsEditing(false);
             return;
         }
-        setIsSaving(true);
         try {
             const result = await updateClusterName(clusterId, newName.trim());
             if (result.success) {
                 setCluster({ ...cluster, cluster_name: newName.trim() });
                 addToast('Profile name updated', 'success');
             }
-        } catch (error) {
+        } catch (_error) {
             addToast('Failed to update name', 'error');
         } finally {
-            setIsSaving(false);
             setIsEditing(false);
         }
     };
 
-    const handleNextPhoto = (e) => {
+    const handleNextPhoto = useCallback((e) => {
         if (e) e.stopPropagation();
         if (!selectedFace || !faces.length) return;
         const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
         const nextIndex = (currentIndex + 1) % faces.length;
         setSelectedFace(faces[nextIndex]);
-    };
+    }, [selectedFace, faces]);
 
-    const handlePrevPhoto = (e) => {
+    const handlePrevPhoto = useCallback((e) => {
         if (e) e.stopPropagation();
         if (!selectedFace || !faces.length) return;
         const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
         const prevIndex = (currentIndex - 1 + faces.length) % faces.length;
         setSelectedFace(faces[prevIndex]);
-    };
+    }, [selectedFace, faces]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -227,7 +215,7 @@ const AttendeeDashboard = () => {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedFace, faces]);
+    }, [selectedFace, handleNextPhoto, handlePrevPhoto]);
 
 
 
@@ -271,7 +259,7 @@ const AttendeeDashboard = () => {
                             if (!res.ok) throw new Error('CORS or Network error');
                             const blob = await res.blob();
                             imgFolder.file(`photo_${index + 1}.jpg`, blob);
-                        } catch (fetchErr) {
+                        } catch (_fetchErr) {
                             console.warn("Retrying download from S3 for CORS issues", path);
                             // If CloudFront fails due to CORS, try S3 directly which often has proper CORS for downloads
                             try {
@@ -280,17 +268,17 @@ const AttendeeDashboard = () => {
                                 if (!res.ok) throw new Error('S3 also failed');
                                 const blob = await res.blob();
                                 imgFolder.file(`photo_${index + 1}.jpg`, blob);
-                            } catch (s3Err) {
+                            } catch (_s3Err) {
                                 console.error("Final download failure for", path);
                             }
                         }
-                    } catch (e) { }
+                    } catch (_e) { }
                 }));
                 const content = await zip.generateAsync({ type: 'blob' });
                 saveAs(content, 'my_photos.zip');
                 addToast('Download complete', 'success');
             }
-        } catch (error) {
+        } catch (_error) {
             addToast('Failed to prepare download', 'error');
         } finally {
             setIsDownloading(false);
