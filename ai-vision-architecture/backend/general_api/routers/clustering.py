@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter, HTTPException, Form
+from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
 from typing import Optional
 from fastapi.responses import FileResponse
 import zipfile
@@ -12,6 +12,18 @@ from database import execute_query, execute_insert, execute_update
 from config import BASE_DIR
 
 logger = logging.getLogger("clustering_router")
+
+
+def _cleanup_temp_file(path: str):
+    """Delete a temp file after it has been served."""
+    import time
+    time.sleep(60)  # Give the response time to finish streaming
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+            logging.getLogger("clustering_router").info(f"Cleaned up temp file: {path}")
+    except Exception:
+        pass
 
 router = APIRouter(prefix="/clustering", tags=["clustering"])
 
@@ -133,7 +145,7 @@ async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/clusters/{cluster_id}/download-zip")
-async def download_cluster_zip(cluster_id: int):
+async def download_cluster_zip(cluster_id: int, background_tasks: BackgroundTasks):
     """Download all photos in a cluster as ZIP"""
     zip_path = os.path.join(BASE_DIR, "downloads", f"cluster_{cluster_id}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
@@ -146,7 +158,9 @@ async def download_cluster_zip(cluster_id: int):
             full_path = os.path.join(BASE_DIR, photo['file_path'])
             if os.path.exists(full_path):
                 zipf.write(full_path, os.path.basename(full_path))
-                
+    
+    # Schedule temp file cleanup after response is sent
+    background_tasks.add_task(_cleanup_temp_file, zip_path)
     return FileResponse(zip_path, filename=f"cluster_{cluster_id}.zip")
 
 @router.get("/clusters/{event_id}")

@@ -1,7 +1,7 @@
 import os
 import logging
 from datetime import datetime
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
 from typing import Optional, List
 from fastapi.responses import FileResponse
 import zipfile
@@ -16,6 +16,16 @@ import cv2
 from general_api.services.face_service import face_service
 
 logger = logging.getLogger("attendees_router")
+
+def _cleanup_temp_file(path: str):
+    """Delete a temp file after it has been served."""
+    import time
+    time.sleep(60)
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except Exception:
+        pass
 
 router = APIRouter(prefix="/attendees", tags=["attendees"])
 
@@ -53,6 +63,8 @@ async def register_face(
             raise HTTPException(status_code=400, detail="No face detected")
         
         embedding = face_record['embedding']
+        # L2-normalize embedding for consistent cosine similarity matching
+        embedding = embedding / (np.linalg.norm(embedding) + 1e-10)
 
         # Store embedding directly in PostgreSQL via pgvector
         query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding, consent) VALUES (%s, %s, %s, %s, %s, TRUE) RETURNING id"
@@ -66,7 +78,7 @@ async def register_face(
             event_name = event_res[0]['name'] if event_res else "Event"
             
             login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
-            script_path = os.path.join(BASE_DIR, "app", "attendee_registration_email.js")
+            script_path = os.path.join(BASE_DIR, "ai_api", "attendee_registration_email.js")
             
             subprocess.Popen([
                 "node", 
@@ -139,7 +151,7 @@ async def get_attendee_photos(attendee_id: int, event_id: Optional[int] = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/photos/download-zip")
-async def download_attendee_photos_zip(photo_ids: List[int], filename: str = "photos"):
+async def download_attendee_photos_zip(photo_ids: List[int], background_tasks: BackgroundTasks, filename: str = "photos"):
     """Download selected photos as ZIP"""
     zip_path = os.path.join(BASE_DIR, "downloads", f"{filename}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
@@ -152,6 +164,7 @@ async def download_attendee_photos_zip(photo_ids: List[int], filename: str = "ph
                 if os.path.exists(full_path):
                     zipf.write(full_path, os.path.basename(full_path))
     
+    background_tasks.add_task(_cleanup_temp_file, zip_path)
     return FileResponse(zip_path, filename=f"{filename}.zip")
 
 @router.post("/{attendee_id}/upload")

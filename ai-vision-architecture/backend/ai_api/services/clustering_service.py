@@ -14,6 +14,7 @@ class ClusteringConfig:
     cw_iterations: int = 25
     edge_similarity_threshold: float = 0.45
     merge_similarity_threshold: float = 0.72
+    pre_cluster_threshold: float = 0.90  # Bug #30: pre-filter threshold for noise rejection
     min_cluster_size: int = 2
     seed: int = 42
 
@@ -37,16 +38,26 @@ class ClusteringService:
         if n <= 1:
             return neighbors
 
+        # Bug #28 fix: Adaptive knn_k — clamp to dataset size so small datasets
+        # don't create fully-connected graphs that collapse into one cluster.
+        effective_k = min(k, n - 1)
+        if effective_k != k:
+            logger.info(f"knn_k clamped from {k} to {effective_k} (dataset has {n} points)")
+
         similarity_matrix = np.dot(normalized_embeddings, normalized_embeddings.T)
         np.fill_diagonal(similarity_matrix, -1.0)
-        top_k = min(k, n - 1)
 
         for i in range(n):
-            candidate_indices = np.argpartition(-similarity_matrix[i], top_k - 1)[:top_k]
+            candidate_indices = np.argpartition(-similarity_matrix[i], effective_k - 1)[:effective_k]
             for j in candidate_indices:
                 sim = float(similarity_matrix[i, j])
                 if sim >= edge_similarity_threshold:
                     neighbors[i].append((int(j), sim))
+
+        # Log graph connectivity stats
+        avg_neighbors = np.mean([len(nb) for nb in neighbors]) if n > 0 else 0
+        isolated = sum(1 for nb in neighbors if len(nb) == 0)
+        logger.info(f"KNN graph: {n} nodes, avg neighbors={avg_neighbors:.1f}, isolated={isolated}")
 
         return neighbors
 
@@ -56,6 +67,7 @@ class ClusteringService:
         iterations: int,
         seed: int,
     ) -> np.ndarray:
+        """Chinese Whispers graph clustering with convergence logging."""
         n = len(neighbors)
         if n == 0:
             return np.array([], dtype=np.int32)
@@ -64,8 +76,10 @@ class ClusteringService:
 
         labels = np.arange(n, dtype=np.int32)
         rng = random.Random(seed)
+        converged = False
 
-        for _ in range(iterations):
+        # Bug #28 fix: Add convergence logging and tracking
+        for iteration in range(1, iterations + 1):
             order = list(range(n))
             rng.shuffle(order)
             changes = 0
@@ -90,8 +104,32 @@ class ClusteringService:
                     labels[node] = best_label
                     changes += 1
 
-            if changes == 0 or (changes / max(n, 1)) < 0.005:
+            change_rate = changes / max(n, 1)
+            num_clusters = len(np.unique(labels))
+            logger.info(
+                f"CW iteration {iteration}/{iterations}: "
+                f"changes={changes} ({change_rate:.3f}), clusters={num_clusters}"
+            )
+
+            if changes == 0:
+                logger.info(f"Chinese Whispers converged at iteration {iteration} (zero changes)")
+                converged = True
                 break
+            elif change_rate < 0.005:
+                logger.info(
+                    f"Chinese Whispers near-converged at iteration {iteration} "
+                    f"(change rate {change_rate:.4f} < 0.005)"
+                )
+                converged = True
+                break
+
+        if not converged:
+            logger.warning(
+                f"Chinese Whispers did NOT converge after {iterations} iterations. "
+                f"Last change rate: {change_rate:.4f}. "
+                f"Results may be unstable — consider increasing cw_iterations or "
+                f"adjusting edge_similarity_threshold."
+            )
 
         unique = np.unique(labels)
         remap = {old: new for new, old in enumerate(unique)}
@@ -165,24 +203,58 @@ class ClusteringService:
         if n == 1:
             return np.array([0], dtype=np.int32), {0: normalized_embeddings[0]}
 
+        # Bug #30 fix: Pre-filter isolated faces using pre_cluster_threshold.
+        # Faces whose max similarity to any other face is below this threshold
+        # are noise — assign them to singleton clusters to avoid polluting good clusters.
+        similarity_matrix = np.dot(normalized_embeddings, normalized_embeddings.T)
+        np.fill_diagonal(similarity_matrix, -1.0)
+        max_similarities = similarity_matrix.max(axis=1)
+
+        connected_mask = max_similarities >= config.pre_cluster_threshold
+        connected_indices = np.where(connected_mask)[0]
+        isolated_indices = np.where(~connected_mask)[0]
+
+        if len(isolated_indices) > 0:
+            logger.info(
+                f"Pre-filter: {len(isolated_indices)}/{n} faces have no neighbor above "
+                f"pre_cluster_threshold={config.pre_cluster_threshold:.2f}, assigned to singletons"
+            )
+
+        # If no connected faces, every face is its own cluster
+        if len(connected_indices) == 0:
+            labels = np.arange(n, dtype=np.int32)
+            centroids = ClusteringService.compute_centroids(normalized_embeddings, labels)
+            return labels, centroids
+
+        # Run main clustering only on connected faces
+        connected_embeddings = normalized_embeddings[connected_indices]
+
         neighbors = ClusteringService.build_knn_graph(
-            normalized_embeddings=normalized_embeddings,
+            normalized_embeddings=connected_embeddings,
             k=config.knn_k,
             edge_similarity_threshold=config.edge_similarity_threshold,
         )
 
-        labels = ClusteringService.chinese_whispers_sparse(
+        connected_labels = ClusteringService.chinese_whispers_sparse(
             neighbors=neighbors,
             iterations=config.cw_iterations,
             seed=config.seed,
         )
 
-        labels = ClusteringService.merge_oversplit(
-            normalized_embeddings=normalized_embeddings,
-            labels=labels,
+        connected_labels = ClusteringService.merge_oversplit(
+            normalized_embeddings=connected_embeddings,
+            labels=connected_labels,
             threshold=config.merge_similarity_threshold,
             min_cluster_size=config.min_cluster_size,
         )
+
+        # Reassemble full label array: connected labels + singleton labels for isolated
+        max_connected_label = int(connected_labels.max()) + 1 if len(connected_labels) > 0 else 0
+        labels = np.zeros(n, dtype=np.int32)
+        for i, orig_idx in enumerate(connected_indices):
+            labels[orig_idx] = connected_labels[i]
+        for i, orig_idx in enumerate(isolated_indices):
+            labels[orig_idx] = max_connected_label + i
 
         centroids = ClusteringService.compute_centroids(normalized_embeddings, labels)
         return labels, centroids

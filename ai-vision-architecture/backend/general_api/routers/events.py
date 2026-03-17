@@ -17,6 +17,16 @@ import uuid
 
 logger = logging.getLogger("events_router")
 
+def _cleanup_temp_file(path: str):
+    """Delete a temp file after it has been served."""
+    import time
+    time.sleep(60)
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except Exception:
+        pass
+
 router = APIRouter(prefix="/events", tags=["events"])
 
 @router.get("/")
@@ -184,7 +194,7 @@ async def get_upload_history(event_id: int):
     return {"status": "success", "uploads": results}
 
 @router.get("/{event_id}/download-zip")
-async def download_event_zip(event_id: int):
+async def download_event_zip(event_id: int, background_tasks: BackgroundTasks):
     """Download all photos for an event as ZIP"""
     zip_path = os.path.join(BASE_DIR, "downloads", f"event_{event_id}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
@@ -196,5 +206,6 @@ async def download_event_zip(event_id: int):
             full_path = os.path.join(BASE_DIR, photo['file_path'])
             if os.path.exists(full_path):
                 zipf.write(full_path, os.path.basename(full_path))
-                
+    
+    background_tasks.add_task(_cleanup_temp_file, zip_path)
     return FileResponse(zip_path, filename=f"event_{event_id}.zip")

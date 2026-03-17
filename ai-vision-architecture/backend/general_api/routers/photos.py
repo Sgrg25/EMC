@@ -76,7 +76,7 @@ async def upload_folder(
             ))
             
             uploaded_count += 1
-            results.append({"filename": file.filename, "path": relative_path})
+            results.append({"filename": file.filename, "path": s3_key})
 
             # Process batch if full
             if len(photo_data_batch) >= batch_size:

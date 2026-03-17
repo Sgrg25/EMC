@@ -104,7 +104,8 @@ class FaceService:
                     continue
                 
                 quality = self.assess_quality(
-                    img_bgr[max(0, int(y1)):int(y2), max(0, int(x1)):int(x2)]
+                    img_bgr[max(0, int(y1)):int(y2), max(0, int(x1)):int(x2)],
+                    is_bgr=True
                 )
                 
                 results.append({
@@ -117,7 +118,7 @@ class FaceService:
             return results
 
         else:
-            # FaceNet logic — detect ALL faces
+            # FaceNet logic — single-pass detection + alignment
             try:
                 img_pil = None
                 if isinstance(face_image, np.ndarray):
@@ -128,20 +129,19 @@ class FaceService:
                 else:
                     return []
 
+                # Single detection pass
                 boxes, probs = self.mtcnn.detect(img_pil)
                 
                 if boxes is None or len(boxes) == 0:
                     return []
                 
-                # Get aligned face tensors for ALL detected faces
-                # When keep_all=True or batch_boxes provided, mtcnn returns list of tensors
                 img_array = np.array(img_pil)
                 
                 for idx in range(len(boxes)):
                     box = boxes[idx]
                     prob = probs[idx]
                     
-                    if prob < 0.9:  # Skip low-confidence detections
+                    if prob < 0.9:
                         continue
                     
                     x1, y1, x2, y2 = box
@@ -151,26 +151,34 @@ class FaceService:
                     if w < 20 or h < 20:
                         continue
                     
-                    # Crop and align individual face
-                    # Expand slightly for better alignment
+                    # Direct crop + resize (no second MTCNN detection pass)
                     pad = 20
                     fx1 = max(0, int(x1) - pad)
                     fy1 = max(0, int(y1) - pad)
                     fx2 = min(img_array.shape[1], int(x2) + pad)
                     fy2 = min(img_array.shape[0], int(y2) + pad)
                     
-                    face_crop = img_pil.crop((fx1, fy1, fx2, fy2))
-                    face_aligned = self.mtcnn(face_crop)
+                    face_crop = img_array[fy1:fy2, fx1:fx2]
+                    if face_crop.size == 0:
+                        continue
                     
-                    if face_aligned is not None:
-                        embedding = self.resnet(face_aligned.unsqueeze(0))
-                        
-                        results.append({
-                            "embedding": embedding.detach().cpu().numpy()[0],
-                            "bbox": [int(x1), int(y1), int(w), int(h)],
-                            "confidence": float(prob),
-                            "quality": 0.8
-                        })
+                    face_pil = Image.fromarray(face_crop)
+                    face_resized = face_pil.resize((160, 160), Image.BILINEAR)
+                    face_tensor = torch.FloatTensor(np.array(face_resized).transpose(2, 0, 1)).unsqueeze(0)
+                    face_tensor = (face_tensor - 127.5) / 128.0
+                    face_tensor = face_tensor.to(self.device)
+                    
+                    with torch.no_grad():
+                        embedding = self.resnet(face_tensor)
+                    
+                    quality = self.assess_quality(face_crop, is_bgr=False)
+                    
+                    results.append({
+                        "embedding": embedding.detach().cpu().numpy()[0],
+                        "bbox": [int(x1), int(y1), int(w), int(h)],
+                        "confidence": float(prob),
+                        "quality": quality
+                    })
                 
                 return results
                 
@@ -189,16 +197,27 @@ class FaceService:
         faces.sort(key=lambda f: f['confidence'], reverse=True)
         return faces[0]
 
-    def assess_quality(self, face_image):
+    def assess_quality(self, face_image, is_bgr=False):
+        """Assess face image quality. Handles both BGR (InsightFace) and RGB (FaceNet) inputs."""
         if hasattr(face_image, 'convert'):
             face_array = np.array(face_image.convert('RGB'))
+            is_bgr = False
         else:
             face_array = face_image
+        
+        if face_array.size == 0 or face_array.ndim < 2:
+            return 0.0
         
         height, width = face_array.shape[:2]
         size_score = min(1.0, min(height, width) / 80.0)
         
-        gray = cv2.cvtColor(face_array, cv2.COLOR_RGB2GRAY)
+        if face_array.ndim == 3 and face_array.shape[2] == 3:
+            gray = cv2.cvtColor(face_array, cv2.COLOR_BGR2GRAY if is_bgr else cv2.COLOR_RGB2GRAY)
+        elif face_array.ndim == 2:
+            gray = face_array
+        else:
+            return size_score
+        
         laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
         blur_score = min(1.0, laplacian_var / 500.0)
         

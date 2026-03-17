@@ -1,11 +1,3 @@
-"""
-Model Manager Utility
-
-This module provides functions to manage ML models:
-1. Check if models are available
-2. Download models if needed
-3. Handle model loading errors gracefully
-"""
 
 import os
 import logging
@@ -119,23 +111,47 @@ def ensure_models_available(required_models=None):
     """
     Ensure that all required models are available.
     
-    Note: facenet-pytorch models (MTCNN and InceptionResnetV1) are automatically
-    downloaded by the library when first initialized. This function just returns
-    True to indicate that the model loading can proceed.
+    Checks if model files exist locally and downloads them if missing.
+    Falls back to letting facenet-pytorch handle downloads for models
+    that cannot be downloaded from the configured URLs.
     
     Args:
         required_models: List of required models (if None, checks all models)
         
     Returns:
-        bool: Always returns True as facenet-pytorch handles downloads automatically
+        bool: True if all required models are available or can be obtained
     """
     if required_models is None:
         required_models = list(MODEL_URLS.keys())
     
-    logger.info(f"Model check requested for: {', '.join(required_models)}")
-    logger.info("facenet-pytorch will download models automatically on first use")
+    all_available = True
+    missing_models = []
     
-    return True  # Let facenet-pytorch handle model downloads automatically
+    for model_name in required_models:
+        if check_model_exists(model_name):
+            logger.info(f"Model '{model_name}' is available locally.")
+        else:
+            missing_models.append(model_name)
+            logger.warning(f"Model '{model_name}' is missing locally.")
+    
+    if not missing_models:
+        logger.info("All required models are available.")
+        return True
+    
+    # Attempt to download missing models
+    for model_name in missing_models:
+        logger.info(f"Attempting to download missing model: {model_name}")
+        success = download_model(model_name)
+        if not success:
+            logger.warning(
+                f"Could not download '{model_name}' from configured URL. "
+                f"facenet-pytorch will attempt automatic download on first use."
+            )
+            # Not a hard failure — facenet-pytorch can still auto-download
+        else:
+            logger.info(f"Successfully downloaded model: {model_name}")
+    
+    return True  # facenet-pytorch can auto-download as fallback
 
 def load_model_with_retry(loader_func, max_retries=3, retry_delay=2):
     """

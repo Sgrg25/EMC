@@ -3,12 +3,18 @@ import cv2
 import logging
 import numpy as np
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from ai_api.database import execute_query, execute_insert, execute_update
+from ai_api.database import execute_query, execute_insert, execute_update, execute_many
 from ai_api.services.face_service import face_service
 from ai_api.services.clustering_service import clustering_service, ClusteringConfig
 from ai_api.services.notification_service import notification_service
-from ai_api.config import BASE_DIR, CLUSTERING_THRESHOLD, MERGE_THRESHOLD
+from ai_api.config import BASE_DIR, CLUSTERING_THRESHOLD, MERGE_THRESHOLD, PRE_CLUSTERING_THRESHOLD
+
+# Memory safety: maximum embeddings to hold in memory at once.
+# 100K embeddings × 512 float32 ≈ 200MB, plus the O(n²) similarity matrix ≈ 40GB.
+# Cap at 50K to keep the similarity matrix under ~10GB.
+MAX_EMBEDDINGS_IN_MEMORY = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY", "50000"))
 
 logger = logging.getLogger("training_service")
 
@@ -33,7 +39,7 @@ class TrainingService:
         execute_update("DELETE FROM people_clusters WHERE event_id = %s", (event_id,))
 
     def _persist_clusters_and_faces(self, event_id: int, labels: np.ndarray, face_records, centroids):
-        """Persist clusters and detected faces for an event."""
+        """Persist clusters and detected faces for an event using bulk inserts."""
         cluster_map = {}
         cluster_thumbnails = {}
 
@@ -53,25 +59,27 @@ class TrainingService:
             )
             cluster_map[int(label)] = cluster_id
 
+        # Bug #26 fix: Bulk insert faces instead of one-by-one
+        face_insert_params = []
         for i, label in enumerate(labels):
             cluster_id = cluster_map[int(label)]
             face_record = face_records[i]
             x, y, w, h = face_record['bbox']
+            face_insert_params.append((
+                face_record["photo_id"],
+                cluster_id,
+                face_record['embedding'],
+                x, y, w, h,
+                face_record['confidence'],
+                face_record['quality'],
+            ))
 
-            execute_insert(
+        if face_insert_params:
+            execute_many(
                 "INSERT INTO faces (photo_id, person_cluster_id, embedding, x, y, width, height, confidence, quality_score) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                (
-                    face_record["photo_id"],
-                    cluster_id,
-                    face_record['embedding'],
-                    x,
-                    y,
-                    w,
-                    h,
-                    face_record['confidence'],
-                    face_record['quality'],
-                ),
+                face_insert_params,
             )
+            logger.info(f"Bulk-inserted {len(face_insert_params)} face records")
 
         return cluster_map
 
@@ -109,11 +117,12 @@ class TrainingService:
                 aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
             )
             bucket_name = os.getenv('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
-            
-            for idx, photo in enumerate(photos):
+
+            # Bug #25 fix: Load photos in parallel using thread pool for I/O
+            def _load_photo(photo):
+                """Load a single photo from S3 or local disk. Returns (photo_id, img) or (photo_id, None)."""
                 storage_type = photo.get('storage_type', 'local')
                 img = None
-                
                 if storage_type == 's3':
                     try:
                         s3_key = photo['file_path']
@@ -123,22 +132,33 @@ class TrainingService:
                         img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
                     except Exception as e:
                         logger.error(f"Failed to fetch S3 photo {photo['file_path']}: {e}")
-                        continue
                 else:
                     photo_path = os.path.join(BASE_DIR, photo['file_path'])
-                    if not os.path.exists(photo_path): continue
-                    img = cv2.imread(photo_path)
-                
-                if img is None: continue
-                
-                # Detect ALL faces in this photo
+                    if os.path.exists(photo_path):
+                        img = cv2.imread(photo_path)
+                return photo['id'], img
+
+            # Phase 1: Parallel I/O loading
+            loaded_photos = []  # (photo_id, img) pairs
+            max_workers = min(8, len(photos))  # Cap at 8 threads
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = {executor.submit(_load_photo, photo): photo for photo in photos}
+                for future in as_completed(futures):
+                    photo_id, img = future.result()
+                    if img is not None:
+                        loaded_photos.append((photo_id, img))
+
+            logger.info(f"Loaded {len(loaded_photos)}/{len(photos)} photos from storage")
+
+            # Phase 2: Sequential face detection (GPU-bound, can't parallelize safely)
+            for idx, (photo_id, img) in enumerate(loaded_photos):
                 detected_faces = face_service.get_all_faces(img)
                 
                 for face_data in detected_faces:
                     embedding = face_data['embedding']
                     all_embeddings.append(embedding)
                     face_records.append({
-                        "photo_id": photo["id"],
+                        "photo_id": photo_id,
                         "embedding": embedding,
                         "bbox": face_data['bbox'],
                         "confidence": face_data['confidence'],
@@ -146,10 +166,27 @@ class TrainingService:
                     })
                 
                 # Update progress
-                progress = int((idx + 1) / len(photos) * 70)  # Detection = 0-70%
+                progress = int((idx + 1) / len(loaded_photos) * 70)  # Detection = 0-70%
                 execute_update("UPDATE training_jobs SET progress = %s WHERE id = %s",
                     (progress, training_job_id))
+
+                # Bug #29 fix: Memory guard — stop if too many embeddings
+                if len(all_embeddings) > MAX_EMBEDDINGS_IN_MEMORY:
+                    logger.error(
+                        f"Memory safety limit reached: {len(all_embeddings)} embeddings exceed "
+                        f"MAX_EMBEDDINGS_IN_MEMORY={MAX_EMBEDDINGS_IN_MEMORY}. "
+                        f"The O(n²) similarity matrix would require ~{(len(all_embeddings)**2 * 4) / (1024**3):.1f}GB RAM. "
+                        f"Increase MAX_EMBEDDINGS_IN_MEMORY env var or reduce event size."
+                    )
+                    raise Exception(
+                        f"Event has too many faces ({len(all_embeddings)}). "
+                        f"Maximum supported: {MAX_EMBEDDINGS_IN_MEMORY}. "
+                        f"Consider splitting into smaller events."
+                    )
             
+            # Free loaded images to reclaim memory before clustering
+            del loaded_photos
+
             logger.info(f"Detection complete: {len(face_records)} faces from {len(photos)} photos")
             
             # 4. Clustering and persistence
@@ -158,9 +195,11 @@ class TrainingService:
             centroids = {}
             if len(all_embeddings) > 0:
                 embeddings_array = np.array(all_embeddings, dtype=np.float32)
+                # Bug #30 fix: Wire up PRE_CLUSTERING_THRESHOLD for pre-filtering
                 clustering_config = ClusteringConfig(
                     edge_similarity_threshold=CLUSTERING_THRESHOLD,
                     merge_similarity_threshold=MERGE_THRESHOLD,
+                    pre_cluster_threshold=PRE_CLUSTERING_THRESHOLD,
                 )
                 labels, centroids = clustering_service.cluster_embeddings(embeddings_array, clustering_config)
 
