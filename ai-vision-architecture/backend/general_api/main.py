@@ -18,7 +18,8 @@ os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 from general_api.routers import auth, events, photos, organizer, photographer
 from general_api.routers import attendees as general_attendees
 from general_api.routers import clustering as general_clustering
-from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
+from general_api.auth_utils import SessionAuthMiddleware, ensure_auth_schema
+from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR, FRONTEND_URL
 
 # Configure logging
 logging.basicConfig(
@@ -33,10 +34,23 @@ app = FastAPI(
     description="General Purpose API for Event Management (Port 3001)"
 )
 
+# Session authentication
+app.add_middleware(SessionAuthMiddleware)
+
 # CORS
+configured_origins = {
+    FRONTEND_URL.rstrip("/"),
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+}
+extra_cors_origins = os.getenv("CORS_ORIGINS", "")
+for origin in extra_cors_origins.split(","):
+    if origin.strip():
+        configured_origins.add(origin.strip().rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=sorted(configured_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -95,6 +109,11 @@ def startup_db_migration():
 
         # Photos table
         if _table_exists('photos'):
+            if not _column_exists('photos', 'storage_type'):
+                logger.info("storage_type column missing in photos. Adding it...")
+                execute_update_safely("ALTER TABLE photos ADD COLUMN storage_type VARCHAR(20) DEFAULT 'local'")
+                logger.info("Successfully added storage_type to photos.")
+
             if not _column_exists('photos', 'attendee_id'):
                 logger.info("attendee_id column missing in photos. Adding it...")
                 execute_update_safely("ALTER TABLE photos ADD COLUMN attendee_id INTEGER")
@@ -109,6 +128,7 @@ def startup_db_migration():
                 execute_update_safely("CREATE INDEX IF NOT EXISTS idx_upload_jobs_attendee_id ON upload_jobs(attendee_id)")
                 logger.info("Successfully added attendee_id to upload_jobs.")
 
+        ensure_auth_schema()
         logger.info("Schema checks completed.")
     except Exception as e:
         logger.error(f"Auto-migration failed: {e}")

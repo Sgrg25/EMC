@@ -1,4 +1,4 @@
-# Vaibhave Detailed Project README
+# Vaibhav Detailed Project README
 
 This document is a deep, code-aligned analysis of the current ai-vision-architecture repository and how to run, extend, and maintain it.
 

@@ -1,5 +1,6 @@
-// API configuration
-export const API_BASE_URL = 'https://api.digitalnexusai.com';
+import { API_BASE_URL } from '../services/api';
+
+export { API_BASE_URL };
 
 /**
  * Checks if the API is running by pinging the root endpoint
@@ -19,6 +20,7 @@ export const checkApiStatus = async () => {
   }
 };
 
+
 /**
  * Sends an image to the face recognition API
  * @param {Blob} imageBlob - The image file to process
@@ -29,7 +31,8 @@ export const recognizeFace = async (imageBlob) => {
     const formData = new FormData();
     formData.append('file', imageBlob);
 
-    const response = await fetch(`${API_BASE_URL}/attendees/recognize`, {
+    const AI_API_URL = import.meta.env.VITE_AI_API_URL?.replace(/\/+$/, '') || '/ai-api';
+    const response = await fetch(`${AI_API_URL}/processing/recognize`, {
       method: 'POST',
       body: formData,
     });

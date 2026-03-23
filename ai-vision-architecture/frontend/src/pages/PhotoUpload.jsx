@@ -9,6 +9,7 @@ function PhotoUpload() {
     const [uploadedFiles, setUploadedFiles] = useState([]);
     const [uploading, setUploading] = useState(false);
     const [uploadComplete, setUploadComplete] = useState(false);
+    const [lastUploadResult, setLastUploadResult] = useState(null);
     const [dragActive, setDragActive] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [error, setError] = useState(null);
@@ -90,18 +91,24 @@ function PhotoUpload() {
             );
 
             console.log('Upload result:', result);
+            setLastUploadResult(result);
             setUploadComplete(true);
-            addToast("Upload sequence completed successfully.", "success");
+            if ((result?.failed ?? 0) > 0) {
+                addToast(`Uploaded ${result.uploaded} photo(s). ${result.failed} failed.`, "info");
+            } else {
+                addToast(result.message || "Upload sequence completed successfully.", "success");
+            }
         } catch (err) {
             console.error('Upload error:', err);
-            setError('Upload failed. Please try again.');
+            setError(err.message || 'Upload failed. Please try again.');
             addToast(`Upload failed: ${err.message}`, "error");
-            // Show success anyway for demo
-            setUploadComplete(true);
         } finally {
             setUploading(false);
         }
     };
+
+    const completedUploadCount = lastUploadResult?.uploaded ?? uploadedFiles.length;
+    const failedUploadCount = lastUploadResult?.failed ?? 0;
 
     if (uploadComplete) {
         return (
@@ -116,8 +123,13 @@ function PhotoUpload() {
                         Photos Uploaded Successfully!
                     </h2>
                     <p style={{ color: 'var(--color-text-dim)', marginBottom: '1.5rem' }}>
-                        {uploadedFiles.length} photo{uploadedFiles.length !== 1 ? 's' : ''} uploaded to event <strong>{eventId}</strong>
+                        {completedUploadCount} photo{completedUploadCount !== 1 ? 's' : ''} uploaded to event <strong>{eventId}</strong>
                     </p>
+                    {failedUploadCount > 0 && (
+                        <p style={{ color: 'var(--color-text-dim)', marginBottom: '1.5rem' }}>
+                            {failedUploadCount} photo{failedUploadCount !== 1 ? 's' : ''} could not be uploaded.
+                        </p>
+                    )}
 
                     <div style={{
                         background: 'var(--color-bg)',
@@ -196,6 +208,7 @@ function PhotoUpload() {
                             setUploadComplete(false);
                             setUploadedFiles([]);
                             setEventId('');
+                            setLastUploadResult(null);
                         }}
                     >
                         Upload More Photos

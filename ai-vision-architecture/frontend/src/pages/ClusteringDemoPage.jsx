@@ -17,7 +17,7 @@ const ClusteringDemoPage = () => {
         } else if (persona === 'photographer') {
             navigate('/photographer/login');
         } else if (persona === 'attendee') {
-            navigate('/attendee/login');
+            navigate('/attendee/access');
         }
     };
 

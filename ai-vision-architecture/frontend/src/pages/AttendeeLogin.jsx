@@ -109,7 +109,7 @@ const AttendeeLogin = () => {
         }}>
             {/* Back Button */}
             <button
-                onClick={() => navigate('/demo')}
+                onClick={() => navigate('/')}
                 style={{
                     position: 'absolute',
                     top: '2rem',

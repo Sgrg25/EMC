@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft } from 'lucide-react';
@@ -9,9 +9,9 @@ const OrganizerLogin = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Support URL ?email= params, otherwise fallback to the global demo organizer
+    // Support URL ?email= params for invitation-style redirects.
     const searchParams = new URLSearchParams(location.search);
-    const initialEmail = searchParams.get('email') || 'organizer@emc.com';
+    const initialEmail = searchParams.get('email') || '';
 
     const [formData, setFormData] = useState({
         email: initialEmail,
@@ -19,6 +19,12 @@ const OrganizerLogin = () => {
     });
     const [loading, setLoading] = useState(false);
     const { addToast } = useToast();
+
+    useEffect(() => {
+        if (location.state?.authExpiredMessage) {
+            addToast(location.state.authExpiredMessage, "error");
+        }
+    }, [addToast, location.state]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -29,37 +35,33 @@ const OrganizerLogin = () => {
         setLoading(true);
         addToast("Authenticating credentials...", "processing");
 
-        // Bypass for Organizer Demo Account
-        if (formData.email.toLowerCase() === 'organizer@emc.com') {
-            const demoUser = {
-                id: 1,
-                email: 'organizer@emc.com',
-                role: 'admin',
-                full_name: 'EMC Organizer',
-                organization: 'EMC',
-                username: 'organizer_emc'
-            };
-            localStorage.setItem('organizer_user', JSON.stringify(demoUser));
-            addToast("Authentication Successful. Access Granted.", "success");
-
-            const searchParams = new URLSearchParams(location.search);
-            const redirectUrl = searchParams.get('redirect') || '/organizer/events';
-            setTimeout(() => navigate(redirectUrl), 500);
-            return;
-        }
-
         try {
-            const { organizerAPI } = await import('../services/api.js');
+            const { organizerAPI, clearStoredAuth } = await import('../services/api.js');
+            clearStoredAuth();
             const result = await organizerAPI.login(formData);
 
             if (result.status === 'success') {
-                // Store user session (simple LS for POC)
+                const searchParams = new URLSearchParams(location.search);
+                const requestedRedirect = searchParams.get('redirect');
+                const userRole = (result.user?.role || '').toLowerCase();
+
+                if (userRole === 'photographer') {
+                    localStorage.setItem('photographer_user', JSON.stringify(result.user));
+                    addToast("Photographer login successful.", "success");
+                    setTimeout(() => navigate(requestedRedirect || '/photographer/dashboard'), 500);
+                    return;
+                }
+
+                if (userRole === 'attendee') {
+                    addToast("Use attendee access to continue.", "warning");
+                    const attendeeEmail = encodeURIComponent(result.user?.email || formData.email);
+                    setTimeout(() => navigate(`/attendee/access?email=${attendeeEmail}`), 500);
+                    return;
+                }
+
                 localStorage.setItem('organizer_user', JSON.stringify(result.user));
                 addToast("Authentication Successful. Access Granted.", "success");
-
-                const searchParams = new URLSearchParams(location.search);
-                const redirectUrl = searchParams.get('redirect') || '/organizer/events';
-                setTimeout(() => navigate(redirectUrl), 500);
+                setTimeout(() => navigate(requestedRedirect || '/organizer/events'), 500);
             } else {
                 throw new Error(result.message || 'Login failed');
             }
@@ -101,7 +103,7 @@ const OrganizerLogin = () => {
 
             {/* Back Button */}
             <button
-                onClick={() => navigate('/demo')}
+                onClick={() => navigate('/')}
                 style={{
                     position: 'absolute',
                     top: '2rem',
@@ -122,7 +124,7 @@ const OrganizerLogin = () => {
                 onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
             >
                 <ArrowLeft size={18} />
-                Back to Demo
+                Back to Home
             </button>
 
             {/* Secondary Bottom-Right Glow (Soft Violet) */}
@@ -226,7 +228,48 @@ const OrganizerLogin = () => {
                         </button>
                     </form>
 
+                    <div style={{ marginTop: '1.75rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem' }}>
+                        <p style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: '#64748B', textAlign: 'center' }}>
+                            New organizer?
+                        </p>
+                        <Link
+                            to="/organizer/register"
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '1rem',
+                                padding: '0.95rem 1rem',
+                                borderRadius: '12px',
+                                border: '1px solid #C7D2FE',
+                                background: '#EEF2FF',
+                                textDecoration: 'none',
+                                color: '#312E81',
+                                marginBottom: '1rem'
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                                <div style={{
+                                    width: '2.5rem',
+                                    height: '2.5rem',
+                                    borderRadius: '12px',
+                                    background: '#C7D2FE',
+                                    color: '#4338CA',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}>
+                                    <ShieldCheck size={18} />
+                                </div>
+                                <div>
+                                    <div style={{ fontWeight: '600', fontSize: '0.95rem' }}>Organizer Registration</div>
+                                    <div style={{ fontSize: '0.8rem', color: '#4338CA' }}>Create a new organizer account to manage events</div>
+                                </div>
+                            </div>
+                            <ArrowRight size={16} style={{ color: '#4F46E5' }} />
+                        </Link>
 
+                    </div>
                 </motion.div>
             </div>
         </div>

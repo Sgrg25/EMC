@@ -25,7 +25,7 @@ const Navbar = () => {
 
     // Navigation Items
     const navItems = [
-        { path: '/clustering-demo', label: 'Home', icon: Home },
+        { path: '/', label: 'Home', icon: Home },
     ];
 
     return (
@@ -35,7 +35,7 @@ const Navbar = () => {
                     {/* Logo Area */}
                     <div
                         className="navbar-brand"
-                        onClick={() => navigate('/clustering-demo')}
+                        onClick={() => navigate('/')}
                     >
                         <div className="brand-icon">
                             <Camera size={20} strokeWidth={2.5} color="white" />

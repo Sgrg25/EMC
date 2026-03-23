@@ -8,7 +8,7 @@ import {
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI, authAPI, API_BASE } from '../services/api';
+import { organizerAPI, trainingAPI, photoAPI, authAPI, API_BASE, isUnauthorizedError } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -73,36 +73,8 @@ const OrganizerDashboard = () => {
 
     const loadEvents = useCallback(async (userId) => {
         try {
-            // MOCK DATA FALLBACK
-            const mockEvents = [
-                {
-                    id: 1, name: 'TechCrunch Disrupt 2026', date: '2026-03-15', location: 'San Francisco, CA',
-                    status: 'active', total_photos: 1240, processed_photos: 1150, attendees: 450,
-                    attendee_count: 450, photo_count: 1240
-                },
-                {
-                    id: 2, name: 'Wedding: Sarah & James', date: '2026-02-10', location: 'Napa Valley, CA',
-                    status: 'active', total_photos: 850, processed_photos: 200, attendees: 120,
-                    attendee_count: 120, photo_count: 850
-                },
-                {
-                    id: 3, name: 'Global AI Summit', date: '2025-11-20', location: 'London, UK',
-                    status: 'past', total_photos: 3500, processed_photos: 3500, attendees: 1200,
-                    attendee_count: 1200, photo_count: 3500
-                }
-            ];
-
-            let resultEvents = [];
-            try {
-                const result = await organizerAPI.getEvents(userId);
-                if (result && result.status === 'success' && result.events.length > 0) {
-                    resultEvents = result.events;
-                } else {
-                    resultEvents = mockEvents;
-                }
-            } catch (_e) {
-                resultEvents = mockEvents;
-            }
+            const result = await organizerAPI.getEvents(userId);
+            const resultEvents = result?.status === 'success' ? (result.events || []) : [];
 
             if (resultEvents.length > 0) {
                 setEvents(resultEvents);
@@ -118,8 +90,18 @@ const OrganizerDashboard = () => {
                     photos: targetEvent.photo_count || targetEvent.total_photos || 0,
                     processed: (targetEvent.photo_count || targetEvent.total_photos || 0) > 0 ? Math.floor(Math.random() * 20 + 80) : 0
                 });
+            } else {
+                setEvents([]);
+                setActiveEvent(null);
+                setStats({ guests: 0, photos: 0, processed: 0 });
             }
         } catch (error) {
+            setEvents([]);
+            setActiveEvent(null);
+            setStats({ guests: 0, photos: 0, processed: 0 });
+            if (isUnauthorizedError(error)) {
+                return;
+            }
             console.error("Failed to load events", error);
         }
     }, [eventId]);
@@ -175,9 +157,16 @@ const OrganizerDashboard = () => {
                         setUploadHistory(history.uploads);
                     }
                 } catch (e) {
+                    if (isUnauthorizedError(e)) {
+                        return;
+                    }
                     console.error("Failed to fetch upload history", e);
                 }
             } catch (error) {
+                if (isUnauthorizedError(error)) {
+                    setIsTraining(false);
+                    return;
+                }
                 console.error('Error fetching metrics:', error);
             }
         };
@@ -243,7 +232,7 @@ const OrganizerDashboard = () => {
                 ? validFiles[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
                 : `Upload_${new Date().toISOString().split('T')[0]}_${validFiles.length}`;
 
-            await photoAPI.uploadFolder(
+            const result = await photoAPI.uploadFolder(
                 validFiles, folderName, activeEvent.id, user?.id?.toString() || '1',
                 (percent) => {
                     setUploadProgress(percent);
@@ -254,7 +243,11 @@ const OrganizerDashboard = () => {
                 }
             );
             loadEvents(user.id);
-            addToast(`Successfully uploaded ${validFiles.length} photos.`, 'success');
+            if ((result?.failed ?? 0) > 0) {
+                addToast(`Uploaded ${result.uploaded} photo(s). ${result.failed} failed.`, 'info');
+            } else {
+                addToast(result.message || `Successfully uploaded ${result.uploaded} photo(s).`, 'success');
+            }
         } catch (error) {
             addToast(`Upload Failed: ${error.message}`, 'error');
         } finally {
@@ -346,7 +339,7 @@ const OrganizerDashboard = () => {
         window.location.href = `${downloadBase}/events/${activeEvent.id}/download-zip`;
     };
 
-    const fetchPhotographers = async () => {
+    const fetchPhotographers = useCallback(async () => {
         if (!activeEvent) return;
         setLoadingStaff(true);
         try {
@@ -364,7 +357,23 @@ const OrganizerDashboard = () => {
         } finally {
             setLoadingStaff(false);
         }
+    }, [activeEvent]);
+
+    const openStaffModal = (initialTab = 'assigned') => {
+        setActiveStaffTab(initialTab);
+        setShowStaffModal(true);
+        fetchPhotographers();
     };
+
+    React.useEffect(() => {
+        if (!activeEvent) {
+            setAssignedPhotographers([]);
+            setAvailablePhotographers([]);
+            return;
+        }
+
+        fetchPhotographers();
+    }, [activeEvent, fetchPhotographers]);
 
     const handleRemovePhotographer = async (photographerId) => {
         if (!activeEvent) return;
@@ -380,7 +389,10 @@ const OrganizerDashboard = () => {
                     const result = await organizerAPI.removePhotographerFromEvent(activeEvent.id, photographerId);
                     if (result.status === 'success') {
                         addToast('Photographer removed.', 'success');
-                        fetchPhotographers();
+                        await fetchPhotographers();
+                        if (user?.id) {
+                            await loadEvents(user.id);
+                        }
                         closeConfirmationModal();
                     } else {
                         addToast(result.message || 'Failed to remove.', 'error');
@@ -405,6 +417,7 @@ const OrganizerDashboard = () => {
             const result = await organizerAPI.createPhotographer(newPhotographerData);
             if (result.status === 'success') {
                 addToast('Photographer created using email: ' + newPhotographerData.email, 'success');
+                addToast('Photographer should sign in from the Photographer Login portal using the same password.', 'info');
                 // Auto assign newly created photographer
                 if (result.user_id) {
                     await organizerAPI.assignPhotographerToEvent(activeEvent.id, result.user_id);
@@ -412,7 +425,10 @@ const OrganizerDashboard = () => {
                 }
                 setNewPhotographerData({ name: '', email: '', password: '' });
                 setActiveStaffTab('assigned');
-                fetchPhotographers();
+                await fetchPhotographers();
+                if (user?.id) {
+                    await loadEvents(user.id);
+                }
             } else {
                 addToast(result.message || 'Failed to create account.', 'error');
             }
@@ -433,7 +449,11 @@ const OrganizerDashboard = () => {
             const result = await organizerAPI.assignPhotographerToEvent(activeEvent.id, photographerId);
             if (result.status === 'success') {
                 addToast('Photographer assigned.', 'success');
-                fetchPhotographers();
+                setActiveStaffTab('assigned');
+                await fetchPhotographers();
+                if (user?.id) {
+                    await loadEvents(user.id);
+                }
             } else {
                 addToast('Failed to assign.', 'error');
             }
@@ -482,8 +502,8 @@ const OrganizerDashboard = () => {
                     <Upload size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Quick Upload</span>
                 </button>
                 <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
-                <button onClick={() => { setShowStaffModal(true); fetchPhotographers(); }} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <UserPlus size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Manage Team</span>
+                <button onClick={() => openStaffModal('available')} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
+                    <UserPlus size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Assign Photographer</span>
                 </button>
                 <button onClick={() => setShowSettingsModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
                     <Settings size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Event Settings</span>
@@ -699,6 +719,52 @@ const OrganizerDashboard = () => {
                                             View Groups
                                         </h3>
                                         <p style={{ color: '#64748B', fontSize: '0.85rem' }}>Review identified identities.</p>
+                                    </div>
+                                </motion.button>
+
+                                <motion.button
+                                    whileHover={{ translateY: -2 }}
+                                    whileTap={{ scale: 0.99 }}
+                                    onClick={() => openStaffModal(availablePhotographers.length > 0 ? 'available' : 'create')}
+                                    disabled={isUploading}
+                                    style={{
+                                        background: 'linear-gradient(135deg, #EEF2FF 0%, #FFFFFF 100%)',
+                                        border: '1px solid #C7D2FE',
+                                        borderRadius: '16px', padding: '1.5rem',
+                                        display: 'flex', flexDirection: 'column', gap: '0.6rem', alignItems: 'flex-start',
+                                        cursor: 'pointer', textAlign: 'left',
+                                        boxShadow: '0 4px 10px -4px rgba(99, 102, 241, 0.18)',
+                                        position: 'relative', overflow: 'hidden',
+                                        minHeight: '160px', width: '100%'
+                                    }}
+                                >
+                                    <div style={{ background: '#4F46E5', padding: '0.6rem', borderRadius: '10px' }}>
+                                        <UserPlus size={20} color="white" />
+                                    </div>
+                                    <div style={{ marginTop: 'auto', position: 'relative', zIndex: 1 }}>
+                                        <div style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '0.4rem',
+                                            padding: '0.25rem 0.65rem',
+                                            borderRadius: '999px',
+                                            background: '#FFFFFF',
+                                            border: '1px solid #E2E8F0',
+                                            color: '#4F46E5',
+                                            fontSize: '0.72rem',
+                                            fontWeight: '700',
+                                            marginBottom: '0.75rem'
+                                        }}>
+                                            {activeEvent?.name || 'Current Event'}
+                                        </div>
+                                        <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.1rem' }}>
+                                            Assign Photographer
+                                        </h3>
+                                        <p style={{ color: '#64748B', fontSize: '0.85rem' }}>
+                                            {assignedPhotographers.length > 0
+                                                ? `${assignedPhotographers.length} photographer${assignedPhotographers.length > 1 ? 's are' : ' is'} assigned to this event.`
+                                                : 'Link a photographer to this event so they can upload photos.'}
+                                        </p>
                                     </div>
                                 </motion.button>
                             </div>
@@ -928,7 +994,7 @@ const OrganizerDashboard = () => {
                                 <div style={{ padding: '1rem', display: 'flex', justifyContent: 'center', background: 'white' }}>
                                     {activeEvent && (
                                         <img
-                                            src={activeEvent.qr_code_path ? `https://api.digitalnexusai.com${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                            src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee/access?eventId=${activeEvent.id}`)}`}
                                             style={{ width: '140px', height: '140px', mixBlendMode: 'multiply' }}
                                             alt="QR"
                                         />
@@ -1033,7 +1099,7 @@ const OrganizerDashboard = () => {
                                     <div style={{ textAlign: 'center' }}>
                                         <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
                                             <img
-                                                src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
+                                                src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee/access?eventId=${activeEvent.id}`)}`}
                                                 alt="QR Code"
                                                 style={{ width: '200px', height: '200px', mixBlendMode: 'multiply' }}
                                             />

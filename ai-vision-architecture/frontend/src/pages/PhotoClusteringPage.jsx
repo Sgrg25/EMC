@@ -240,6 +240,9 @@ const PhotoClusteringPage = () => {
   const [progress, setProgress] = useState({ percentage: '0%', processed: 0, total: 0 });
   const [showModal, setShowModal] = useState(false);
 
+  const detectedFaces = Number(selectedEvent?.face_count || 0);
+  const identityAlbums = Number(selectedEvent?.cluster_count || 0);
+
   useEffect(() => {
     const fetchEvents = async () => {
       const userStr = localStorage.getItem('organizer_user');
@@ -410,7 +413,7 @@ const PhotoClusteringPage = () => {
             {isClustering ? ' processing biometric data...' : 'Identify & Group Guests'}
           </h2>
           <p style={{ fontSize: '1.1rem', color: '#64748B', maxWidth: '500px', margin: '0 auto', lineHeight: 1.6 }}>
-            {isClustering ? ' The neural engine is currently analyzing facial features and generating clustering vectors.' : 'Run our advanced facial recognition model to automatically sort event photos into personalized albums.'}
+            {isClustering ? ' The neural engine is currently analyzing facial features and generating clustering vectors.' : 'Run our advanced facial recognition model to automatically group detected faces into identity albums.'}
           </p>
         </div>
 
@@ -454,8 +457,8 @@ const PhotoClusteringPage = () => {
             {selectedEvent ? (
               <>
                 <MetricItem label="Total Photos" value={selectedEvent.photo_count || 0} icon={ImageIcon} color="#3B82F6" />
-                <MetricItem label="Faces Found" value={selectedEvent.face_count || 0} icon={Users} color="#8B5CF6" />
-                <MetricItem label="Albums" value={selectedEvent.cluster_count || 0} icon={Database} color="#EC4899" />
+                <MetricItem label="Face Detections" value={detectedFaces} icon={Users} color="#8B5CF6" />
+                <MetricItem label="Identity Albums" value={identityAlbums} icon={Database} color="#EC4899" />
                 <MetricItem
                   label="Status"
                   value={status === 'complete' ? 'Ready' : status === 'processing' ? 'Running' : 'Idle'}
@@ -472,6 +475,23 @@ const PhotoClusteringPage = () => {
               </>
             )}
           </div>
+
+          {selectedEvent && detectedFaces > 0 && (
+            <div style={{
+              marginBottom: '2rem',
+              padding: '0.9rem 1rem',
+              borderRadius: '12px',
+              background: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              color: '#475569',
+              fontSize: '0.9rem',
+              lineHeight: 1.5
+            }}>
+              <strong style={{ color: '#1E293B' }}>{detectedFaces}</strong> face detections were grouped into{' '}
+              <strong style={{ color: '#1E293B' }}>{identityAlbums}</strong> identity albums.
+              {' '}Each album represents one person and can contain multiple photos.
+            </div>
+          )}
 
           {/* Action Area */}
           <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '2rem', border: '1px dashed #E2E8F0', textAlign: 'center' }}>
@@ -552,7 +572,7 @@ const PhotoClusteringPage = () => {
                     e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(79, 70, 229, 0.4)';
                   }}
                 >
-                  View Generated Albums <ChevronRight size={24} />
+                  View Detected Faces <ChevronRight size={24} />
                 </button>
               </motion.div>
             )}

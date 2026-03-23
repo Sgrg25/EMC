@@ -10,6 +10,36 @@ BACKEND_DIR = os.path.dirname(AI_API_DIR)
 GENERAL_API_DIR = os.path.join(BACKEND_DIR, "general_api")
 
 class NotificationService:
+    _email_runtime_checked = False
+    _email_runtime_available = False
+
+    @classmethod
+    def _has_email_runtime(cls) -> bool:
+        if not cls._email_runtime_checked:
+            cls._email_runtime_checked = True
+            cls._email_runtime_available = os.path.exists(
+                os.path.join(BACKEND_DIR, "node_modules", "nodemailer")
+            )
+            if not cls._email_runtime_available:
+                logger.warning(
+                    "Email notifications disabled because backend/node_modules/nodemailer is missing. "
+                    "Run `npm install` in backend to enable email sending."
+                )
+        return cls._email_runtime_available
+
+    @classmethod
+    def _run_node_script(cls, args):
+        if not cls._has_email_runtime():
+            return None
+
+        return subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            cwd=BACKEND_DIR,
+        )
+
     @staticmethod
     def send_photographer_invitation(email: str, event_name: str, event_link: str):
         try:
@@ -18,10 +48,11 @@ class NotificationService:
             
             script_path = os.path.join(GENERAL_API_DIR, "photographer_notification.js")
             subject = f"Invitation: Photographer for {event_name}"
-            result = subprocess.run(
-                ["node", script_path, email, subject, event_name, event_link],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, subject, event_name, event_link]
             )
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Photographer notification sent to {email}")
             else:
@@ -37,10 +68,11 @@ class NotificationService:
             
             script_path = os.path.join(GENERAL_API_DIR, "organizer_notification.js")
             subject = f"Upload Complete: {event_name}"
-            result = subprocess.run(
-                ["node", script_path, email, subject, event_name, photographer_name, dashboard_url],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, subject, event_name, photographer_name, dashboard_url]
             )
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Organizer notification sent to {email}")
             else:
@@ -73,10 +105,9 @@ class NotificationService:
                 logger.info(f"Using QR code path: {full_qr_path}")
                 args.append(full_qr_path)
 
-            result = subprocess.run(
-                args,
-                capture_output=True, text=True, encoding='utf-8'
-            )
+            result = NotificationService._run_node_script(args)
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Guest invitation sent to {email}")
             else:
@@ -89,10 +120,11 @@ class NotificationService:
         try:
             script_path = os.path.join(GENERAL_API_DIR, "mail_service.js")
             subject = f"Event Access Code: {otp}"
-            result = subprocess.run(
-                ["node", script_path, email, subject, otp],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, subject, otp]
             )
+            if result is None:
+                return False
             return result.returncode == 0
         except Exception as e:
             logger.error(f"Error sending OTP email: {e}")
@@ -105,10 +137,11 @@ class NotificationService:
             dashboard_url = f"{dashboard_url}{separator}email={email}"
             
             script_path = os.path.join(AI_API_DIR, "completion_service.js")
-            result = subprocess.run(
-                ["node", script_path, email, event_name, dashboard_url],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, event_name, dashboard_url]
             )
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Organizer processing completion email sent to {email}")
             else:
@@ -123,10 +156,11 @@ class NotificationService:
             dashboard_url = f"{dashboard_url}{separator}email={email}"
             
             script_path = os.path.join(AI_API_DIR, "attendee_notification.js")
-            result = subprocess.run(
-                ["node", script_path, email, attendee_name, event_name, dashboard_url, str(has_matches).lower()],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, attendee_name, event_name, dashboard_url, str(has_matches).lower()]
             )
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Attendee processing completion email sent to {email}")
             else:
@@ -141,10 +175,11 @@ class NotificationService:
             dashboard_url = f"{dashboard_url}{separator}email={email}"
             
             script_path = os.path.join(GENERAL_API_DIR, "event_creation_notification.js")
-            result = subprocess.run(
-                ["node", script_path, email, event_name, date, time, location, dashboard_url],
-                capture_output=True, text=True, encoding='utf-8'
+            result = NotificationService._run_node_script(
+                ["node", script_path, email, event_name, date, time, location, dashboard_url]
             )
+            if result is None:
+                return
             if result.returncode == 0:
                 logger.info(f"Event creation confirmation email sent to {email}")
             else:

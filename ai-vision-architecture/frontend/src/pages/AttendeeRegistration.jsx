@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2, ShieldAlert, Glasses } from 'lucide-react';
+import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2, ShieldAlert, Glasses, Upload } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
-import { authAPI, eventAPI } from '../services/api';
+import { eventAPI } from '../services/api';
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -27,10 +27,6 @@ function AttendeeRegistration() {
     const eventIdParam = searchParams.get('eventId') || '';
     const storageKey = `attendee_registration_${eventIdParam || 'generic'}`;
 
-    // Read the dummy configuration toggle set during Event Registration
-    const consentSetting = localStorage.getItem(`requireConsent_${eventIdParam}`);
-    const [requireConsent] = useState(consentSetting !== 'false');
-
     // Helper to initialize state from localStorage
     const getInitialState = () => {
         try {
@@ -47,11 +43,16 @@ function AttendeeRegistration() {
     const savedState = getInitialState();
 
     const urlEmail = searchParams.get('email') || '';
+    const urlName = searchParams.get('name') || '';
+    const verifiedFromAccess = searchParams.get('verified') === 'true' && !!urlEmail;
+    const initialEmailVerified = verifiedFromAccess || Boolean(
+        savedState?.isEmailVerified && (!urlEmail || savedState?.formData?.email === urlEmail)
+    );
 
     const [formData, setFormData] = useState(() => {
         const initial = savedState?.formData || {
             eventId: eventIdParam,
-            fullName: '',
+            fullName: urlName,
             email: urlEmail,
             phone: '',
             faceDistribution: false,
@@ -59,24 +60,26 @@ function AttendeeRegistration() {
             photographyService: false
         };
         // Always prioritize email from URL if present
+        if (eventIdParam) initial.eventId = eventIdParam;
         if (urlEmail) initial.email = urlEmail;
+        if (urlName) initial.fullName = urlName;
         return initial;
     });
+    const selectedEventId = eventIdParam || formData.eventId || '';
     const [eventName, setEventName] = useState('Attendee Access');
+    const [activeEvents, setActiveEvents] = useState([]);
+    const [isLoadingEvents, setIsLoadingEvents] = useState(!eventIdParam);
+    const [requireConsent, setRequireConsent] = useState(true);
 
     const [step, setStep] = useState(savedState?.step || 1); // 1: Details, 2: Camera
     const [selfie, setSelfie] = useState(null);
+    const [selfieFileName, setSelfieFileName] = useState('');
     const [submitted, setSubmitted] = useState(false);
     const [cameraActive, setCameraActive] = useState(false);
     const [videoReady, setVideoReady] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState(null);
-
-    // OTP State
-    const [otp, setOtp] = useState('');
-    const [isOtpSent, setIsOtpSent] = useState(savedState?.isOtpSent || false);
-    const [isOtpSending, setIsOtpSending] = useState(false);
-    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [isEmailVerified] = useState(initialEmailVerified);
 
     // Save state to localStorage whenever it changes
     useEffect(() => {
@@ -84,18 +87,19 @@ function AttendeeRegistration() {
             const stateToSave = {
                 formData,
                 step,
-                isOtpSent,
+                isEmailVerified,
                 timestamp: new Date().getTime()
             };
             localStorage.setItem(storageKey, JSON.stringify(stateToSave));
         } catch (e) {
             console.error('Failed to save registration state', e);
         }
-    }, [formData, step, isOtpSent, storageKey]);
+    }, [formData, step, isEmailVerified, storageKey]);
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
     const streamRef = useRef(null);
+    const fileInputRef = useRef(null);
 
     const { addToast } = useToast();
 
@@ -105,55 +109,19 @@ function AttendeeRegistration() {
             ...prev,
             [name]: type === 'checkbox' ? checked : value
         }));
-        if (name === 'email') {
-            setIsEmailVerified(false);
-            setIsOtpSent(false);
-        }
     };
 
-    const handleSendOtp = async () => {
-        if (!formData.email || !formData.email.includes('@')) {
-            addToast('Please enter a valid email address.', 'error');
-            return;
+    const getAttendeeAccessPath = () => {
+        const params = new URLSearchParams();
+        if (selectedEventId) {
+            params.set('eventId', selectedEventId);
         }
-
-        setIsOtpSending(true);
-        try {
-            // We use '0' as eventId for generic OTP if the backend supports it, 
-            // or we use the actual eventId if available. 
-            // authAPI.sendOtp expects email and eventId
-            await authAPI.sendOtp(formData.email, formData.eventId || '0');
-            setIsOtpSent(true);
-            addToast('OTP sent to your email.', 'success');
-        } catch (error) {
-            console.error(error);
-            addToast(error.message || 'Failed to send OTP.', 'error');
-        } finally {
-            setIsOtpSending(false);
+        if (formData.email) {
+            params.set('email', formData.email);
         }
+        const query = params.toString();
+        return query ? `/attendee/access?${query}` : '/attendee/access';
     };
-
-    const handleVerifyOtp = async () => {
-        if (!otp || otp.length < 6) {
-            addToast('Please enter a valid 6-digit OTP.', 'error');
-            return;
-        }
-
-        try {
-            const response = await authAPI.verifyOtp(formData.email, otp);
-            if (response.verified) {
-                setIsEmailVerified(true);
-                addToast('Email verified successfully!', 'success');
-            } else {
-                addToast('Invalid OTP. Please try again.', 'error');
-            }
-        } catch (error) {
-            console.error(error);
-            addToast('OTP verification failed.', 'error');
-        }
-    };
-
-
 
     const startCamera = async () => {
         try {
@@ -214,14 +182,39 @@ function AttendeeRegistration() {
 
     const retakeSelfie = () => {
         setSelfie(null);
+        setSelfieFileName('');
         startCamera();
+    };
+
+    const handleUploadSelfie = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) {
+            addToast('Please upload a valid image file.', 'error');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            setSelfie(reader.result);
+            setSelfieFileName(file.name || 'uploaded-selfie.jpg');
+            stopCamera();
+            addToast('Photo uploaded successfully.', 'info');
+        };
+        reader.onerror = () => {
+            addToast('Could not read this image. Try a different file.', 'error');
+        };
+        reader.readAsDataURL(file);
     };
 
     const handleNextStep = (e) => {
         e.preventDefault();
 
         if (!isEmailVerified) {
-            addToast("Please verify your email to continue.", "error");
+            addToast("Please verify your email and create your attendee password from attendee access first.", "error");
             return;
         }
 
@@ -250,7 +243,7 @@ function AttendeeRegistration() {
             const response = await fetch(selfie);
             const blob = await response.blob();
             const { attendeeAPI } = await import('../services/api.js');
-            const result = await attendeeAPI.register(formData, blob);
+            const result = await attendeeAPI.register(formData, blob, selfieFileName || 'selfie.jpg');
 
             if (result.status === 'success' && result.id) {
                 // Clear local storage upon success so the next registration is clean
@@ -273,28 +266,100 @@ function AttendeeRegistration() {
         }
     };
 
-    // Fetch Event Name
+    useEffect(() => {
+        const consentSetting = selectedEventId ? localStorage.getItem(`requireConsent_${selectedEventId}`) : null;
+        setRequireConsent(consentSetting !== 'false');
+    }, [selectedEventId]);
+
+    useEffect(() => {
+        if (eventIdParam) {
+            setIsLoadingEvents(false);
+            setActiveEvents([]);
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadActiveEvents = async () => {
+            setIsLoadingEvents(true);
+            try {
+                const response = await eventAPI.getAll();
+                const events = Array.isArray(response) ? response : response?.events || [];
+                const filteredEvents = events.filter((event) => String(event.status || '').toLowerCase() === 'active');
+
+                if (!isMounted) {
+                    return;
+                }
+
+                setActiveEvents(filteredEvents);
+                setFormData((current) => {
+                    const hasCurrentSelection = filteredEvents.some(
+                        (event) => String(event.id) === String(current.eventId)
+                    );
+
+                    if (hasCurrentSelection) {
+                        return current;
+                    }
+
+                    if (!filteredEvents.length) {
+                        return {
+                            ...current,
+                            eventId: '',
+                        };
+                    }
+
+                    return {
+                        ...current,
+                        eventId: String(filteredEvents[0].id),
+                    };
+                });
+            } catch (err) {
+                console.error("Failed to load active events:", err);
+                if (isMounted) {
+                    addToast('Unable to load active events right now.', 'error');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoadingEvents(false);
+                }
+            }
+        };
+
+        loadActiveEvents();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [addToast, eventIdParam]);
+
     useEffect(() => {
         const fetchEventDetails = async () => {
-            if (!eventIdParam) return;
+            if (!selectedEventId) {
+                setEventName('Attendee Access');
+                return;
+            }
+
             try {
-                const response = await eventAPI.getById(eventIdParam);
+                const response = await eventAPI.getById(selectedEventId);
                 if (response.status === 'success' && response.event) {
                     setEventName(response.event.name);
                 }
             } catch (err) {
                 console.error("Failed to fetch event details:", err);
+                const selectedEvent = activeEvents.find((event) => String(event.id) === String(selectedEventId));
+                setEventName(selectedEvent?.name || 'Attendee Access');
             }
         };
 
         fetchEventDetails();
-    }, [eventIdParam]);
+    }, [activeEvents, selectedEventId]);
 
     useEffect(() => {
         if (searchParams.get('directScan') === 'true' && step === 1) {
             setFormData(prev => ({
                 ...prev,
-                consent: true,
+                faceDistribution: true,
+                selfieRegistration: true,
                 fullName: prev.email ? prev.email.split('@')[0] : 'Guest'
             }));
             setStep(2);
@@ -324,7 +389,7 @@ function AttendeeRegistration() {
                     </h2>
 
                     <p style={{ color: '#64748B', lineHeight: 1.6, marginBottom: '2rem' }}>
-                        You're all set! Our AI system is now processing your biometric profile. You will be able to access your photos shortly by logging in.
+                        You're all set! Our AI system is now processing your biometric profile. You will be able to access your photos shortly by logging in with OTP or password.
                     </p>
 
                     <div style={{ background: '#F1F5F9', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', marginBottom: '2rem', textAlign: 'left' }}>
@@ -332,16 +397,16 @@ function AttendeeRegistration() {
                             <Shield size={16} /> Privacy Secured
                         </h3>
                         <p style={{ fontSize: '0.85rem', color: '#64748B', margin: 0 }}>
-                            Your data is encrypted. You can log in securely using your email or face scan once the event is live.
+                            Your data is encrypted. You can log in securely using OTP or your attendee password once the event is live.
                         </p>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <button
-                            onClick={() => navigate('/attendee/login')}
+                            onClick={() => navigate('/attendee/access')}
                             style={{ width: '100%', background: '#4F46E5', color: 'white', border: 'none', padding: '1rem', borderRadius: '10px', fontSize: '1rem', fontWeight: '600', cursor: 'pointer' }}
                         >
-                            Go to Attendee Login
+                            Go to Attendee Access
                         </button>
                     </div>
                 </StandardCard>
@@ -372,7 +437,7 @@ function AttendeeRegistration() {
                 {/* Return Button */}
                 <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>
                     <button
-                        onClick={() => navigate(eventIdParam ? `/event/${eventIdParam}` : '/demo')}
+                        onClick={() => navigate(eventIdParam ? `/event/${eventIdParam}` : getAttendeeAccessPath())}
                         style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -391,7 +456,7 @@ function AttendeeRegistration() {
                         onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
                     >
                         <ArrowLeft size={18} />
-                        {eventIdParam ? 'Back to Event Details' : 'Back to Demo'}
+                        {eventIdParam ? 'Back to Event Details' : 'Back to Attendee Access'}
                     </button>
                 </div>
 
@@ -408,33 +473,74 @@ function AttendeeRegistration() {
                             >
                                 <StandardCard style={{ padding: '2.5rem' }}>
                                     <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                                        <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>{eventName}</h1>
-                                        <p style={{ color: '#64748B' }}>{eventName === 'Attendee Access' ? 'Enter your details to create your memory profile.' : `Registration for ${eventName}`}</p>
+                                        <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>
+                                            {selectedEventId ? eventName : 'Choose Your Event'}
+                                        </h1>
+                                        <p style={{ color: '#64748B' }}>
+                                            {selectedEventId
+                                                ? `Complete your registration for ${eventName}.`
+                                                : 'Pick any active event and complete your memory profile.'}
+                                        </p>
                                     </div>
 
                                     <form onSubmit={handleNextStep}>
                                         <div style={{ marginBottom: '1.25rem' }}>
-                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Event ID</label>
-                                            <input
-                                                type="text"
-                                                name="eventId"
-                                                placeholder="EVT-XXXXXX"
-                                                value={formData.eventId}
-                                                onChange={handleChange}
-                                                readOnly={!!searchParams.get('eventId')}
-                                                required
-                                                style={{
-                                                    width: '100%',
-                                                    padding: '0.75rem 1rem',
-                                                    borderRadius: '8px',
-                                                    border: '1px solid #E2E8F0',
-                                                    fontSize: '1rem',
-                                                    outline: 'none',
-                                                    background: searchParams.get('eventId') ? '#F1F5F9' : '#F8FAFC',
-                                                    cursor: searchParams.get('eventId') ? 'not-allowed' : 'text',
-                                                    color: searchParams.get('eventId') ? '#94A3B8' : '#1E293B'
-                                                }}
-                                            />
+                                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>
+                                                {eventIdParam ? 'Event' : 'Active Event'}
+                                            </label>
+                                            {eventIdParam ? (
+                                                <input
+                                                    type="text"
+                                                    value={eventName === 'Attendee Access' ? `Event #${eventIdParam}` : `${eventName} (ID ${eventIdParam})`}
+                                                    readOnly
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '1rem',
+                                                        outline: 'none',
+                                                        background: '#F1F5F9',
+                                                        cursor: 'not-allowed',
+                                                        color: '#475569'
+                                                    }}
+                                                />
+                                            ) : (
+                                                <>
+                                                    <select
+                                                        name="eventId"
+                                                        value={formData.eventId}
+                                                        onChange={handleChange}
+                                                        required
+                                                        disabled={isLoadingEvents || !activeEvents.length}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '0.75rem 1rem',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid #E2E8F0',
+                                                            fontSize: '1rem',
+                                                            outline: 'none',
+                                                            background: (isLoadingEvents || !activeEvents.length) ? '#F1F5F9' : '#F8FAFC',
+                                                            cursor: (isLoadingEvents || !activeEvents.length) ? 'not-allowed' : 'pointer',
+                                                            color: activeEvents.length ? '#1E293B' : '#94A3B8'
+                                                        }}
+                                                    >
+                                                        <option value="">
+                                                            {isLoadingEvents ? 'Loading active events...' : activeEvents.length ? 'Select an active event' : 'No active events available'}
+                                                        </option>
+                                                        {activeEvents.map((event) => (
+                                                            <option key={event.id} value={String(event.id)}>
+                                                                {event.name}{event.date ? ` - ${event.date}` : ''}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    {!isLoadingEvents && !activeEvents.length && (
+                                                        <p style={{ margin: '0.6rem 0 0', color: '#B45309', fontSize: '0.85rem' }}>
+                                                            No active events are open right now. Please try again later or use an event invite link.
+                                                        </p>
+                                                    )}
+                                                </>
+                                            )}
                                         </div>
 
                                         <div style={{ marginBottom: '1.25rem' }}>
@@ -455,101 +561,58 @@ function AttendeeRegistration() {
 
                                         <div style={{ marginBottom: '1.25rem' }}>
                                             <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Email</label>
-                                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                                <div style={{ position: 'relative', flex: '1 1 200px' }}>
-                                                    <input
-                                                        type="email"
-                                                        name="email"
-                                                        placeholder="jane@example.com"
-                                                        value={formData.email}
-                                                        onChange={handleChange}
-                                                        required
-                                                        style={{
-                                                            width: '100%',
-                                                            padding: '0.75rem 1rem 0.75rem 2.5rem',
-                                                            borderRadius: '8px',
-                                                            border: '1px solid #E2E8F0',
-                                                            fontSize: '1rem',
-                                                            outline: 'none',
-                                                            background: isEmailVerified ? '#F1F5F9' : '#F8FAFC',
-                                                        }}
-                                                    />
-                                                    <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                                                </div>
-                                                {!isEmailVerified && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleSendOtp}
-                                                        disabled={!formData.email || isOtpSending}
-                                                        style={{
-                                                            flex: '1 1 auto',
-                                                            padding: '0.75rem 1.25rem',
-                                                            borderRadius: '8px',
-                                                            background: '#1E293B',
-                                                            color: 'white',
-                                                            border: 'none',
-                                                            fontWeight: '600',
-                                                            cursor: (!formData.email || isOtpSending) ? 'not-allowed' : 'pointer',
-                                                            whiteSpace: 'nowrap'
-                                                        }}
-                                                    >
-                                                        {isOtpSending ? <Loader2 size={16} className="spin-slow" /> : (isOtpSent ? "Resend" : "Send OTP")}
-                                                    </button>
-                                                )}
+                                            <div style={{ position: 'relative' }}>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    placeholder="jane@example.com"
+                                                    value={formData.email}
+                                                    onChange={handleChange}
+                                                    required
+                                                    readOnly={isEmailVerified}
+                                                    style={{
+                                                        width: '100%',
+                                                        padding: '0.75rem 1rem 0.75rem 2.5rem',
+                                                        borderRadius: '8px',
+                                                        border: '1px solid #E2E8F0',
+                                                        fontSize: '1rem',
+                                                        outline: 'none',
+                                                        background: isEmailVerified ? '#F1F5F9' : '#F8FAFC',
+                                                        color: isEmailVerified ? '#475569' : '#1E293B',
+                                                        cursor: isEmailVerified ? 'not-allowed' : 'text',
+                                                    }}
+                                                />
+                                                <Mail size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                             </div>
                                             {isEmailVerified && (
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#059669', fontSize: '0.875rem', fontWeight: '500' }}>
                                                     <CheckCircle size={14} /> Email Verified
                                                 </div>
                                             )}
-                                        </div>
-
-                                        {isOtpSent && !isEmailVerified && (
-                                            <div style={{ marginBottom: '1.25rem' }}>
-                                                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#334155', marginBottom: '0.5rem' }}>Enter OTP</label>
-                                                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                                    <div style={{ position: 'relative', flex: '1 1 200px' }}>
-                                                        <input
-                                                            type="text"
-                                                            value={otp}
-                                                            onChange={(e) => setOtp(e.target.value)}
-                                                            placeholder="123456"
-                                                            maxLength={6}
-                                                            style={{
-                                                                width: '100%',
-                                                                padding: '0.75rem 1rem 0.75rem 2.5rem',
-                                                                borderRadius: '8px',
-                                                                border: '1px solid #E2E8F0',
-                                                                fontSize: '1rem',
-                                                                outline: 'none',
-                                                                background: '#F8FAFC',
-                                                                letterSpacing: '4px',
-                                                                fontWeight: '700'
-                                                            }}
-                                                        />
-                                                        <Shield size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                                                    </div>
+                                            {!isEmailVerified && (
+                                                <div style={{ marginTop: '0.75rem', padding: '0.9rem 1rem', borderRadius: '12px', border: '1px solid #FDE68A', background: '#FFFBEB' }}>
+                                                    <p style={{ margin: 0, color: '#92400E', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                                                        Verify your email and create your attendee password from attendee access before you continue with registration.
+                                                    </p>
                                                     <button
                                                         type="button"
-                                                        onClick={handleVerifyOtp}
-                                                        disabled={!otp || otp.length < 6}
+                                                        onClick={() => navigate(getAttendeeAccessPath())}
                                                         style={{
-                                                            flex: '1 1 auto',
-                                                            padding: '0.75rem 1.25rem',
-                                                            borderRadius: '8px',
-                                                            background: '#4F46E5',
+                                                            marginTop: '0.85rem',
+                                                            background: '#1E293B',
                                                             color: 'white',
                                                             border: 'none',
+                                                            padding: '0.7rem 1rem',
+                                                            borderRadius: '8px',
                                                             fontWeight: '600',
-                                                            cursor: (!otp || otp.length < 6) ? 'not-allowed' : 'pointer',
-                                                            whiteSpace: 'nowrap'
+                                                            cursor: 'pointer'
                                                         }}
                                                     >
-                                                        Verify
+                                                        Go to Attendee Access
                                                     </button>
                                                 </div>
-                                            </div>
-                                        )}
+                                            )}
+                                        </div>
 
                                         {requireConsent && (
                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
@@ -594,7 +657,7 @@ function AttendeeRegistration() {
                                         <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
                                             <span style={{ color: '#64748B', fontSize: '0.875rem' }}>
                                                 Already registered?{' '}
-                                                <span onClick={() => navigate('/attendee/login')} style={{ color: '#4F46E5', fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}>
+                                                <span onClick={() => navigate('/attendee/access')} style={{ color: '#4F46E5', fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}>
                                                     Login here
                                                 </span>
                                             </span>
@@ -689,6 +752,13 @@ function AttendeeRegistration() {
                                                 </div>
                                             )}
                                             <canvas ref={canvasRef} style={{ display: 'none' }} />
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleUploadSelfie}
+                                                style={{ display: 'none' }}
+                                            />
                                         </div>
 
                                         {/* Right Icons */}
@@ -713,21 +783,43 @@ function AttendeeRegistration() {
                                     {/* Footer Button Section */}
                                     <div style={{ marginTop: '2.5rem', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
                                         {!selfie ? (
-                                            <button
-                                                type="button"
-                                                onClick={captureSelfie}
-                                                disabled={!videoReady}
-                                                style={{
-                                                    background: '#3182CE', color: 'white', border: 'none',
-                                                    padding: '0.8rem 3rem', borderRadius: '4px',
-                                                    fontSize: '1.1rem', fontWeight: '600', cursor: videoReady ? 'pointer' : 'not-allowed',
-                                                    boxShadow: '0 4px 6px rgba(49, 130, 206, 0.3)',
-                                                    opacity: videoReady ? 1 : 0.7,
-                                                    minWidth: '150px'
-                                                }}
-                                            >
-                                                Click
-                                            </button>
+                                            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={captureSelfie}
+                                                    disabled={!videoReady}
+                                                    style={{
+                                                        background: '#3182CE', color: 'white', border: 'none',
+                                                        padding: '0.8rem 2rem', borderRadius: '4px',
+                                                        fontSize: '1.05rem', fontWeight: '600', cursor: videoReady ? 'pointer' : 'not-allowed',
+                                                        boxShadow: '0 4px 6px rgba(49, 130, 206, 0.3)',
+                                                        opacity: videoReady ? 1 : 0.7,
+                                                        minWidth: '150px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '0.5rem',
+                                                    }}
+                                                >
+                                                    <Camera size={18} />
+                                                    Take Selfie
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    style={{
+                                                        background: 'white', color: '#2B6CB0', border: '1px solid #90CDF4',
+                                                        padding: '0.8rem 1.5rem', borderRadius: '4px',
+                                                        fontSize: '1.05rem', fontWeight: '600', cursor: 'pointer',
+                                                        minWidth: '150px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: '0.5rem',
+                                                    }}
+                                                >
+                                                    <Upload size={18} />
+                                                    Upload Photo
+                                                </button>
+                                            </div>
                                         ) : (
                                             <div style={{ display: 'flex', gap: '1rem' }}>
                                                 <button

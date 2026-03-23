@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getClusterFaces, updateClusterName, getPhotoUrl, getAttendeeDetails } from '../utils/photoClusteringApi';
-import { attendeeAPI } from '../services/api';
+import { attendeeAPI, API_BASE } from '../services/api';
 import '../components/photoClustering/ui/ClusterViewer.css';
 import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
 import CollageManager from '../components/photoClustering/ui/collage/CollageManager';
@@ -31,6 +31,7 @@ const StandardCard = ({ children, style = {} }) => (
 
 const AttendeeDashboard = () => {
     const { clusterId } = useParams();
+    const navigate = useNavigate();
     const { addToast } = useToast();
     const [faces, setFaces] = useState([]);
     const [cluster, setCluster] = useState(null);
@@ -45,9 +46,12 @@ const AttendeeDashboard = () => {
     const [allPhotos, setAllPhotos] = useState(null);
     const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [allEvents, setAllEvents] = useState([]);
+    const [profileEmail, setProfileEmail] = useState('');
+    const [profileName, setProfileName] = useState('');
 
     const facesPerPage = 50;
-    const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
+    const apiUrl = API_BASE;
 
     const [searchParams] = useSearchParams();
     const eventId = searchParams.get('eventId');
@@ -70,7 +74,7 @@ const AttendeeDashboard = () => {
                         }
 
                         try {
-                            const photoData = await attendeeAPI.getPhotos(attendeeId, eventId);
+                            const photoData = await attendeeAPI.getPhotos(attendeeId, eventId, true);
                             if (photoData.status === 'success') {
                                 const formattedFaces = (photoData.faces || []).map(f => ({
                                     ...f,
@@ -129,6 +133,56 @@ const AttendeeDashboard = () => {
         fetchClusterFaces();
     }, [clusterId, eventId]);
 
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadAttendeeEvents = async () => {
+            if (!clusterId?.startsWith('attendee-')) {
+                return;
+            }
+
+            try {
+                const response = await attendeeAPI.getMyEvents();
+                if (!isMounted || response?.status !== 'success') {
+                    return;
+                }
+
+                setAllEvents(response.all_events || []);
+                setProfileEmail(response.user?.email || '');
+                setProfileName(response.user?.full_name || '');
+            } catch (_err) {
+                // Dashboard remains usable even if event summary fails.
+            }
+        };
+
+        loadAttendeeEvents();
+        return () => {
+            isMounted = false;
+        };
+    }, [clusterId]);
+
+    const openEventGallery = (attendeeEvent) => {
+        const targetAttendeeId = attendeeEvent?.attendee_id;
+        const targetEventId = attendeeEvent?.event_id;
+        if (!targetAttendeeId) {
+            return;
+        }
+        navigate(`/attendee/dashboard/attendee-${targetAttendeeId}?eventId=${targetEventId}`);
+    };
+
+    const registerForEvent = (eventIdToJoin) => {
+        const params = new URLSearchParams();
+        params.set('eventId', String(eventIdToJoin));
+        if (profileEmail) {
+            params.set('email', profileEmail);
+        }
+        if (profileName) {
+            params.set('name', profileName);
+        }
+        params.set('verified', 'true');
+        navigate(`/attendee-registration?${params.toString()}`);
+    };
+
     const openPremiumView = async (type) => {
         if (allPhotos && allPhotos.length > 0) {
             if (type === 'collage') setShowCollage(true);
@@ -143,7 +197,7 @@ const AttendeeDashboard = () => {
             // If attendee ID route, we can try to get all from standard getClusterFaces or getPhotos
             if (clusterId.startsWith('attendee-')) {
                 const attendeeId = clusterId.replace('attendee-', '');
-                const photoData = await attendeeAPI.getPhotos(attendeeId, eventId);
+                const photoData = await attendeeAPI.getPhotos(attendeeId, eventId, true);
                 fullUrls = (photoData.faces || []).map(f => {
                     const url = f.photo_url || f.url || f.thumbnail_url;
                     return url.startsWith('http') ? url : getPhotoUrl(url);
@@ -178,7 +232,7 @@ const AttendeeDashboard = () => {
         }
         try {
             const result = await updateClusterName(clusterId, newName.trim());
-            if (result.success) {
+            if (result.status === 'success') {
                 setCluster({ ...cluster, cluster_name: newName.trim() });
                 addToast('Profile name updated', 'success');
             }
@@ -236,10 +290,11 @@ const AttendeeDashboard = () => {
                 if (photoIds.length > 0) {
                     const userName = cluster?.cluster_name || 'attendee';
                     const safeName = userName.replace(/[^a-zA-Z0-9]/g, '_');
-                    const response = await fetch(`${apiUrl}/attendees/photos/download-zip`, {
+                    const response = await fetch(`${apiUrl}/attendees/photos/download-zip?filename=${encodeURIComponent(safeName)}`, {
                         method: 'POST',
+                        credentials: 'include',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ photo_ids: photoIds, filename: safeName })
+                        body: JSON.stringify(photoIds)
                     });
                     if (!response.ok) throw new Error('Failed to generate download');
                     const blob = await response.blob();
@@ -309,6 +364,49 @@ const AttendeeDashboard = () => {
             {/* Internal header removed — global navbar handles navigation */}
 
             <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem', position: 'relative', zIndex: 10 }}>
+
+                {clusterId?.startsWith('attendee-') && allEvents.length > 0 && (
+                    <StandardCard style={{ marginBottom: '2rem', padding: '1.25rem' }}>
+                        <h3 style={{ margin: '0 0 0.75rem', color: '#1E293B', fontSize: '1rem', fontWeight: 700 }}>All Events</h3>
+                        <div style={{ display: 'grid', gap: '0.75rem' }}>
+                            {allEvents.map((event) => {
+                                const isRegistered = !!event.is_registered;
+                                return (
+                                    <div key={event.event_id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                                        <div>
+                                            <div style={{ color: '#1E293B', fontWeight: 700 }}>{event.event_name}</div>
+                                            <div style={{ color: '#64748B', fontSize: '0.85rem', marginTop: '0.2rem' }}>
+                                                {isRegistered
+                                                    ? `${event.total_event_photos || 0} event photos available`
+                                                    : `Status: ${event.event_status || 'active'}`}
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                if (isRegistered && event.attendee_id) {
+                                                    openEventGallery(event);
+                                                    return;
+                                                }
+                                                registerForEvent(event.event_id);
+                                            }}
+                                            style={{
+                                                border: 'none',
+                                                borderRadius: '8px',
+                                                padding: '0.45rem 0.75rem',
+                                                fontWeight: 700,
+                                                cursor: 'pointer',
+                                                background: isRegistered ? '#4F46E5' : '#0F766E',
+                                                color: '#FFF'
+                                            }}
+                                        >
+                                            {isRegistered ? 'Open Event Photos' : 'Register'}
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </StandardCard>
+                )}
 
                 {/* Profile Section */}
                 <div style={{ marginBottom: '3rem' }}>

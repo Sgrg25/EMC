@@ -5,9 +5,10 @@ import json
 import logging
 import qrcode
 from PIL import Image, ImageDraw, ImageFont
-from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException
 from typing import Optional, List
 
+from general_api.auth_utils import assert_event_access, require_roles
 from general_api.config import BASE_DIR, FRONTEND_URL, BANNERS_DIR
 from general_api.database import execute_query, execute_insert, execute_update, execute_update_safely, get_connection
 from general_api.services.notification_service import notification_service
@@ -60,11 +61,12 @@ async def create_event(
     registration_url_base: Optional[str] = Form(None),
     event_type: str = Form('corporate'),
     owner_email: Optional[str] = Form(None),
-    event_size: Optional[str] = Form('1-300')
+    event_size: Optional[str] = Form('1-300'),
+    current_user: dict = Depends(require_roles("organizer")),
 ):
-    logger.info(f"Creating event: {name} by admin {admin_id}")
+    logger.info(f"Creating event: {name} by user {current_user['id']}")
     try:
-        admin_id_int = int(admin_id)
+        admin_id_int = int(current_user["id"])
         p_ids_int = []
         if photographer_ids and photographer_ids.strip():
             try:
@@ -107,16 +109,16 @@ async def create_event(
         params = (name, date, location, description, time, photography_service, data_retention, event_size, owner_email, primary_p_id, admin_id_int, banner_path, event_uuid)
         event_id = execute_insert(query, params)
 
-        # Link Users
-        execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (admin_id_int, event_id, 'organizer'))
+        # Link Users (use execute_update since these tables have no 'id' column)
+        execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (admin_id_int, event_id, 'organizer'))
         for pid in p_ids_int:
-            execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, pid))
-            execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (pid, event_id, 'photographer'))
+            execute_update("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, pid))
+            execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (pid, event_id, 'photographer'))
 
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")
         os.makedirs(qr_dir, exist_ok=True)
-        img = qrcode.make(f"{FRONTEND_URL}/attendee-registration?eventId={event_id}&email={owner_email or ''}").convert('RGB')
+        img = qrcode.make(f"{FRONTEND_URL}/attendee/access?eventId={event_id}").convert('RGB')
         qr_path = f"/uploads/qrcodes/event_{event_id}_qr.png"
         img.save(os.path.join(BASE_DIR, qr_path.lstrip('/')))
         execute_update_safely("UPDATE events SET qr_code_path = %s WHERE id = %s", (qr_path, event_id))
@@ -166,20 +168,32 @@ async def get_event_by_id(event_id: int):
     return {"status": "success", "event": event_payload}
 
 @router.delete("/{event_id}")
-async def delete_event(event_id: int):
-    # Logic from face_api.py (already analyzed)
+async def delete_event(
+    event_id: int,
+    current_user: dict = Depends(require_roles("organizer")),
+):
+    assert_event_access(current_user, event_id, {"organizer"})
     execute_update("DELETE FROM events WHERE id = %s", (event_id,))
     return {"status": "success", "message": f"Event {event_id} deleted"}
 
 @router.put("/{event_id}/status")
-async def update_event_status(event_id: int, status: str = Form(...)):
+async def update_event_status(
+    event_id: int,
+    status: str = Form(...),
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Update event status (active, completed, archived)"""
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     execute_update("UPDATE events SET status = %s WHERE id = %s", (status, event_id))
     return {"status": "success", "message": f"Event {event_id} status updated to {status}"}
 
 @router.get("/{event_id}/uploads")
-async def get_upload_history(event_id: int):
+async def get_upload_history(
+    event_id: int,
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Get upload history for an event from upload_jobs"""
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     query = """
         SELECT 
             uj.*,
@@ -194,8 +208,13 @@ async def get_upload_history(event_id: int):
     return {"status": "success", "uploads": results}
 
 @router.get("/{event_id}/download-zip")
-async def download_event_zip(event_id: int, background_tasks: BackgroundTasks):
+async def download_event_zip(
+    event_id: int,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Download all photos for an event as ZIP"""
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     zip_path = os.path.join(BASE_DIR, "downloads", f"event_{event_id}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     

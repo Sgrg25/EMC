@@ -4,7 +4,8 @@ import torch
 import numpy as np
 import logging
 from PIL import Image
-from typing import Optional
+from typing import Any, Optional
+from types import SimpleNamespace
 import torch.nn.functional as F
 
 # Try to import InsightFace
@@ -12,6 +13,7 @@ try:
     from insightface.app import FaceAnalysis
     HAS_INSIGHTFACE = True
 except ImportError:
+    FaceAnalysis = None
     HAS_INSIGHTFACE = False
 
 # Try to import FaceNet fallback
@@ -19,11 +21,17 @@ try:
     from facenet_pytorch import MTCNN, InceptionResnetV1
     HAS_FACENET = True
 except ImportError:
+    MTCNN = None
+    InceptionResnetV1 = None
     HAS_FACENET = False
 
 from general_api.model_manager import get_device
 
 logger = logging.getLogger("face_service")
+
+# Pillow >= 9.1 prefers Image.Resampling, keep fallback for older versions.
+_PIL_RESAMPLING = getattr(Image, "Resampling", None)
+RESAMPLE_BILINEAR = getattr(_PIL_RESAMPLING, "BILINEAR", getattr(Image, "BILINEAR", 2))
 
 class FaceService:
     def __init__(self):
@@ -33,44 +41,159 @@ class FaceService:
         self.resnet = None
         self.device = None
         self.models_loaded = False
+        self.backend_name = None
+        self.use_mtcnn_detector = False
+
+    def _load_insightface(self):
+        if FaceAnalysis is None:
+            raise RuntimeError("InsightFace is not installed")
+        logger.info("Loading InsightFace...")
+        use_gpu = torch.cuda.is_available()
+        providers = ['CUDAExecutionProvider', 'CPUExecutionProvider'] if use_gpu else ['CPUExecutionProvider']
+        self.face_app = FaceAnalysis(name="buffalo_l", providers=providers)
+        self.face_app.prepare(ctx_id=0 if use_gpu else -1, det_size=(640, 640))
+        self.using_insightface = True
+        self.backend_name = "insightface"
+        self.models_loaded = True
+        logger.info("InsightFace loaded successfully.")
+        return True
+
+    def _load_mtcnn_detector(self):
+        if MTCNN is None:
+            raise RuntimeError("facenet-pytorch is not installed (MTCNN unavailable)")
+        logger.info("Loading MTCNN detector...")
+        self.device = get_device()
+        self.mtcnn = MTCNN(
+            image_size=160,
+            margin=20,
+            min_face_size=20,
+            thresholds=[0.5, 0.6, 0.7],
+            factor=0.709,
+            post_process=True,
+            keep_all=True,
+            device=self.device,
+        )
+        self.use_mtcnn_detector = True
+        logger.info("MTCNN detector loaded successfully.")
+        return True
+
+    def _load_facenet(self):
+        if InceptionResnetV1 is None:
+            raise RuntimeError("facenet-pytorch is not installed (InceptionResnetV1 unavailable)")
+        logger.info("Loading FaceNet...")
+        self.device = get_device()
+        if self.mtcnn is None:
+            self._load_mtcnn_detector()
+        self.resnet = InceptionResnetV1(pretrained="vggface2").eval().to(self.device)
+        self.using_insightface = False
+        self.backend_name = "facenet"
+        self.models_loaded = True
+        logger.info("FaceNet loaded successfully.")
+        return True
 
     def load_models(self):
         if self.models_loaded:
             return True
-        
-        # 1. Try InsightFace
-        if HAS_INSIGHTFACE:
-            try:
-                logger.info("Loading InsightFace...")
-                use_gpu = torch.cuda.is_available()
-                providers = ['CUDAExecutionProvider', 'CPUExecutionProvider'] if use_gpu else ['CPUExecutionProvider']
-                self.face_app = FaceAnalysis(name="buffalo_l", providers=providers)
-                self.face_app.prepare(ctx_id=0 if use_gpu else -1, det_size=(640, 640))
-                self.using_insightface = True
-                self.models_loaded = True
-                logger.info("InsightFace loaded successfully.")
-                return True
-            except Exception as e:
-                logger.warning(f"InsightFace failed to load: {e}. Falling back.")
-        
-        # 2. Try FaceNet fallback
-        if HAS_FACENET:
-            try:
-                logger.info("Loading FaceNet fallback...")
-                self.device = get_device()
-                self.mtcnn = MTCNN(
-                    image_size=160, margin=20, min_face_size=20,
-                    thresholds=[0.6, 0.7, 0.7], factor=0.709,
-                    post_process=True, device=self.device
-                )
-                self.resnet = InceptionResnetV1(pretrained="vggface2").eval().to(self.device)
-                self.models_loaded = True
-                logger.info("FaceNet loaded successfully.")
-                return True
-            except Exception as e:
-                logger.error(f"FaceNet failed to load: {e}")
-        
+
+        preferred_backend = os.getenv("FACE_BACKEND", "auto").strip().lower()
+        use_gpu = torch.cuda.is_available()
+
+        if preferred_backend == "facenet":
+            backend_order = ["facenet", "insightface"]
+        else:
+            backend_order = ["insightface", "facenet"]
+
+        for backend in backend_order:
+            if backend == "insightface" and HAS_INSIGHTFACE:
+                try:
+                    self._load_insightface()
+                    if not use_gpu and HAS_FACENET:
+                        try:
+                            self._load_mtcnn_detector()
+                            logger.info("Using MTCNN detector with InsightFace embeddings for CPU mode.")
+                        except Exception as detector_error:
+                            logger.warning(f"MTCNN detector failed to load: {detector_error}.")
+                    return True
+                except Exception as e:
+                    logger.warning(f"InsightFace failed to load: {e}.")
+            if backend == "facenet" and HAS_FACENET:
+                try:
+                    return self._load_facenet()
+                except Exception as e:
+                    logger.error(f"FaceNet failed to load: {e}")
+
         return False
+
+    def _to_bgr_and_pil(self, face_image):
+        if hasattr(face_image, 'convert'):
+            img_pil = face_image.convert('RGB')
+            img_bgr = cv2.cvtColor(np.asarray(img_pil, dtype=np.uint8), cv2.COLOR_RGB2BGR)
+            return img_bgr, img_pil
+        if isinstance(face_image, np.ndarray) and face_image.ndim == 3 and face_image.shape[2] == 3:
+            img_bgr = face_image
+            img_rgb = cv2.cvtColor(face_image, cv2.COLOR_BGR2RGB)
+            img_pil = Image.fromarray(img_rgb)
+            return img_bgr, img_pil
+        return None, None
+
+    def _detect_with_mtcnn_arcface(self, face_image):
+        img_bgr, img_pil = self._to_bgr_and_pil(face_image)
+        if img_bgr is None or img_pil is None or self.mtcnn is None or self.face_app is None:
+            return []
+
+        detect_output = self.mtcnn.detect(img_pil, landmarks=True)
+        if not isinstance(detect_output, tuple):
+            return []
+        if len(detect_output) == 3:
+            boxes, probs, points = detect_output
+        elif len(detect_output) == 2:
+            boxes, probs = detect_output
+            points = None
+        else:
+            return []
+
+        if boxes is None or len(boxes) == 0 or points is None:
+            return []
+
+        models = getattr(self.face_app, "models", None)
+        if models is None:
+            return []
+
+        recognition_model = models.get("recognition")
+        if recognition_model is None:
+            return []
+
+        results = []
+        img_height, img_width = img_bgr.shape[:2]
+
+        for box, prob, kps in zip(boxes, probs, points):
+            if prob is None or prob < 0.9:
+                continue
+
+            x1, y1, x2, y2 = box
+            w = x2 - x1
+            h = y2 - y1
+            if w < 20 or h < 20:
+                continue
+
+            face = SimpleNamespace(kps=np.asarray(kps, dtype=np.float32))
+            embedding = recognition_model.get(img_bgr, face)
+
+            crop_x1 = max(0, int(x1))
+            crop_y1 = max(0, int(y1))
+            crop_x2 = min(img_width, int(x2))
+            crop_y2 = min(img_height, int(y2))
+            face_crop = img_bgr[crop_y1:crop_y2, crop_x1:crop_x2]
+            quality = self.assess_quality(face_crop, is_bgr=True)
+
+            results.append({
+                "embedding": embedding,
+                "bbox": [crop_x1, crop_y1, max(0, crop_x2 - crop_x1), max(0, crop_y2 - crop_y1)],
+                "confidence": float(prob),
+                "quality": quality,
+            })
+
+        return results
 
     def get_all_faces(self, face_image):
         """Detect ALL faces in an image and return a list of face data dicts.
@@ -83,13 +206,16 @@ class FaceService:
         results = []
 
         if self.using_insightface:
-            # InsightFace expects BGR image (OpenCV format)
-            img_bgr = face_image
-            if hasattr(face_image, 'convert'):
-                img_bgr = cv2.cvtColor(np.array(face_image), cv2.COLOR_RGB2BGR)
-            elif isinstance(face_image, np.ndarray) and face_image.ndim == 3 and face_image.shape[2] == 3:
-                 pass  # Already BGR from cv2.imread
-            
+            if self.use_mtcnn_detector:
+                return self._detect_with_mtcnn_arcface(face_image)
+
+            if self.face_app is None:
+                return []
+
+            img_bgr, _ = self._to_bgr_and_pil(face_image)
+            if img_bgr is None:
+                return []
+
             faces = self.face_app.get(img_bgr)
             if not faces:
                 return []
@@ -129,13 +255,24 @@ class FaceService:
                 else:
                     return []
 
+                if self.mtcnn is None or self.resnet is None or self.device is None:
+                    return []
+
                 # Single detection pass
-                boxes, probs = self.mtcnn.detect(img_pil)
+                detect_output = self.mtcnn.detect(img_pil)
+                if not isinstance(detect_output, tuple):
+                    return []
+                if len(detect_output) == 2:
+                    boxes, probs = detect_output
+                elif len(detect_output) == 3:
+                    boxes, probs, _ = detect_output
+                else:
+                    return []
                 
                 if boxes is None or len(boxes) == 0:
                     return []
                 
-                img_array = np.array(img_pil)
+                img_array = np.asarray(img_pil, dtype=np.uint8)
                 
                 for idx in range(len(boxes)):
                     box = boxes[idx]
@@ -163,8 +300,8 @@ class FaceService:
                         continue
                     
                     face_pil = Image.fromarray(face_crop)
-                    face_resized = face_pil.resize((160, 160), Image.BILINEAR)
-                    face_tensor = torch.FloatTensor(np.array(face_resized).transpose(2, 0, 1)).unsqueeze(0)
+                    face_resized = face_pil.resize((160, 160), RESAMPLE_BILINEAR)
+                    face_tensor = torch.FloatTensor(np.asarray(face_resized, dtype=np.uint8).transpose(2, 0, 1)).unsqueeze(0)
                     face_tensor = (face_tensor - 127.5) / 128.0
                     face_tensor = face_tensor.to(self.device)
                     
@@ -200,7 +337,7 @@ class FaceService:
     def assess_quality(self, face_image, is_bgr=False):
         """Assess face image quality. Handles both BGR (InsightFace) and RGB (FaceNet) inputs."""
         if hasattr(face_image, 'convert'):
-            face_array = np.array(face_image.convert('RGB'))
+            face_array = np.asarray(face_image.convert('RGB'), dtype=np.uint8)
             is_bgr = False
         else:
             face_array = face_image

@@ -1,18 +1,16 @@
-import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 
 // Layout
 import Navbar from './components/layout/NavbarNew';
 
 // Pages
-import LandingPage from './pages/LandingPage';
-import EventLandingPage from './pages/EventLandingPage';
 import SingleEventLanding from './pages/SingleEventLanding';
-import HomePage from './pages/HomePage';
+import ConsoleLandingPage from './pages/ConsoleLandingPage';
 import EventRegistration from './pages/EventRegistration';
 import AttendeeRegistration from './pages/AttendeeRegistration';
-import AttendeeLogin from './pages/AttendeeLogin';
+import AttendeeAccess from './pages/AttendeeAccess';
 import AttendeeWelcome from './pages/AttendeeWelcome';
 import AttendeeDashboard from './pages/AttendeeDashboard';
 import AttendeeEventUpload from './pages/AttendeeEventUpload';
@@ -33,6 +31,7 @@ import PhotographerRegister from './pages/PhotographerRegister';
 import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
+import { AUTH_EXPIRED_EVENT } from './services/api';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // Navbar is always visible unless showNavbar is false.
@@ -52,11 +51,58 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
 
 
 function App() {
+  const navigate = useNavigate();
   const location = useLocation();
   // Normalize path
   const path = location.pathname.endsWith('/') && location.pathname.length > 1
     ? location.pathname.slice(0, -1)
     : location.pathname;
+
+  useEffect(() => {
+    const handleAuthExpired = (event) => {
+      const currentPath = location.pathname.endsWith('/') && location.pathname.length > 1
+        ? location.pathname.slice(0, -1)
+        : location.pathname;
+
+      if (
+        currentPath === '/organizer/login' ||
+        currentPath === '/photographer/login' ||
+        currentPath === '/attendee/login' ||
+        currentPath === '/attendee/access'
+      ) {
+        return;
+      }
+
+      let loginPath = null;
+      if (currentPath.startsWith('/photographer')) {
+        loginPath = '/photographer/login';
+      } else if (currentPath.startsWith('/attendee')) {
+        loginPath = '/attendee/access';
+      } else if (
+        currentPath.startsWith('/organizer') ||
+        currentPath === '/event-registration' ||
+        currentPath === '/photo-clustering' ||
+        currentPath.startsWith('/clusters') ||
+        currentPath.startsWith('/cluster')
+      ) {
+        loginPath = '/organizer/login';
+      }
+
+      if (!loginPath) {
+        return;
+      }
+
+      navigate(`${loginPath}?redirect=${encodeURIComponent(`${currentPath}${location.search || ''}`)}`, {
+        replace: true,
+        state: {
+          authExpiredMessage: event?.detail?.message,
+        },
+      });
+    };
+
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+  }, [location.pathname, location.search, navigate]);
 
   // Check if we are on a landing style page
   // Check if we are on a landing style page
@@ -66,6 +112,7 @@ function App() {
 
     path === '/event-registration' ||
     path === '/attendee/login' ||
+    path === '/attendee/access' ||
     path === '/attendee-registration' ||
     path === '/photographer/login' ||
     path === '/photographer/register' ||
@@ -86,20 +133,26 @@ function App() {
   );
 
   // Determine if Navbar should be shown
-  const showNavbar = path !== '/attendee/login' && !(path.includes('/event/') && !path.includes('/organizer/'));
+  const showNavbar =
+    path !== '/' &&
+    path !== '/index.html' &&
+    path !== '/attendee/login' &&
+    path !== '/attendee/access' &&
+    !(path.includes('/event/') && !path.includes('/organizer/'));
 
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<ClusteringDemoPage />} />
-        <Route path="/events" element={<EventLandingPage />} />
+        <Route path="/" element={<ConsoleLandingPage />} />
+        <Route path="/index.html" element={<ConsoleLandingPage />} />
+        <Route path="/events" element={<Navigate to="/" replace />} />
         <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
         <Route path="/clustering-demo" element={<ClusteringDemoPage />} />
-        <Route path="/home" element={<HomePage />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/event-registration" element={<EventRegistration />} />
         <Route path="/attendee-registration" element={<AttendeeRegistration />} />
-        <Route path="/attendee/login" element={<AttendeeLogin />} />
+        <Route path="/attendee/login" element={<AttendeeAccess />} />
+        <Route path="/attendee/access" element={<AttendeeAccess />} />
         <Route path="/attendee/welcome/:attendeeId" element={<AttendeeWelcome />} />
         <Route path="/attendee/:attendeeId/upload/:eventId" element={<AttendeeEventUpload />} />
         <Route path="/attendee/dashboard/:clusterId" element={<AttendeeDashboard />} />

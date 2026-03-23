@@ -1,72 +1,55 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getClusterList, getTrainingMetrics } from '../../../utils/photoClusteringApi';
-import ClusterCard from './ClusterCard';
-import './ClusterGrid.css';
-// Sidebar removed
+import { Search, ChevronDown, AlertCircle, Loader2, Users, ArrowLeft } from 'lucide-react';
 
-import { Search, ChevronDown, ChevronLeft, AlertCircle, Loader2, Users, ArrowLeft } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { getEventFaces, getTrainingMetrics } from '../../../utils/photoClusteringApi';
+import DetectedFaceCard from './DetectedFaceCard';
+import './ClusterGrid.css';
 
 /**
- * ClusterGrid Component
- * 
- * Displays a grid of face clusters for an event with filtering and sorting options.
- * Now supports real-time polling for training status.
- * 
- * @param {Object} props
- * @param {number} props.eventId - Optional event ID override (defaults to URL param)
+ * ClusterGrid now renders every detected face for an event.
+ * The route name stays the same to avoid breaking existing navigation.
  */
 const ClusterGrid = ({ eventId: eventIdProp }) => {
   const { eventId: eventIdParam } = useParams();
-  const eventId = eventIdProp || eventIdParam || 1; // Default to event ID 1
+  const eventId = eventIdProp || eventIdParam || 1;
 
-  const [clusters, setClusters] = useState([]);
+  const [faces, setFaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sortBy, setSortBy] = useState('faces'); // faces, name
+  const [sortBy, setSortBy] = useState('confidence');
   const [filterText, setFilterText] = useState('');
-
-  // Training status state
   const [trainingState, setTrainingState] = useState({
     inProgress: false,
     progress: 0,
     status: ''
   });
 
-  // Use ref to clear interval on unmount
   const pollIntervalRef = useRef(null);
 
-  // Load clusters and check training status
   useEffect(() => {
     async function initializeGrid() {
-      console.log('🎯 ClusterGrid: Initializing for event:', eventId);
       setLoading(true);
       setError(null);
 
       try {
-        // 1. Check if training is currently in progress
         const metrics = await getTrainingMetrics(eventId);
-        console.log('📊 ClusterGrid: Training metrics:', metrics);
 
         if (metrics.trainingInProgress) {
-          console.log('⏳ ClusterGrid: Training is in progress. Starting poller.');
           setTrainingState({
             inProgress: true,
-            progress: parseInt(metrics.completionStatus) || 0,
+            progress: parseInt(metrics.completionStatus, 10) || 0,
             status: 'AI Model Training in Progress...'
           });
-          setLoading(false); // Stop main loading spinner, show progress UI instead
+          setLoading(false);
           startPolling();
           return;
         }
 
-        // 2. If not training, fetch existing clusters
-        await fetchClusters();
-
+        await fetchFaces();
       } catch (err) {
-        console.error('❌ ClusterGrid: Initialization failed:', err);
-        setError('Failed to load system status. Please try again later.');
+        console.error('ClusterGrid initialization failed:', err);
+        setError('Failed to load detected faces. Please try again later.');
         setLoading(false);
       }
     }
@@ -76,45 +59,41 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
     return () => stopPolling();
   }, [eventId]);
 
-  const fetchClusters = async () => {
+  const fetchFaces = async () => {
     try {
-      const data = await getClusterList(eventId);
-      console.log('✅ ClusterGrid: Loaded clusters:', data.clusters?.length);
-      setClusters(data.clusters || []);
+      const data = await getEventFaces(eventId);
+      setFaces(data.faces || []);
     } catch (err) {
-      console.error('❌ ClusterGrid: Failed to fetch clusters:', err);
-      // Don't set error here if we just want to show empty state
-      // setError('Failed to load clusters.'); 
+      console.error('Failed to fetch detected faces:', err);
+      setError('Failed to load detected faces.');
     } finally {
       setLoading(false);
     }
   };
 
   const startPolling = () => {
-    stopPolling(); // Clear existing if any
+    stopPolling();
 
     pollIntervalRef.current = setInterval(async () => {
       try {
         const metrics = await getTrainingMetrics(eventId);
 
         if (!metrics.trainingInProgress) {
-          console.log('✅ ClusterGrid: Training completed!');
           stopPolling();
           setTrainingState(prev => ({ ...prev, inProgress: false, progress: 100 }));
-          setLoading(true); // Briefly show loading while fetching clusters
-          await fetchClusters();
+          setLoading(true);
+          await fetchFaces();
         } else {
           setTrainingState({
             inProgress: true,
-            progress: parseInt(metrics.completionStatus) || 0,
-            status: 'Processing identities...'
+            progress: parseInt(metrics.completionStatus, 10) || 0,
+            status: 'Processing detected faces...'
           });
         }
       } catch (err) {
-        console.error('⚠️ ClusterGrid: Polling error:', err);
-        // Don't stop polling on transient errors
+        console.error('ClusterGrid polling error:', err);
       }
-    }, 3000); // Poll every 3 seconds
+    }, 3000);
   };
 
   const stopPolling = () => {
@@ -124,27 +103,29 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
     }
   };
 
-  // Handle cluster name update
-  const handleClusterUpdate = (updatedCluster) => {
-    setClusters(clusters.map(cluster =>
-      cluster.id === updatedCluster.id ? updatedCluster : cluster
-    ));
-  };
-
-  // Filter clusters based on search text
-  const filteredClusters = clusters.filter(cluster =>
-    cluster.name.toLowerCase().includes(filterText.toLowerCase())
-  );
-
-  // Sort clusters based on selected sort option
-  const sortedClusters = [...filteredClusters].sort((a, b) => {
-    if (sortBy === 'faces') {
-      return b.total_faces - a.total_faces;
-    } else if (sortBy === 'name') {
-      return a.name.localeCompare(b.name);
+  const filteredFaces = useMemo(() => {
+    const term = filterText.trim().toLowerCase();
+    if (!term) {
+      return faces;
     }
-    return 0;
-  });
+
+    return faces.filter(face =>
+      (face.cluster_name || '').toLowerCase().includes(term) ||
+      String(face.id).includes(term)
+    );
+  }, [faces, filterText]);
+
+  const sortedFaces = useMemo(() => {
+    const ordered = [...filteredFaces];
+
+    if (sortBy === 'name') {
+      ordered.sort((a, b) => (a.cluster_name || '').localeCompare(b.cluster_name || ''));
+      return ordered;
+    }
+
+    ordered.sort((a, b) => Number(b.confidence || 0) - Number(a.confidence || 0));
+    return ordered;
+  }, [filteredFaces, sortBy]);
 
   return (
     <div style={{
@@ -158,40 +139,48 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
       display: 'flex',
       flexDirection: 'column'
     }}>
-      {/* Ambient Background Glow */}
-      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(244, 63, 94, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
-      {/* Sidebar is provided by AppLayout - assuming user context uses layout wrapper, but we keep container clean */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: '100%',
+        height: '600px',
+        background: 'radial-gradient(50% 50% at 50% 0%, rgba(244, 63, 94, 0.08) 0%, transparent 100%)',
+        pointerEvents: 'none',
+        zIndex: 0
+      }} />
 
       <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'flex', flexDirection: 'column' }}>
-
-        {/* Header */}
         <header style={{
           padding: '1rem 2rem',
           borderBottom: '1px solid #E2E8F0',
           backgroundColor: 'rgba(255, 255, 255, 0.8)',
           backdropFilter: 'blur(12px)',
-          position: 'sticky', top: 0, zIndex: 50,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <Link to="/photo-clustering" style={{ padding: '0.5rem', borderRadius: '8px', color: '#64748B', display: 'flex', transition: 'background 0.2s', hover: { background: '#F1F5F9' } }}>
+            <Link to="/photo-clustering" style={{ padding: '0.5rem', borderRadius: '8px', color: '#64748B', display: 'flex' }}>
               <ArrowLeft size={20} />
             </Link>
             <div>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Identified Clusters</h1>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Detected Faces</h1>
               <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Event ID: {eventId}</div>
             </div>
           </div>
 
           <div style={{ fontSize: '0.9rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Users size={16} />
-            <span>{clusters.length} Groups Found</span>
+            <span>{faces.length} Faces Found</span>
           </div>
         </header>
 
         <div className="container" style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-
-          {/* Error State */}
           {error && (
             <div style={{
               padding: '1.5rem',
@@ -206,13 +195,12 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
             }}>
               <AlertCircle size={24} />
               <div>
-                <div style={{ fontWeight: '600' }}>Error Loading Clusters</div>
+                <div style={{ fontWeight: '600' }}>Error Loading Faces</div>
                 <div style={{ fontSize: '0.9rem' }}>{error}</div>
               </div>
             </div>
           )}
 
-          {/* Loading / Training State */}
           {loading ? (
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6rem' }}>
               <div className="loading-spinner" style={{ borderTopColor: '#F43F5E', borderLeftColor: '#FEE2E2' }}></div>
@@ -241,10 +229,9 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 AI Model Training in Progress
               </h3>
               <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px' }}>
-                The neural network is currently analyzing photos and grouping identities.
+                The neural network is currently analyzing photos and extracting every detectable face.
               </p>
 
-              {/* Progress Bar */}
               <div style={{ width: '100%', maxWidth: '350px', height: '8px', background: '#F1F5F9', borderRadius: '10px', overflow: 'hidden', marginBottom: '1rem' }}>
                 <div style={{
                   width: `${trainingState.progress}%`,
@@ -260,7 +247,6 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
             </div>
           ) : (
             <>
-              {/* Controls Bar */}
               <div style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -278,7 +264,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                   <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                   <input
                     type="text"
-                    placeholder="Search identities..."
+                    placeholder="Search by person name or face ID..."
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
                     style={{
@@ -290,11 +276,8 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                       color: '#1E293B',
                       borderRadius: '8px',
                       outline: 'none',
-                      fontSize: '0.9rem',
-                      transition: 'border-color 0.2s',
+                      fontSize: '0.9rem'
                     }}
-                    onFocus={(e) => e.target.style.borderColor = '#F43F5E'}
-                    onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
                   />
                 </div>
 
@@ -314,11 +297,11 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                         cursor: 'pointer',
                         fontSize: '0.9rem',
                         fontWeight: '500',
-                        minWidth: '160px',
+                        minWidth: '180px',
                         outline: 'none'
                       }}
                     >
-                      <option value="faces">Most Photos</option>
+                      <option value="confidence">Highest Confidence</option>
                       <option value="name">Name (A-Z)</option>
                     </select>
                     <ChevronDown size={14} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94A3B8' }} />
@@ -326,7 +309,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 </div>
               </div>
 
-              {clusters.length === 0 ? (
+              {faces.length === 0 ? (
                 <div style={{
                   padding: '5rem',
                   textAlign: 'center',
@@ -337,8 +320,10 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                   <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
                     <Users size={32} color="#94A3B8" />
                   </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem', color: '#1E293B' }}>No Clusters Found</h3>
-                  <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>No identity clusters have been generated for this event yet.</p>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem', color: '#1E293B' }}>No Faces Found</h3>
+                  <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>
+                    No face detections have been generated for this event yet.
+                  </p>
                   <Link to="/photo-clustering" style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -358,9 +343,14 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
               ) : (
                 <>
                   <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500' }}>
-                      Displaying {sortedClusters.length} identities
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500' }}>
+                        Displaying {sortedFaces.length} detected faces
+                      </span>
+                      <span style={{ fontSize: '0.8rem', color: '#94A3B8' }}>
+                        Each card below is one detected face. Click a card to open that person's album.
+                      </span>
+                    </div>
                   </div>
 
                   <div style={{
@@ -369,12 +359,9 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                     gap: '1rem',
                     width: '100%'
                   }}>
-                    {sortedClusters.map(cluster => (
-                      <div key={cluster.id} style={{ minWidth: 0 }}>
-                        <ClusterCard
-                          cluster={cluster}
-                          onClusterUpdated={handleClusterUpdate}
-                        />
+                    {sortedFaces.map(face => (
+                      <div key={face.id} style={{ minWidth: 0 }}>
+                        <DetectedFaceCard face={face} />
                       </div>
                     ))}
                   </div>
@@ -382,9 +369,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
               )}
             </>
           )}
-
         </div>
-
       </div>
     </div>
   );

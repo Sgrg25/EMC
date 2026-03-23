@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, MapPin, Clock, Upload, CheckCircle, ArrowRight, Camera, ArrowLeft } from 'lucide-react';
-import { eventAPI, attendeeAPI } from '../services/api';
+import { eventAPI, attendeeAPI, API_BASE } from '../services/api';
 import { useToast } from '../context/ToastContext';
 
 const AttendeeEventUpload = () => {
@@ -62,25 +62,27 @@ const AttendeeEventUpload = () => {
         setUploadSuccess(false);
 
         try {
-            const formData = new FormData();
-            selectedFiles.forEach(file => {
-                formData.append('files', file);
-            });
-
             const result = await attendeeAPI.uploadPhotos(attendeeId, eventId, selectedFiles, (percent) => {
                 setUploadProgress(percent);
             });
 
-            if (result.status === 'success') {
-                addToast("Photos uploaded successfully!", "success");
-                setUploadSuccess(true);
-                setSelectedFiles([]);
+            const uploadedCount = result?.uploaded ?? 0;
+            const failedCount = result?.failed ?? 0;
+
+            if (failedCount > 0) {
+                addToast(`Uploaded ${uploadedCount} photo(s). ${failedCount} failed.`, "info");
             } else {
-                addToast(result.message || "Failed to upload photos.", "error");
+                addToast(result.message || "Photos uploaded successfully!", "success");
+            }
+
+            setUploadSuccess(uploadedCount > 0);
+            setSelectedFiles([]);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
             }
         } catch (error) {
             console.error("Upload error:", error);
-            addToast("An error occurred during upload.", "error");
+            addToast(error.message || "An error occurred during upload.", "error");
         } finally {
             setUploading(false);
         }
@@ -103,13 +105,13 @@ const AttendeeEventUpload = () => {
         );
     }
 
-    const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
+    const apiUrl = API_BASE;
 
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
             {/* Back Button */}
             <button
-                onClick={() => navigate(`/attendee-login`)}
+                onClick={() => navigate(`/attendee/access`)}
                 style={{
                     position: 'absolute',
                     top: '2rem',
@@ -352,7 +354,7 @@ const AttendeeEventUpload = () => {
                                 {event.status === 'completed' && (
                                     <div>
                                         <button
-                                            onClick={() => navigate(`/attendee-login`)}
+                                            onClick={() => navigate(`/attendee/access`)}
                                             style={{
                                                 width: '100%', padding: '1rem', borderRadius: '14px', border: '1px solid #CBD5E1',
                                                 background: '#FFFFFF',
@@ -386,7 +388,7 @@ const AttendeeEventUpload = () => {
 
                             {event.status === 'completed' && (
                                 <button
-                                    onClick={() => navigate(`/attendee-login`)}
+                                    onClick={() => navigate(`/attendee/access`)}
                                     style={{
                                         width: '100%', padding: '1rem', borderRadius: '14px', border: 'none',
                                         background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',

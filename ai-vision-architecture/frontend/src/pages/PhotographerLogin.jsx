@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Camera, User, BadgeCheck } from 'lucide-react';
@@ -78,6 +78,12 @@ const PhotographerLogin = () => {
     });
     const [loading, setLoading] = useState(false);
 
+    useEffect(() => {
+        if (location.state?.authExpiredMessage) {
+            addToast(location.state.authExpiredMessage, "error");
+        }
+    }, [addToast, location.state]);
+
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
@@ -87,13 +93,32 @@ const PhotographerLogin = () => {
         setLoading(true);
 
         try {
-            const { photographerAPI } = await import('../services/api.js');
+            const { photographerAPI, clearStoredAuth } = await import('../services/api.js');
+            clearStoredAuth();
             const result = await photographerAPI.login(formData);
 
             if (result.status === 'success') {
+                const searchParams = new URLSearchParams(location.search);
+                const requestedRedirect = searchParams.get('redirect');
+                const userRole = (result.user?.role || '').toLowerCase();
+
+                if (userRole === 'organizer' || userRole === 'admin') {
+                    localStorage.setItem('organizer_user', JSON.stringify(result.user));
+                    addToast("Organizer account detected. Redirecting to organizer portal.", "success");
+                    setTimeout(() => navigate(requestedRedirect || '/organizer/events'), 500);
+                    return;
+                }
+
+                if (userRole === 'attendee') {
+                    addToast("Use attendee access to continue.", "warning");
+                    const attendeeEmail = encodeURIComponent(result.user?.email || formData.email);
+                    setTimeout(() => navigate(`/attendee/access?email=${attendeeEmail}`), 500);
+                    return;
+                }
+
                 localStorage.setItem('photographer_user', JSON.stringify(result.user));
                 addToast("Credentials Verified. Access Granted.", "success");
-                setTimeout(() => navigate('/photographer/dashboard'), 500);
+                setTimeout(() => navigate(requestedRedirect || '/photographer/dashboard'), 500);
             } else {
                 throw new Error(result.message || 'Login failed');
             }

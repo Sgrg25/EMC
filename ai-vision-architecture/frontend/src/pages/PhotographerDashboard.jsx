@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
-import { photographerAPI } from '../services/api';
+import { clearStoredAuth, photographerAPI } from '../services/api';
 
 // --- Shared Design System Components ---
 
@@ -122,7 +122,7 @@ const PhotographerDashboard = () => {
     const [stats, setStats] = useState({ assignments: 0, uploads: 0, storage: '0 GB' });
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
+        const storedUser = localStorage.getItem('photographer_user');
         if (storedUser) {
             setUser(JSON.parse(storedUser));
         } else {
@@ -153,7 +153,7 @@ const PhotographerDashboard = () => {
     };
 
     const handleLogout = () => {
-        localStorage.removeItem('photographer_user');
+        clearStoredAuth();
         navigate('/photographer/login');
     };
 

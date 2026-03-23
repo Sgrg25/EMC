@@ -14,7 +14,7 @@ import uvicorn
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 
 from ai_api.config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
-from ai_api.database import execute_query, execute_insert
+from ai_api.database import execute_query, execute_insert, execute_update
 from ai_api.services.face_service import face_service
 from ai_api.services.training_service import training_service
 from ai_api.services.sqs_worker import sqs_worker
@@ -46,16 +46,29 @@ app.add_middleware(
 # BACKGROUND WORKER
 # ==========================================
 
+def _sqs_worker_enabled() -> bool:
+    queue_mode = os.getenv("CLUSTERING_QUEUE_MODE", "auto").strip().lower()
+    if queue_mode == "local":
+        return False
+
+    worker_enabled = os.getenv("AI_API_ENABLE_SQS_WORKER", "true").strip().lower()
+    return worker_enabled not in {"0", "false", "no", "off"}
+
+
 @app.on_event("startup")
 async def startup_event():
-    logger.info("Initializing background SQS worker thread...")
-    sqs_worker.start()
+    if _sqs_worker_enabled():
+        logger.info("Initializing background SQS worker thread...")
+        sqs_worker.start()
+    else:
+        logger.info("Skipping background SQS worker startup for local clustering mode.")
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    logger.info("Shutting down SQS worker...")
-    sqs_worker.stop()
+    if _sqs_worker_enabled():
+        logger.info("Shutting down SQS worker...")
+        sqs_worker.stop()
 
 
 # ==========================================
@@ -66,27 +79,41 @@ async def shutdown_event():
 async def start_training(
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
-    admin_id: str = Form(...)
+    admin_id: str = Form(...),
+    training_job_id: Optional[int] = Form(None)
 ):
     """Start the face detection and clustering training process"""
 
     logger.info(f"Training started for event {event_id} by admin {admin_id}")
 
-    training_job_id = execute_insert(
-        "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
-        (int(event_id), int(admin_id), 'queued', 0, datetime.now())
-    )
+    if training_job_id is None:
+        training_job_id = execute_insert(
+            "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
+            (int(event_id), int(admin_id), 'queued', 0, datetime.now())
+        )
+    else:
+        existing_job = execute_query(
+            "SELECT id FROM training_jobs WHERE id = %s",
+            (int(training_job_id),)
+        )
+        if not existing_job:
+            raise HTTPException(status_code=404, detail="Training job not found")
+
+        execute_update(
+            "UPDATE training_jobs SET status = 'queued', progress = 0, error_message = NULL, completed_at = NULL WHERE id = %s",
+            (int(training_job_id),)
+        )
 
     background_tasks.add_task(
         training_service.process_training_job,
-        training_job_id,
+        int(training_job_id),
         int(event_id)
     )
 
     return {
         "status": "success",
         "message": "Training job queued",
-        "job_id": training_job_id
+        "job_id": int(training_job_id)
     }
 
 

@@ -1,12 +1,17 @@
-from fastapi import APIRouter, HTTPException, Form
+from fastapi import APIRouter, Depends, Form
 from typing import List, Optional
-from general_api.database import execute_query, execute_insert, execute_update
+from general_api.auth_utils import assert_event_access, assert_same_user_or_admin, require_roles
+from general_api.database import execute_query, execute_update
 
 router = APIRouter(prefix="/organizer", tags=["organizer"])
 
 @router.get("/events/{user_id}")
-async def get_organizer_events(user_id: int):
+async def get_organizer_events(
+    user_id: int,
+    current_user: dict = Depends(require_roles("organizer")),
+):
     """Get all events associated with an organizer"""
+    assert_same_user_or_admin(current_user, user_id)
     query = """
         SELECT e.*, 
         (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
@@ -20,20 +25,29 @@ async def get_organizer_events(user_id: int):
     return {"status": "success", "events": events}
 
 @router.get("/photographers")
-async def get_all_photographers():
+async def get_all_photographers(
+    current_user: dict = Depends(require_roles("organizer")),
+):
     """Get list of all registered photographers"""
-    # Increased flexibility in photographer identification
     query = """
-        SELECT id, full_name, email, organization, username FROM users 
-        WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
-        AND is_active = 1
+        SELECT DISTINCT u.id, u.full_name, u.email, u.organization, u.username
+        FROM users u
+        JOIN user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id
+        WHERE r.name = 'photographer' AND u.is_active = TRUE
+        ORDER BY u.full_name NULLS LAST, u.email
     """
     photographers = execute_query(query)
     return {"status": "success", "photographers": photographers}
 
 @router.get("/photographers/{event_id}")
-async def get_photographers_by_event(event_id: int):
+async def get_photographers_by_event(
+    event_id: int,
+    current_user: dict = Depends(require_roles("organizer")),
+):
     """Get photographers assigned and available for a specific event"""
+    assert_event_access(current_user, event_id, {"organizer"})
+
     # 1. Get Assigned
     assigned_query = """
         SELECT u.id, u.full_name, u.email, u.organization 
@@ -44,12 +58,15 @@ async def get_photographers_by_event(event_id: int):
     assigned = execute_query(assigned_query, (event_id,))
     
     # 2. Get Available (Photographers NOT yet assigned to this event)
-    # We use the same loose match as get_all_photographers
     available_query = """
-        SELECT id, full_name, email, organization FROM users 
-        WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
-        AND is_active = 1
-        AND id NOT IN (SELECT photographer_id FROM event_photographers WHERE event_id = %s)
+        SELECT DISTINCT u.id, u.full_name, u.email, u.organization
+        FROM users u
+        JOIN user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id
+        WHERE r.name = 'photographer'
+          AND u.is_active = TRUE
+          AND u.id NOT IN (SELECT photographer_id FROM event_photographers WHERE event_id = %s)
+        ORDER BY u.full_name NULLS LAST, u.email
     """
     available = execute_query(available_query, (event_id,))
     
@@ -60,15 +77,25 @@ async def get_photographers_by_event(event_id: int):
     }
 
 @router.post("/photographers/{event_id}/assign")
-async def assign_photographer(event_id: int, photographer_id: int = Form(...)):
+async def assign_photographer(
+    event_id: int,
+    photographer_id: int = Form(...),
+    current_user: dict = Depends(require_roles("organizer")),
+):
     """Assign a photographer to an event"""
-    execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
-    execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
+    assert_event_access(current_user, event_id, {"organizer"})
+    execute_update("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
+    execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
     return {"status": "success", "message": "Photographer assigned"}
 
 @router.delete("/photographers/{event_id}/remove/{photographer_id}")
-async def remove_photographer(event_id: int, photographer_id: int):
+async def remove_photographer(
+    event_id: int,
+    photographer_id: int,
+    current_user: dict = Depends(require_roles("organizer")),
+):
     """Remove a photographer from an event"""
+    assert_event_access(current_user, event_id, {"organizer"})
     execute_update("DELETE FROM event_photographers WHERE event_id = %s AND photographer_id = %s", (event_id, photographer_id))
     execute_update("DELETE FROM user_events WHERE event_id = %s AND user_id = %s AND role = 'photographer'", (event_id, photographer_id))
     return {"status": "success", "message": "Photographer removed"}

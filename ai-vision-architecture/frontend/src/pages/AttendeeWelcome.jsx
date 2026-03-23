@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle, Image as ImageIcon, Upload, PartyPopper, ArrowRight, Loader2, Shield, X, Play } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { CheckCircle, Image as ImageIcon, Upload, PartyPopper, ArrowRight, Loader2, Shield, CalendarDays, MapPin } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import demoVideo from '../../../videos/EMC.mp4';
 import { attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 
@@ -15,7 +14,10 @@ const AttendeeWelcome = () => {
     const [isUploading, setIsUploading] = useState(false);
     const [eventStatus, setEventStatus] = useState('active');
     const [eventName, setEventName] = useState('Event');
-    const [showVideo, setShowVideo] = useState(false);
+    const [allEvents, setAllEvents] = useState([]);
+    const [selectedAttendeeEvent, setSelectedAttendeeEvent] = useState(null);
+    const [profileEmail, setProfileEmail] = useState('');
+    const [profileName, setProfileName] = useState('');
 
 
 
@@ -24,12 +26,36 @@ const AttendeeWelcome = () => {
 
         const fetchDetails = async () => {
             try {
-                const data = await attendeeAPI.getDetails(attendeeId);
-                if (isMounted && data.status === 'success' && data.attendee) {
-                    console.log("Fetched attendee:", data.attendee);
-                    console.log("Event Status:", data.attendee.event_status);
-                    setEventStatus(data.attendee.event_status || 'active');
-                    setEventName(data.attendee.event_name || 'Event');
+                const [detailsResponse, eventsResponse] = await Promise.all([
+                    attendeeAPI.getDetails(attendeeId),
+                    attendeeAPI.getMyEvents().catch(() => null),
+                ]);
+
+                if (!isMounted) {
+                    return;
+                }
+
+                if (detailsResponse?.status === 'success' && detailsResponse.attendee) {
+                    setEventStatus(detailsResponse.attendee.event_status || 'active');
+                    setEventName(detailsResponse.attendee.event_name || 'Event');
+                }
+
+                if (eventsResponse?.status === 'success') {
+                    const myEvents = eventsResponse.registered_events || [];
+                    const eventCatalog = eventsResponse.all_events || [];
+                    setAllEvents(eventCatalog);
+                    setProfileEmail(eventsResponse.user?.email || '');
+                    setProfileName(eventsResponse.user?.full_name || '');
+
+                    const preferredEvent = myEvents.find(
+                        (event) => String(event.attendee_id) === String(attendeeId)
+                    ) || myEvents[0] || null;
+
+                    setSelectedAttendeeEvent(preferredEvent);
+                    if (preferredEvent) {
+                        setEventStatus(preferredEvent.event_status || 'active');
+                        setEventName(preferredEvent.event_name || 'Event');
+                    }
                 }
             } catch (err) {
                 console.error("Failed to fetch attendee details:", err);
@@ -71,8 +97,25 @@ const AttendeeWelcome = () => {
         return () => clearInterval(interval);
     }, []);
 
-    const handleGoToGallery = () => {
-        navigate(`/attendee/dashboard/attendee-${attendeeId}`);
+    const handleGoToGallery = (eventOverride = null) => {
+        const target = eventOverride || selectedAttendeeEvent;
+        const targetAttendeeId = target?.attendee_id || attendeeId;
+        const targetEventId = target?.event_id;
+        const query = targetEventId ? `?eventId=${targetEventId}` : '';
+        navigate(`/attendee/dashboard/attendee-${targetAttendeeId}${query}`);
+    };
+
+    const handleRegisterForEvent = (eventId) => {
+        const params = new URLSearchParams();
+        params.set('eventId', String(eventId));
+        if (profileEmail) {
+            params.set('email', profileEmail);
+        }
+        if (profileName) {
+            params.set('name', profileName);
+        }
+        params.set('verified', 'true');
+        navigate(`/attendee-registration?${params.toString()}`);
     };
 
     const handleUploadClick = () => {
@@ -108,11 +151,20 @@ const AttendeeWelcome = () => {
         addToast(`Uploading ${selectedFiles.length} photos...`, 'info');
 
         try {
-            await attendeeAPI.uploadPhotos(attendeeId, null, selectedFiles, (percent) => {
+            const targetAttendeeId = selectedAttendeeEvent?.attendee_id || attendeeId;
+            const targetEventId = selectedAttendeeEvent?.event_id || null;
+            const result = await attendeeAPI.uploadPhotos(targetAttendeeId, targetEventId, selectedFiles, (percent) => {
                 // Optional: Update progress logic
             });
 
-            addToast('Photos uploaded successfully! You can upload more or go to your gallery.', 'success');
+            const uploadedCount = result?.uploaded ?? 0;
+            const failedCount = result?.failed ?? 0;
+
+            if (failedCount > 0) {
+                addToast(`Uploaded ${uploadedCount} photo(s). ${failedCount} failed.`, 'info');
+            } else {
+                addToast(result.message || 'Photos uploaded successfully! You can upload more or go to your gallery.', 'success');
+            }
 
             // Clear previews to reset the view
             clearSelection();
@@ -121,7 +173,7 @@ const AttendeeWelcome = () => {
 
         } catch (err) {
             console.error(err);
-            addToast('Upload failed', 'error');
+            addToast(err.message || 'Upload failed', 'error');
         } finally {
             setIsUploading(false);
         }
@@ -309,7 +361,7 @@ const AttendeeWelcome = () => {
                 transition={{ duration: 0.5, ease: "easeOut" }}
                 style={{
                     width: '100%',
-                    maxWidth: '500px',
+                    maxWidth: '800px', // Wider to accommodate the list better
                     background: 'white',
                     borderRadius: '24px',
                     boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.1)',
@@ -321,157 +373,98 @@ const AttendeeWelcome = () => {
             >
                 <div style={{
                     width: '80px', height: '80px',
-                    background: '#ECFDF5',
+                    background: '#EEF2FF',
                     borderRadius: '50%',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     margin: '0 auto 1.5rem',
-                    color: '#059669'
+                    color: '#4F46E5'
                 }}>
                     <PartyPopper size={40} />
                 </div>
 
                 <h1 style={{ fontSize: '2rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>
-                    Congratulations!
+                    Attendee Dashboard
                 </h1>
                 <p style={{ color: '#64748B', fontSize: '1.1rem', marginBottom: '3rem' }}>
-                    {message}
+                    Discover and join upcoming events, or view photos from events you're already registered for.
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    {allEvents.length === 0 ? (
+                        <div style={{ padding: '2rem', color: '#64748B', background: '#F8FAFC', borderRadius: '12px' }}>
+                            <Loader2 size={24} className="spin-slow" style={{ margin: '0 auto 1rem', display: 'block' }} />
+                            Loading events or no events available...
+                        </div>
+                    ) : (
+                        <div style={{ textAlign: 'left', display: 'grid', gap: '1rem' }}>
+                            {allEvents.map((event) => {
+                                const status = String(event.event_status || '').toLowerCase();
+                                const isRegistered = !!event.is_registered;
+                                const canView = isRegistered;
+                                const isSelected = String(selectedAttendeeEvent?.attendee_id) === String(event.attendee_id);
 
-                    <div style={{
-                        background: '#FEF9C3',
-                        border: '1px solid #FEF08A',
-                        borderRadius: '12px',
-                        padding: '1rem',
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '0.75rem',
-                        textAlign: 'left'
-                    }}>
-                        <Shield style={{ color: '#EAB308', flexShrink: 0, marginTop: '2px' }} size={20} />
-                        <p style={{ margin: 0, color: '#854D0E', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                            <strong>Privacy Assured:</strong> Your data is safe. We only store the numerical embeddings of your face for matching purposes, not the actual photo.
-                        </p>
-                    </div>
-
-                    <motion.button
-                        whileHover={{ scale: 1.02, translateY: -2 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => setShowVideo(true)}
-                        style={{
-                            width: '100%',
-                            padding: '1.25rem',
-                            borderRadius: '16px',
-                            background: 'white',
-                            color: '#4F46E5',
-                            border: '2px solid #4F46E5',
-                            fontSize: '1.1rem',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.1)',
-                            transition: 'all 0.2s'
-                        }}
-                    >
-                        <Play size={20} fill="currentColor" />
-                        Attend Event
-                    </motion.button>
-
-                    {!buttonDisabled && (
-                        <motion.button
-                            whileHover={{ scale: 1.02, translateY: -2 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={handleGoToGallery}
-                            style={{
-                                width: '100%',
-                                padding: '1.25rem',
-                                borderRadius: '16px',
-                                background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
-                                color: 'white',
-                                border: 'none',
-                                fontSize: '1.1rem',
-                                fontWeight: '600',
-                                cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.3)',
-                                opacity: 1
-                            }}
-                        >
-                            {buttonIcon}
-                            {buttonText}
-                            <ArrowRight size={20} style={{ opacity: 0.8 }} />
-                        </motion.button>
+                                return (
+                                    <div
+                                        key={event.event_id}
+                                        style={{
+                                            border: isSelected ? '2px solid #6366F1' : '1px solid #CBD5E1',
+                                            borderRadius: '12px',
+                                            padding: '0.9rem',
+                                            background: isSelected ? '#EEF2FF' : '#F8FAFC'
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                                            <div>
+                                                <p style={{ margin: 0, color: '#1E293B', fontWeight: '700' }}>{event.event_name}</p>
+                                                <p style={{ margin: '0.25rem 0 0', color: '#64748B', fontSize: '0.85rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><CalendarDays size={14} />{event.event_date || 'TBA'}</span>
+                                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><MapPin size={14} />{event.location || 'TBA'}</span>
+                                                </p>
+                                                <p style={{ margin: '0.35rem 0 0', color: '#334155', fontSize: '0.82rem' }}>
+                                                    {isRegistered
+                                                        ? `Registered • ${event.total_event_photos || 0} event photos currently available`
+                                                        : `Status: ${status || 'active'}`}
+                                                </p>
+                                            </div>
+                                            <button
+                                                onClick={() => {
+                                                    if (canView) {
+                                                        setSelectedAttendeeEvent(event);
+                                                        setEventStatus(event.event_status || 'active');
+                                                        setEventName(event.event_name || 'Event');
+                                                        handleGoToGallery(event);
+                                                    } else {
+                                                        handleRegisterForEvent(event.event_id);
+                                                    }
+                                                }}
+                                                style={{
+                                                    border: 'none',
+                                                    borderRadius: '10px',
+                                                    background: canView ? '#4F46E5' : '#0F766E',
+                                                    color: '#FFFFFF',
+                                                    padding: '0.55rem 0.8rem',
+                                                    fontWeight: '700',
+                                                    cursor: 'pointer',
+                                                    fontSize: '0.8rem'
+                                                }}
+                                            >
+                                                {canView ? 'Open Event Photos' : 'Register'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
-
-                {/* Video Modal */}
-                <AnimatePresence>
-                    {showVideo && (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            style={{
-                                position: 'fixed',
-                                inset: 0,
-                                zIndex: 9999,
-                                backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                                backdropFilter: 'blur(8px)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: '2rem'
-                            }}
-                            onClick={() => setShowVideo(false)}
-                        >
-                            <motion.div
-                                initial={{ scale: 0.95, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.95, opacity: 0 }}
-                                transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                                style={{
-                                    position: 'relative',
-                                    width: '100%',
-                                    maxWidth: '1200px',
-                                    aspectRatio: '16/9',
-                                    backgroundColor: 'black',
-                                    borderRadius: '1rem',
-                                    overflow: 'hidden',
-                                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
-                                }}
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <button
-                                    onClick={() => setShowVideo(false)}
-                                    style={{
-                                        position: 'absolute',
-                                        top: '1rem',
-                                        right: '1rem',
-                                        zIndex: 10,
-                                        background: 'rgba(0,0,0,0.5)',
-                                        border: 'none',
-                                        color: 'white',
-                                        padding: '0.5rem',
-                                        borderRadius: '50%',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center'
-                                    }}
-                                >
-                                    <X size={24} />
-                                </button>
-                                <video
-                                    src={demoVideo}
-                                    controls
-                                    autoPlay
-                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                />
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    style={{ display: 'none' }}
+                    multiple
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                />
             </motion.div>
 
             <style>{`

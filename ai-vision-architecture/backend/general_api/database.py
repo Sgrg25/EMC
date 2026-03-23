@@ -152,23 +152,33 @@ def execute_query(query: str, params: tuple = None) -> Optional[List[Dict[str, A
 
 def execute_insert(query: str, params: tuple = None) -> int:
     """
-    Execute an INSERT query and return the last inserted ID.
-    The query MUST include 'RETURNING id' at the end.
-    If RETURNING is missing, it is appended automatically.
+    Execute an INSERT query and return the last inserted ID when available.
+    If RETURNING is missing, it is appended automatically for inserts that are
+    expected to create a row with an ``id`` column.
     """
     conn = None
     cursor = None
     try:
         conn = get_connection()
         _register_pgvector(conn)
-        # Auto-append RETURNING id if not present
         q = query.rstrip().rstrip(';')
-        if 'returning' not in q.lower():
+        q_lower = q.lower()
+
+        # Join tables often use ON CONFLICT DO NOTHING and have no id column.
+        # In those cases we should not auto-append RETURNING id.
+        should_append_returning = 'returning' not in q_lower and 'on conflict do nothing' not in q_lower
+        if should_append_returning:
             q += ' RETURNING id'
+
         cursor = conn.cursor()
         cursor.execute(q, params or ())
-        row = cursor.fetchone()
-        last_id = row[0] if row else None
+
+        if cursor.description:
+            row = cursor.fetchone()
+            last_id = row[0] if row else None
+        else:
+            last_id = cursor.rowcount
+
         conn.commit()
         return last_id
     except psycopg2.Error as err:

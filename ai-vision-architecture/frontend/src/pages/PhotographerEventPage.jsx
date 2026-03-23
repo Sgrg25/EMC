@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
-import { eventAPI, photoAPI } from '../services/api';
+import { eventAPI, photoAPI, API_BASE, AUTH_EXPIRED_EVENT, clearStoredAuth } from '../services/api';
 import { getPhotoUrl } from '../utils/photoClusteringApi';
 import { useToast } from '../context/ToastContext';
 
@@ -127,6 +127,15 @@ const PhotographerEventPage = () => {
     const [folderToDelete, setFolderToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
+    const handleAuthExpired = () => {
+        clearStoredAuth();
+        window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, {
+            detail: {
+                message: 'Your session expired. Please log in again.',
+            },
+        }));
+    };
+
     const handleViewFolder = async (folderName) => {
         setSelectedFolder(folderName);
         setShowViewModal(true);
@@ -162,7 +171,7 @@ const PhotographerEventPage = () => {
 
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('photographer_user') || localStorage.getItem('organizer_user');
+        const storedUser = localStorage.getItem('photographer_user');
         if (storedUser) {
             setUser(JSON.parse(storedUser));
         }
@@ -207,7 +216,9 @@ const PhotographerEventPage = () => {
     const loadUploadHistory = async () => {
         try {
             // Using a mock fetch wrapper if API not explicit, assuming equivalent to previous code
-            const response = await fetch(`https://events.digitalnexusai.com/api/events/${eventId}/uploads`);
+            const response = await fetch(`${API_BASE}/events/${eventId}/uploads`, {
+                credentials: 'include',
+            });
             if (response.ok) {
                 const data = await response.json();
                 const serverJobs = data.uploads || [];
@@ -221,6 +232,8 @@ const PhotographerEventPage = () => {
                     );
                     return [...virtualJobs, ...serverJobs];
                 });
+            } else if (response.status === 401) {
+                handleAuthExpired();
             }
         } catch (error) {
             setUploadJobs([]);
@@ -264,7 +277,7 @@ const PhotographerEventPage = () => {
             };
             setUploadJobs(prev => [virtualJob, ...prev]);
 
-            await photoAPI.uploadFolder(
+            const result = await photoAPI.uploadFolder(
                 validFiles,
                 folderName,
                 eventId,
@@ -286,6 +299,12 @@ const PhotographerEventPage = () => {
                 }
             );
 
+            if ((result?.failed ?? 0) > 0) {
+                addToast(`Uploaded ${result.uploaded} photo(s). ${result.failed} failed.`, 'info');
+            } else {
+                addToast(result.message || `Uploaded ${result.uploaded} photo(s) successfully.`, 'success');
+            }
+
             // Once request returns, the job might still be 'processing' on backend
             // loadUploadHistory will handle the update
             await loadUploadHistory();
@@ -293,6 +312,7 @@ const PhotographerEventPage = () => {
 
         } catch (error) {
             console.error('Upload error:', error);
+            addToast(error.message || 'Upload failed', 'error');
             // Remove the virtual job if failed
             await loadUploadHistory();
         } finally {
@@ -303,7 +323,7 @@ const PhotographerEventPage = () => {
     };
 
     const handleLogout = () => {
-        localStorage.removeItem('photographer_user');
+        clearStoredAuth();
         navigate('/photographer/login');
     };
 
@@ -319,9 +339,10 @@ const PhotographerEventPage = () => {
         try {
             const formData = new FormData();
             formData.append('status', 'completed');
-            const response = await fetch(`https://events.digitalnexusai.com/api/events/${eventId}/status`, {
+            const response = await fetch(`${API_BASE}/events/${eventId}/status`, {
                 method: 'PUT',
-                body: formData
+                body: formData,
+                credentials: 'include',
             });
 
             if (response.ok) {
@@ -329,6 +350,8 @@ const PhotographerEventPage = () => {
                 addToast('Upload marked as complete', 'success');
                 setShowCompleteModal(false);
                 await loadEventData();
+            } else if (response.status === 401) {
+                handleAuthExpired();
             } else {
                 addToast('Failed to mark upload as complete', 'error');
             }

@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS roles (
 INSERT INTO roles (name, description) VALUES 
     ('admin', 'System Administrator'),
     ('organizer', 'Event Organizer'),
-    ('photographer', 'Event Photographer')
+    ('photographer', 'Event Photographer'),
+    ('attendee', 'Event Attendee')
 ON CONFLICT (name) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -37,6 +38,20 @@ CREATE TABLE IF NOT EXISTS user_roles (
     role_id INTEGER REFERENCES roles(id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, role_id)
 );
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id VARCHAR(255) UNIQUE NOT NULL,
+    user_agent TEXT,
+    ip_address VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at ON user_sessions(expires_at);
 
 -- ============================================================
 -- EVENTS
@@ -85,6 +100,7 @@ CREATE TABLE IF NOT EXISTS photos (
     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     attendee_id INTEGER,
     file_path TEXT NOT NULL,
+    storage_type VARCHAR(20) DEFAULT 'local',
     original_filename VARCHAR(500),
     mime_type VARCHAR(100) DEFAULT 'image/jpeg',
     file_size BIGINT DEFAULT 0,
@@ -117,6 +133,7 @@ CREATE TABLE IF NOT EXISTS upload_jobs (
 CREATE TABLE IF NOT EXISTS attendees (
     id SERIAL PRIMARY KEY,
     event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255),
     phone VARCHAR(50),
@@ -129,6 +146,7 @@ CREATE TABLE IF NOT EXISTS attendees (
 
 CREATE INDEX IF NOT EXISTS idx_attendees_event_id ON attendees(event_id);
 CREATE INDEX IF NOT EXISTS idx_attendees_email ON attendees(email);
+CREATE INDEX IF NOT EXISTS idx_attendees_user_id ON attendees(user_id);
 
 -- Add HNSW index for fast embedding similarity search
 CREATE INDEX IF NOT EXISTS idx_attendees_embedding ON attendees 

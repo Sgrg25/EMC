@@ -4,25 +4,36 @@ import shutil
 import logging
 import asyncio
 from datetime import datetime
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from typing import List, Optional
 
+from general_api.auth_utils import assert_event_access, assert_same_user_or_admin, require_roles
 from general_api.config import BASE_DIR, UPLOADS_DIR
-from general_api.database import execute_query, execute_insert, execute_update
+from general_api.database import execute_query, execute_insert, execute_update, execute_many
 from general_api.services.notification_service import notification_service
+from general_api.services.s3_service import upload_file_to_s3, delete_folder_from_s3
 
 logger = logging.getLogger("photos_router")
 
 router = APIRouter(prefix="/photos", tags=["photos"])
+
+
+def _write_local_file(path: str, content: bytes) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as output_file:
+        output_file.write(content)
 
 @router.post("/upload-folder")
 async def upload_folder(
     files: List[UploadFile] = File(...),
     folder_name: str = Form(...),
     event_id: str = Form(...),
-    photographer_id: str = Form(...)
+    photographer_id: str = Form(...),
+    current_user: dict = Depends(require_roles("photographer")),
 ):
     """Upload a folder of photos with progress tracking"""
+    assert_same_user_or_admin(current_user, int(photographer_id))
+    assert_event_access(current_user, int(event_id), {"photographer"})
     logger.info(f"Uploading {len(files)} files to folder {folder_name}")
     
     upload_job_id = execute_insert(
@@ -39,6 +50,8 @@ async def upload_folder(
 
     batch_size = 50
     photo_data_batch = []
+    import io
+    bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
     
     for i, file in enumerate(files):
         try:
@@ -49,26 +62,30 @@ async def upload_folder(
 
             unique_name = f"{uuid.uuid4()}{ext}"
             s3_key = f"uploads/{event_id}/{folder_name}/{unique_name}"
+            local_file_path = os.path.join(event_path, unique_name)
+            local_relative_path = os.path.relpath(local_file_path, BASE_DIR).replace("\\", "/")
 
             content = await file.read()
             size = len(content)
-            
-            from services.s3_service import upload_file_to_s3
-            import io
+
+            storage_type = "local"
+            stored_path = local_relative_path
+
             file_obj = io.BytesIO(content)
-            bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
-            
             success = upload_file_to_s3(file_obj, bucket_name, s3_key, file.content_type)
-            if not success:
-                logger.error(f"Failed to upload {file.filename} to S3")
-                failed_count += 1
-                continue
+            if success:
+                storage_type = "s3"
+                stored_path = s3_key
+            else:
+                logger.warning(f"S3 upload failed for {file.filename}; storing locally instead")
+                _write_local_file(local_file_path, content)
             
             # Add to batch
             photo_data_batch.append((
                 int(event_id), 
                 int(photographer_id), 
-                s3_key, 
+                stored_path,
+                storage_type,
                 file.filename, 
                 file.content_type or 'image/jpeg', 
                 size, 
@@ -76,13 +93,12 @@ async def upload_folder(
             ))
             
             uploaded_count += 1
-            results.append({"filename": file.filename, "path": s3_key})
+            results.append({"filename": file.filename, "path": stored_path, "storage_type": storage_type})
 
             # Process batch if full
             if len(photo_data_batch) >= batch_size:
-                from database import execute_many
                 execute_many(
-                    "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
+                    "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                     photo_data_batch
                 )
                 photo_data_batch = [] # Reset batch
@@ -100,9 +116,8 @@ async def upload_folder(
 
     # Process remaining items in batch
     if photo_data_batch:
-        from database import execute_many
         execute_many(
-            "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
+            "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
             photo_data_batch
         )
 
@@ -110,13 +125,25 @@ async def upload_folder(
     # Using len(results) as it's the most reliable count of successfully processed items
     final_uploaded = len(results)
     final_processed = final_uploaded + failed_count
+    if final_uploaded == 0:
+        final_status = 'failed'
+        message = "No photos could be uploaded. Please try again."
+    elif failed_count == 0:
+        final_status = 'completed'
+        message = f"Uploaded {final_uploaded} photo(s) successfully."
+    else:
+        final_status = 'completed_with_errors'
+        message = f"Uploaded {final_uploaded} photo(s). {failed_count} failed."
     
     logger.info(f"Finalizing Job {upload_job_id}: {final_uploaded} uploaded, {failed_count} failed")
     
     execute_update(
-        "UPDATE upload_jobs SET status = 'completed', completed_at = %s, photos_processed = %s, photos_uploaded = %s, photos_failed = %s, progress = 100 WHERE id = %s",
-        (datetime.now(), final_processed, final_uploaded, failed_count, upload_job_id)
+        "UPDATE upload_jobs SET status = %s, completed_at = %s, photos_processed = %s, photos_uploaded = %s, photos_failed = %s, progress = 100 WHERE id = %s",
+        (final_status, datetime.now(), final_processed, final_uploaded, failed_count, upload_job_id)
     )
+
+    if final_uploaded == 0:
+        raise HTTPException(status_code=500, detail=message)
     
     # Notify Organizer
     try:
@@ -135,11 +162,18 @@ async def upload_folder(
     except Exception as e:
         logger.error(f"Failed to trigger organizer notification: {e}")
 
-    return {"status": "success", "uploaded": final_uploaded, "failed": failed_count, "job_id": upload_job_id}
+    return {"status": "success", "uploaded": final_uploaded, "failed": failed_count, "job_id": upload_job_id, "message": message}
 
 @router.get("/folders")
-async def get_folders(event_id: Optional[int] = None):
+async def get_folders(
+    event_id: Optional[int] = None,
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Get list of photo folders for an event"""
+    if event_id is None:
+        raise HTTPException(status_code=400, detail="event_id is required.")
+
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     # Simplified logic based on DB photos grouped by path prefix or similar
     # In the original app, it scans directories or queries upload_jobs
     # Filter out attendee uploads (folders starting with attendee_)
@@ -148,8 +182,13 @@ async def get_folders(event_id: Optional[int] = None):
     return folders
 
 @router.get("/folders/{folder_name}/photos")
-async def get_folder_photos(folder_name: str, event_id: int):
+async def get_folder_photos(
+    folder_name: str,
+    event_id: int,
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Get all photos in a specific folder for an event"""
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     # Using a more permissive LIKE pattern to handle both / and \
     # We look for the folder name as a directory component
     query = """
@@ -169,13 +208,18 @@ async def get_folder_photos(folder_name: str, event_id: int):
         
     return results
 @router.delete("/folders/{folder_name}")
-async def delete_folder(folder_name: str, event_id: int):
+async def delete_folder(
+    folder_name: str,
+    event_id: int,
+    current_user: dict = Depends(require_roles("organizer", "photographer")),
+):
     """Delete a folder of photos from filesystem and database"""
+    assert_event_access(current_user, event_id, {"organizer", "photographer"})
     logger.info(f"Deleting folder {folder_name} for event {event_id}")
     
     # 1. Get all photos in this folder
     query = """
-        SELECT id, file_path FROM photos 
+        SELECT id, file_path, storage_type FROM photos 
         WHERE event_id = %s 
         AND (file_path LIKE %s OR file_path LIKE %s)
     """
@@ -184,7 +228,7 @@ async def delete_folder(folder_name: str, event_id: int):
     
     if not photos:
         # Fallback search
-        query = "SELECT id, file_path FROM photos WHERE event_id = %s AND file_path LIKE %s"
+        query = "SELECT id, file_path, storage_type FROM photos WHERE event_id = %s AND file_path LIKE %s"
         params = (event_id, f"%%{folder_name}%%")
         photos = execute_query(query, params)
     
@@ -200,9 +244,9 @@ async def delete_folder(folder_name: str, event_id: int):
     
     for photo in photos:
         rel_path = photo['file_path']
-        if rel_path.startswith('uploads/'):
+        storage_type = (photo.get('storage_type') or '').lower()
+        if storage_type == 's3':
             if not s3_folder_deleted:
-                from services.s3_service import delete_folder_from_s3
                 prefix = f"uploads/{event_id}/{folder_name}/"
                 delete_folder_from_s3(bucket_name, prefix)
                 s3_folder_deleted = True

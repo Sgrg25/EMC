@@ -5,7 +5,7 @@ import { Calendar, MapPin, Mail, ArrowRight, Lock, CheckCircle, AlertCircle, QrC
 import QRCode from 'qrcode';
 import '../landing.css';
 import { getEventCover } from '../utils/eventConstants';
-import { eventAPI, authAPI } from '../services/api';
+import { eventAPI, authAPI, API_BASE } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 
@@ -57,12 +57,12 @@ function SingleEventLanding() {
         photographyService: false
     });
 
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8001';
+    const apiUrl = API_BASE;
 
     // Generate QR code as fallback
     const generateQRCode = async (evtId) => {
         try {
-            const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${evtId}`;
+            const registrationUrl = `${window.location.origin}/attendee/access?eventId=${evtId}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
                 width: 256, margin: 2, color: { dark: '#1E293B', light: '#ffffff' }
             });
@@ -77,11 +77,12 @@ function SingleEventLanding() {
         const fetchEvent = async () => {
             try {
                 const result = await eventAPI.getById(eventId);
-                // Fix: The API returns the event object directly, not wrapped in {status: 'success', event: ...}
-                if (result && result.id) {
-                    setEvent(result);
-                    if (result.qr_code_path) {
-                        setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
+                // Backend returns {status: 'success', event: {...}}
+                const evt = result?.status === 'success' ? result.event : result;
+                if (evt && evt.id) {
+                    setEvent(evt);
+                    if (evt.qr_code_path) {
+                        setQrCodeUrl(`${apiUrl}${evt.qr_code_path}`);
                     } else {
                         await generateQRCode(eventId);
                     }
@@ -144,13 +145,13 @@ function SingleEventLanding() {
         setError(null);
 
         try {
-            const result = await authAPI.verifyOtp(email, otp);
+            const result = await authAPI.verifyOtp(email, otp, eventId);
             if (result.status === 'success') {
                 addToast('Secure access verified', 'success');
                 if (result.attendee_id) {
-                    setTimeout(() => navigate(`/attendee/dashboard/attendee-${result.attendee_id}?eventId=${eventId}`), 500);
+                    setTimeout(() => navigate(`/attendee/welcome/${result.attendee_id}`), 500);
                 } else {
-                    setTimeout(() => navigate(`/attendee-registration?eventId=${eventId}&email=${encodeURIComponent(email)}&directScan=true`), 500);
+                    setTimeout(() => navigate(`/attendee-registration?eventId=${eventId}&email=${encodeURIComponent(email)}&verified=true`), 500);
                 }
             } else {
                 setError('Invalid OTP. Please check your code.');
@@ -232,7 +233,7 @@ function SingleEventLanding() {
                             <motion.button
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
-                                onClick={() => navigate(`/attendee-registration?eventId=${eventId}`)}
+                                onClick={() => navigate(`/attendee/access?eventId=${eventId}`)}
                                 style={{
                                     padding: '1rem 3rem',
                                     borderRadius: '12px',

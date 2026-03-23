@@ -24,9 +24,8 @@ MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "Nanite12#")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
 
 # Clustering Thresholds
-CLUSTERING_THRESHOLD = 0.55
-MERGE_THRESHOLD = 0.82
-PRE_CLUSTERING_THRESHOLD = 0.90
+CLUSTERING_THRESHOLD = 0.68
+MERGE_THRESHOLD = 0.72
 
 # Embedding Dimension (must match face model output)
 EMBEDDING_DIM = 512

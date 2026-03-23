@@ -5,13 +5,113 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-export const API_BASE = 'https://api.digitalnexusai.com';
-const AI_API_BASE = 'https://aiapi.digitalnexusai.com';
+const normalizeBase = (value, fallback) => (value || fallback).replace(/\/+$/, '');
+
+export const API_BASE = normalizeBase(import.meta.env.VITE_API_URL, '/api');
+const AI_API_BASE = normalizeBase(import.meta.env.VITE_AI_API_URL, '/ai-api');
+export const AUTH_EXPIRED_EVENT = 'app:auth-expired';
+
+export const clearStoredAuth = () => {
+    try {
+        localStorage.removeItem('organizer_user');
+        localStorage.removeItem('photographer_user');
+    } catch (_) {
+        // Ignore storage access issues in non-browser contexts.
+    }
+};
+
+export const isUnauthorizedError = (error) => Number(error?.status) === 401;
+
+const createApiError = (message, status, detail = null) => {
+    const error = new Error(message);
+    error.name = 'ApiError';
+    error.status = status;
+    error.detail = detail;
+    return error;
+};
+
+const shouldHandleAuthExpiry = (endpoint) => {
+    const ignoredEndpoints = [
+        '/auth/login',
+        '/auth/verify-otp',
+        '/auth/attendee-login',
+        '/auth/attendee-signup',
+    ];
+    return !ignoredEndpoints.some((ignored) => endpoint.startsWith(ignored));
+};
+
+const broadcastAuthExpiry = (message) => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    clearStoredAuth();
+    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, {
+        detail: {
+            message: message || 'Your session expired. Please log in again.',
+        },
+    }));
+};
+
+const parseJsonResponse = (text) => {
+    if (!text) return null;
+    try {
+        return JSON.parse(text);
+    } catch (_) {
+        return null;
+    }
+};
+
+const getUploadMessage = (result, fallback = 'Upload failed') => {
+    if (!result || typeof result !== 'object') {
+        return fallback;
+    }
+
+    const explicitMessage = result.detail || result.message;
+    if (typeof explicitMessage === 'string' && explicitMessage.trim()) {
+        return explicitMessage;
+    }
+
+    const uploaded = Number(result.uploaded ?? 0);
+    const failed = Number(result.failed ?? 0);
+
+    if (uploaded > 0 && failed > 0) {
+        return `Uploaded ${uploaded} photo(s). ${failed} failed.`;
+    }
+
+    if (uploaded > 0) {
+        return `Uploaded ${uploaded} photo(s) successfully.`;
+    }
+
+    if (failed > 0) {
+        return `No photos were uploaded. ${failed} file(s) failed.`;
+    }
+
+    return fallback;
+};
+
+const ensureUploadSucceeded = (result, fallback = 'Upload failed') => {
+    if (!result || typeof result !== 'object') {
+        throw new Error(fallback);
+    }
+
+    if (result.status && result.status !== 'success') {
+        throw new Error(getUploadMessage(result, fallback));
+    }
+
+    const uploaded = Number(result.uploaded ?? 0);
+    if (uploaded <= 0) {
+        throw new Error(getUploadMessage(result, fallback));
+    }
+
+    return result;
+};
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}, base = API_BASE) {
     const url = `${base}${endpoint}`;
     const config = {
+        credentials: options.credentials ?? 'include',
         ...options,
         headers: {
             ...options.headers,
@@ -36,7 +136,11 @@ async function apiCall(endpoint, options = {}, base = API_BASE) {
             if (typeof errorMessage === 'object') {
                 errorMessage = JSON.stringify(errorMessage);
             }
-            throw new Error(errorMessage);
+            const error = createApiError(errorMessage, response.status, errorData);
+            if (response.status === 401 && shouldHandleAuthExpiry(endpoint)) {
+                broadcastAuthExpiry(errorMessage);
+            }
+            throw error;
         }
 
         return await response.json();
@@ -128,7 +232,7 @@ export const attendeeAPI = {
     /**
      * Register an attendee with selfie (calls AI API for face processing)
      */
-    register: async (attendeeData, selfieBlob) => {
+    register: async (attendeeData, selfieBlob, selfieFileName = 'selfie.jpg') => {
         const formData = new FormData();
         formData.append('event_id', attendeeData.eventId);
         formData.append('name', attendeeData.fullName);
@@ -136,7 +240,7 @@ export const attendeeAPI = {
         formData.append('phone', attendeeData.phone || '');
 
         if (selfieBlob) {
-            formData.append('selfie', selfieBlob, 'selfie.jpg');
+            formData.append('selfie', selfieBlob, selfieFileName || 'selfie.jpg');
         }
 
         // Registration now uses General API (port 3001) instead of AI API
@@ -154,26 +258,37 @@ export const attendeeAPI = {
     },
 
     /**
+     * Get attendee dashboard events (registered + currently active)
+     */
+    getMyEvents: async () => {
+        return apiCall('/attendees/my/events');
+    },
+
+    /**
      * Get attendee's matched photos
      */
-    getPhotos: async (attendeeId, eventId) => {
-        const params = eventId ? `?event_id=${eventId}` : '';
+    getPhotos: async (attendeeId, eventId, includeAllEventPhotos = false) => {
+        const queryParams = new URLSearchParams();
+        if (eventId) {
+            queryParams.set('event_id', eventId);
+        }
+        if (includeAllEventPhotos) {
+            queryParams.set('include_all_event_photos', 'true');
+        }
+        const params = queryParams.toString() ? `?${queryParams.toString()}` : '';
         return apiCall(`/attendees/${attendeeId}/photos${params}`);
     },
 
     /**
-     * Download all photos for an attendee as a ZIP file
-     * @param {string} attendeeId - Attendee ID
-     * @param {string} eventId - Event ID
-     * @returns {Promise<{success: boolean, download_url: string, total_photos: number, message: string}>}
+     * Download selected photos as a ZIP file
+     * @param {number[]} photoIds - Array of photo IDs to download
+     * @param {string} filename - Base filename for the ZIP
+     * @returns {Promise<Response>} Raw fetch response (binary ZIP)
      */
-    downloadPhotos: async (attendeeId, eventId) => {
-        const formData = new FormData();
-        formData.append('attendee_id', attendeeId);
-        formData.append('event_id', eventId);
-        return apiCall('/attendees/photos/download-zip', {
+    downloadPhotos: async (photoIds, filename = 'photos') => {
+        return apiCall(`/attendees/photos/download-zip?filename=${encodeURIComponent(filename)}`, {
             method: 'POST',
-            body: formData,
+            body: JSON.stringify(photoIds),
         });
     },
 
@@ -204,10 +319,23 @@ export const attendeeAPI = {
             });
 
             xhr.addEventListener('load', () => {
+                const result = parseJsonResponse(xhr.responseText);
                 if (xhr.status >= 200 && xhr.status < 300) {
-                    resolve(JSON.parse(xhr.responseText));
+                    try {
+                        resolve(ensureUploadSucceeded(result, 'No photos were uploaded.'));
+                    } catch (error) {
+                        reject(error);
+                    }
                 } else {
-                    reject(new Error(`Upload failed: ${xhr.status}`));
+                    const error = createApiError(
+                        getUploadMessage(result, `Upload failed: ${xhr.status}`),
+                        xhr.status,
+                        result,
+                    );
+                    if (xhr.status === 401) {
+                        broadcastAuthExpiry(error.message);
+                    }
+                    reject(error);
                 }
             });
 
@@ -216,6 +344,7 @@ export const attendeeAPI = {
             });
 
             xhr.open('POST', `${API_BASE}/attendees/${attendeeId}/upload`);
+            xhr.withCredentials = true;
             xhr.send(formData);
         });
     },
@@ -253,18 +382,34 @@ export const photoAPI = {
             });
 
             xhr.addEventListener('load', () => {
+                const result = parseJsonResponse(xhr.responseText);
                 if (xhr.status >= 200 && xhr.status < 300) {
-                    resolve(JSON.parse(xhr.responseText));
+                    try {
+                        resolve(ensureUploadSucceeded(result, 'No photos were uploaded.'));
+                    } catch (error) {
+                        reject(error);
+                    }
                 } else {
-                    reject(new Error(`Upload failed: ${xhr.status}`));
+                    let errorMsg = `Upload failed: ${xhr.status}`;
+                    const parsedMessage = getUploadMessage(result, errorMsg);
+                    if (parsedMessage) {
+                        errorMsg = parsedMessage;
+                    }
+                    console.error('Upload error response:', xhr.responseText);
+                    const error = createApiError(errorMsg, xhr.status, result);
+                    if (xhr.status === 401) {
+                        broadcastAuthExpiry(error.message);
+                    }
+                    reject(error);
                 }
             });
 
             xhr.addEventListener('error', () => {
-                reject(new Error('Upload failed'));
+                reject(new Error('Upload failed: Network error'));
             });
 
             xhr.open('POST', `${API_BASE}/photos/upload-folder`);
+            xhr.withCredentials = true;
             xhr.send(formData);
         });
     },
@@ -503,18 +648,49 @@ export const authAPI = {
     sendOtp: async (email, eventId) => {
         const formData = new FormData();
         formData.append('email', email);
-        formData.append('event_id', eventId);
+        formData.append('event_id', eventId ?? '0');
         return apiCall('/auth/send-otp', {
             method: 'POST',
             body: formData
         });
     },
 
-    verifyOtp: async (email, otp) => {
+    verifyOtp: async (email, otp, eventId) => {
         const formData = new FormData();
         formData.append('email', email);
         formData.append('otp', otp);
+        if (eventId) {
+            formData.append('event_id', eventId);
+        }
         return apiCall('/auth/verify-otp', {
+            method: 'POST',
+            body: formData
+        });
+    },
+
+    attendeeLogin: async (email, password, eventId) => {
+        const formData = new FormData();
+        formData.append('email', email);
+        formData.append('password', password);
+        if (eventId) {
+            formData.append('event_id', eventId);
+        }
+        return apiCall('/auth/attendee-login', {
+            method: 'POST',
+            body: formData
+        });
+    },
+
+    attendeeSignup: async ({ name, email, password, otp, eventId }) => {
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('email', email);
+        formData.append('password', password);
+        formData.append('otp', otp);
+        if (eventId) {
+            formData.append('event_id', eventId);
+        }
+        return apiCall('/auth/attendee-signup', {
             method: 'POST',
             body: formData
         });
@@ -554,6 +730,7 @@ export const systemAPI = {
         try {
             const response = await fetch(`${API_BASE}/`, {
                 method: 'GET',
+                credentials: 'include',
                 signal: AbortSignal.timeout(3000)
             });
             return response.ok;
@@ -567,10 +744,10 @@ export const systemAPI = {
         const formData = new FormData();
         formData.append('file', imageBlob);
 
-        return apiCall('/attendees/recognize', {
+        return apiCall('/processing/recognize', {
             method: 'POST',
             body: formData,
-        });
+        }, AI_API_BASE);
     }
 };
 

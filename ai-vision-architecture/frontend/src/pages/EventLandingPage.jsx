@@ -1,266 +1,230 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Camera, Calendar } from 'lucide-react';
-import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
-import TypingText from '../components/TypingText';
-import ScrambleText from '../components/ScrambleText';
-import heroImage from '../assets/hero-camera-3d.png'; // 3D Camera Model
+import {
+    ArrowRight,
+    CalendarDays,
+    Camera,
+    Images,
+    ShieldCheck,
+    Sparkles,
+    UsersRound,
+} from 'lucide-react';
+import heroImage from '../assets/hero-camera-3d.png';
+import './eventLanding.css';
 
-// ScrollReveal component (Reused from LandingPage)
-function ScrollReveal({ children, className = "", delay = 0 }) {
-    const ref = useRef(null);
-    const [isVisible, setIsVisible] = useState(false);
+const portalLinks = [
+    {
+        title: 'Organizer Console',
+        description: 'Create events, manage photographers, and monitor clustering progress.',
+        path: '/organizer/events',
+        icon: CalendarDays,
+        accent: 'organizer',
+    },
+    {
+        title: 'Photographer Console',
+        description: 'Upload assigned event photos and keep delivery pipelines moving.',
+        path: '/photographer/login',
+        icon: Camera,
+        accent: 'photographer',
+    },
+    {
+        title: 'Attendee Access',
+        description: 'Verify access and open personal event galleries without organizer permissions.',
+        path: '/attendee/access',
+        icon: UsersRound,
+        accent: 'attendee',
+    },
+];
 
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    setTimeout(() => setIsVisible(true), delay);
-                    observer.unobserve(entry.target);
-                }
-            },
-            { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
-        );
+const steps = [
+    {
+        number: '01',
+        title: 'Create the event',
+        description: 'Set up the event once, then invite photographers and attendees into the same workflow.',
+    },
+    {
+        number: '02',
+        title: 'Collect the photos',
+        description: 'Photographers upload folders while the system keeps ingestion organized in the background.',
+    },
+    {
+        number: '03',
+        title: 'Run AI clustering',
+        description: 'Face clustering and matching reduce manual sorting and prepare galleries faster.',
+    },
+    {
+        number: '04',
+        title: 'Deliver the memories',
+        description: 'Attendees verify access and open the photos that belong to them.',
+    },
+];
 
-        if (ref.current) observer.observe(ref.current);
-        return () => observer.disconnect();
-    }, [delay]);
-
-    return (
-        <div
-            ref={ref}
-            style={{
-                transition: 'all 0.7s ease',
-                opacity: isVisible ? 1 : 0,
-                transform: isVisible ? 'translateY(0)' : 'translateY(2rem)'
-            }}
-            className={className}
-        >
-            {children}
-        </div>
-    );
-}
-
-const features = [
-    { number: "01", title: "Facial Intelligence", description: "Instantly identifies guests in thousands of photos. 99.8% accuracy even in low light." },
-    { number: "02", title: "Privacy Core", description: "Your data lives only as long as the event. Auto-deletion protocols are hard-coded." },
-    { number: "03", title: "Zero Friction", description: "No apps to install. No accounts to create. Guests just snap a selfie." },
-    { number: "04", title: "Auto-Distribution", description: "Photos are sent directly to guests via WhatsApp or Email within seconds." }
+const capabilities = [
+    {
+        title: 'Facial Intelligence',
+        description: 'Identify guests across large event albums with clustering and face-driven retrieval.',
+        icon: Images,
+    },
+    {
+        title: 'Privacy Core',
+        description: 'Access stays role-based, with attendee flows separated from organizer controls.',
+        icon: ShieldCheck,
+    },
+    {
+        title: 'Low-Friction Uploads',
+        description: 'Photographers move fast with a direct console and event-specific upload paths.',
+        icon: Camera,
+    },
+    {
+        title: 'Fast Distribution',
+        description: 'Once photos are processed, attendee access becomes the final delivery layer.',
+        icon: Sparkles,
+    },
 ];
 
 function EventLandingPage() {
     const navigate = useNavigate();
 
     return (
-        <div className="landing-page">
-            <HeroBackground />
+        <div className="event-landing-page">
+            <div className="event-landing-glow event-landing-glow-left" />
+            <div className="event-landing-glow event-landing-glow-right" />
 
-            {/* Header Navigation (Simpler version) */}
-            <header className="landing-header">
-                <div className="header-container">
-                    <div className="header-brand" onClick={() => navigate('/')}>
-                        AI_VISION<div className="brand-dot" />events
-                    </div>
-                </div>
-            </header>
+            <div className="event-landing-shell">
+                <section className="event-landing-hero">
+                    <div className="event-landing-copy">
+                        <span className="event-landing-eyebrow">Public Event Hub</span>
+                        <h1>Run event photography without the manual chaos.</h1>
+                        <p>
+                            EventLens connects event setup, photographer uploads, AI clustering, and attendee access in
+                            one clean pipeline.
+                        </p>
 
-            {/* Hero Section */}
-            <section className="hero-section">
-                <div className="container">
-                    {/* Persona Navigation */}
-                    <div style={{
-                        display: 'flex',
-                        gap: '5.2rem',
-                        marginBottom: '2rem',
-                        marginTop: '-6rem', // Moved up significantly
-                        justifyContent: 'center', // Centered above grid
-                        flexWrap: 'wrap',
-                        zIndex: 10,
-                        position: 'relative'
-                    }}>
-                        <button
-                            onClick={() => navigate('/organizer/events')}
-                            style={{
-                                display: 'flex', alignItems: 'center', gap: '8px',
-                                padding: '0.6rem 1.2rem',
-                                background: 'rgba(0, 0, 0, 0.7)', // Dark background for contrast
-                                border: '1px solid rgba(0, 0, 0, 0.1)',
-                                borderRadius: '50px',
-                                color: '#fff',
-                                fontFamily: 'Space Mono, monospace',
-                                fontSize: '0.8rem',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                backdropFilter: 'blur(5px)',
-                                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#00ff88';
-                                e.currentTarget.style.color = '#000';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
-                                e.currentTarget.style.color = '#fff';
-                            }}
-                        >
-                            <Calendar size={14} /> View as Organizer
-                        </button>
-
-                        <button
-                            onClick={() => navigate('/photographer/login')}
-                            style={{
-                                display: 'flex', alignItems: 'center', gap: '8px',
-                                padding: '0.6rem 1.2rem',
-                                background: 'rgba(0, 0, 0, 0.7)', // Dark background for contrast
-                                border: '1px solid rgba(0, 0, 0, 0.1)',
-                                borderRadius: '50px',
-                                color: '#fff',
-                                fontFamily: 'Space Mono, monospace',
-                                fontSize: '0.8rem',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                backdropFilter: 'blur(5px)',
-                                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#bd00ff';
-                                e.currentTarget.style.color = '#fff';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
-                                e.currentTarget.style.color = '#fff';
-                            }}
-                        >
-                            <Camera size={14} /> View as Photographer
-                        </button>
-
-                        <button
-                            onClick={() => navigate('/attendee/login')}
-                            style={{
-                                display: 'flex', alignItems: 'center', gap: '8px',
-                                padding: '0.6rem 1.2rem',
-                                background: 'rgba(0, 0, 0, 0.7)', // Dark background for contrast
-                                border: '1px solid rgba(0, 0, 0, 0.1)',
-                                borderRadius: '50px',
-                                color: '#fff',
-                                fontFamily: 'Space Mono, monospace',
-                                fontSize: '0.8rem',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease',
-                                backdropFilter: 'blur(5px)',
-                                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = '#ffd700';
-                                e.currentTarget.style.color = '#000';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
-                                e.currentTarget.style.color = '#fff';
-                            }}
-                        >
-                            <User size={14} /> View as Attendee
-                        </button>
-                    </div>
-
-                    <div className="hero-grid">
-                        <div className="hero-content">
-                            <div className="hero-badge">
-                                Event Photography System
-                            </div>
-                            <h1 className="hero-title">
-                                The Future of <br />
-                                <span className="hero-title-italic"><TypingText text="Memories" delay={500} speed={100} /></span>
-                            </h1>
-                            <p className="hero-description">
-                                Automate photo collection, facial recognition, and instant distribution.
-                                No more manual sorting. Just pure, AI-driven magic.
-                            </p>
-                            <div className="hero-buttons">
-                                <button className="btn-primary" onClick={() => navigate('/event-registration')}>
-                                    Start Registration
-                                </button>
-                                <button className="btn-secondary" onClick={() => document.getElementById('showcase').scrollIntoView({ behavior: 'smooth' })}>
-                                    Explore Engine
-                                </button>
-                            </div>
+                        <div className="event-landing-actions">
+                            <button
+                                type="button"
+                                className="event-landing-button event-landing-button-primary"
+                                onClick={() => navigate('/event-registration')}
+                            >
+                                Start Registration
+                                <ArrowRight size={18} strokeWidth={2.1} />
+                            </button>
+                            <button
+                                type="button"
+                                className="event-landing-button event-landing-button-secondary"
+                                onClick={() => navigate('/')}
+                            >
+                                Back Home
+                            </button>
                         </div>
 
-                        {/* Visual Helper (Reusing Hero Logic) */}
-                        <div className="hero-image-container hero-element-entrance">
-                            <div className="hero-image-box dark-mode">
-                                <div className="scan-line-overlay" />
-                                <img
-                                    src={heroImage}
-                                    alt="AI Vision Camera"
-                                    className="hero-image-content hero-image-animate"
-                                    style={{ objectFit: 'cover', padding: '0', background: 'transparent' }}
-                                />
+                        <div className="event-landing-stats" aria-label="Event summary">
+                            <div className="event-landing-stat">
+                                <span className="event-landing-stat__value">3</span>
+                                <span className="event-landing-stat__label">role portals</span>
                             </div>
-                            {/* Decorative Elements */}
-                            <div className="floating-card">
-                                <div className="floating-card-icon">📸</div>
-                                <div style={{ marginTop: '0.5rem' }}><TypingText text="Capturing..." delay={2000} /></div>
+                            <div className="event-landing-stat">
+                                <span className="event-landing-stat__value">AI</span>
+                                <span className="event-landing-stat__label">photo matching</span>
+                            </div>
+                            <div className="event-landing-stat">
+                                <span className="event-landing-stat__value">1</span>
+                                <span className="event-landing-stat__label">shared event workflow</span>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
 
-            {/* Feature Showcase Section */}
-            <section id="showcase" className="features-section">
-                <div className="section-grid-bg" />
-                <div className="container">
-                    <ScrollReveal>
-                        <div className="section-header">
-                            <div className="section-title-row">
-                                <h2 className="section-title">
-                                    <TypingText text="Core" delay={200} speed={80} /> <span className="italic-text"><TypingText text="Capabilities" delay={800} speed={80} /></span>
-                                </h2>
-                                <div className="section-badge">
-                                    <span className="badge-dot" />
-                                    Production Ready
-                                </div>
-                            </div>
-                            <p className="section-subtitle">
-                                Built for scale. Designed for privacy. Engineered for speed.
-                            </p>
+                    <div className="event-landing-visual">
+                        <div className="event-landing-visual__frame">
+                            <img src={heroImage} alt="EventLens camera visualization" />
                         </div>
-                    </ScrollReveal>
+                        <div className="event-landing-visual__badge">
+                            <Sparkles size={16} strokeWidth={2.2} />
+                            AI clustering ready
+                        </div>
+                    </div>
+                </section>
 
-                    <div className="features-grid">
-                        {features.map((feature, index) => (
-                            <ScrollReveal key={feature.number} delay={index * 100}>
-                                <div className="feature-card">
-                                    <div className="feature-header">
-                                        <span className="feature-number">{feature.number}</span>
-                                        <div className="feature-arrow">→</div>
+                <section className="event-landing-section">
+                    <div className="event-landing-section__heading">
+                        <div>
+                            <span className="event-landing-section__kicker">Role Access</span>
+                            <h2>Jump into the right event console.</h2>
+                        </div>
+                    </div>
+
+                    <div className="event-landing-portal-grid">
+                        {portalLinks.map((portal) => {
+                            const Icon = portal.icon;
+
+                            return (
+                                <button
+                                    key={portal.title}
+                                    type="button"
+                                    className={`event-landing-portal-card event-landing-portal-card-${portal.accent}`}
+                                    onClick={() => navigate(portal.path)}
+                                >
+                                    <div className="event-landing-portal-card__icon" aria-hidden="true">
+                                        <Icon size={22} strokeWidth={2} />
                                     </div>
-                                    <h3 className="feature-title">
-                                        <ScrambleText text={feature.title} delay={200} />
-                                    </h3>
-                                    <p className="feature-description">{feature.description}</p>
-                                </div>
-                            </ScrollReveal>
+                                    <div className="event-landing-portal-card__body">
+                                        <h3>{portal.title}</h3>
+                                        <p>{portal.description}</p>
+                                    </div>
+                                    <span className="event-landing-portal-card__action">
+                                        Open console
+                                        <ArrowRight size={16} strokeWidth={2.2} />
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                <section className="event-landing-section">
+                    <div className="event-landing-section__heading">
+                        <div>
+                            <span className="event-landing-section__kicker">Workflow</span>
+                            <h2>How the event pipeline works.</h2>
+                        </div>
+                    </div>
+
+                    <div className="event-landing-step-grid">
+                        {steps.map((step) => (
+                            <article key={step.number} className="event-landing-step-card">
+                                <span className="event-landing-step-card__number">{step.number}</span>
+                                <h3>{step.title}</h3>
+                                <p>{step.description}</p>
+                            </article>
                         ))}
                     </div>
-                </div>
-            </section>
+                </section>
 
-            {/* Footer */}
-            <footer className="landing-footer">
-                <div className="container">
-                    <div className="footer-bottom">
-                        <div className="footer-tagline">
-                            <TypingText text="Designed by DNA" delay={100} speed={50} />
-                        </div>
-                        <div className="footer-socials">
-                            <span>&copy; 2026 AI Vision. Experimental Build.</span>
+                <section className="event-landing-section">
+                    <div className="event-landing-section__heading">
+                        <div>
+                            <span className="event-landing-section__kicker">Capabilities</span>
+                            <h2>Built for event photography, not generic demo visuals.</h2>
                         </div>
                     </div>
-                </div>
-            </footer>
+
+                    <div className="event-landing-capability-grid">
+                        {capabilities.map((capability) => {
+                            const Icon = capability.icon;
+
+                            return (
+                                <article key={capability.title} className="event-landing-capability-card">
+                                    <div className="event-landing-capability-card__icon" aria-hidden="true">
+                                        <Icon size={20} strokeWidth={2} />
+                                    </div>
+                                    <h3>{capability.title}</h3>
+                                    <p>{capability.description}</p>
+                                </article>
+                            );
+                        })}
+                    </div>
+                </section>
+            </div>
         </div>
     );
 }

@@ -157,6 +157,23 @@ const OrganizerRegister = () => {
                             </div>
                         </div>
 
+                        <div className="form-group">
+                            <label className="form-label">Confirm Password</label>
+                            <div style={{ position: 'relative' }}>
+                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'hsl(var(--muted-foreground))' }} />
+                                <input
+                                    type="password"
+                                    name="confirmPassword"
+                                    className="form-input"
+                                    style={{ paddingLeft: '3rem' }}
+                                    placeholder="Re-enter your password"
+                                    value={formData.confirmPassword}
+                                    onChange={handleChange}
+                                    required
+                                />
+                            </div>
+                        </div>
+
                         <div className="form-checkbox-group" style={{ marginBottom: '1.5rem' }}>
                             <input type="checkbox" id="terms" className="form-checkbox" required />
                             <label htmlFor="terms" style={{ fontSize: '0.8rem', lineHeight: '1.4' }}>

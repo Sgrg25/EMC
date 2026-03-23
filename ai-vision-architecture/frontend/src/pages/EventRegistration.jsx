@@ -9,7 +9,7 @@ import QRCode from 'qrcode';
 import { Link, useNavigate } from 'react-router-dom';
 import '../landing.css';
 import { getEventCover } from '../utils/eventConstants';
-import { authAPI, eventAPI, organizerAPI } from '../services/api.js';
+import { authAPI, eventAPI, organizerAPI, API_BASE, isUnauthorizedError } from '../services/api.js';
 import { useToast } from '../context/ToastContext';
 import PaymentView from '../components/PaymentView';
 
@@ -112,7 +112,7 @@ function EventRegistration() {
 
     const generateQRCode = async (eventId) => {
         try {
-            const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${eventId}&email=${formData.ownerEmail}`;
+            const registrationUrl = `${window.location.origin}/attendee/access?eventId=${eventId}`;
             const qrDataUrl = await QRCode.toDataURL(registrationUrl, {
                 width: 400,
                 margin: 2,
@@ -158,7 +158,8 @@ function EventRegistration() {
                 photographer_ids: JSON.stringify(formData.photographerIds)
             });
 
-            const newEventId = result?.event_uuid || result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
+            const newEventId = result?.id || result?.event_id || 'EVT-' + Date.now().toString(36).toUpperCase();
+            const displayUuid = result?.event_uuid;
             setEventId(newEventId);
 
             if (result?.id && typeof result.id === 'number') {
@@ -167,19 +168,17 @@ function EventRegistration() {
                 setEventDbId(parseInt(result.id));
             }
 
-            // Save dummy setting for the frontend attendee registration flow
+            // Save consent setting keyed by numeric ID
             localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
 
             if (result?.qr_code_path) {
-                const apiUrl = 'https://api.digitalnexusai.com';
-                setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
+                setQrCodeUrl(`${API_BASE}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'https://api.digitalnexusai.com';
-                setBannerUrl(`${apiUrl}${result.banner_path}`);
+                setBannerUrl(`${API_BASE}${result.banner_path}`);
             }
 
             addToast('Payment successful! Event created.', 'success');
@@ -187,6 +186,12 @@ function EventRegistration() {
             setSubmitted(true);
         } catch (err) {
             console.error('Event creation error:', err);
+            if (isUnauthorizedError(err)) {
+                addToast('Your session expired. Please log in again.', 'error');
+                setShowPayment(false);
+                navigate(`/organizer/login?redirect=${encodeURIComponent('/event-registration')}`);
+                return;
+            }
             addToast(err.message || 'Failed to create event. Starting in offline mode.', 'error');
             const newEventId = 'EVT-' + Date.now().toString(36).toUpperCase();
             setEventId(newEventId);
@@ -203,7 +208,7 @@ function EventRegistration() {
         const shareData = {
             title: formData.eventName,
             text: `Join our event: ${formData.eventName}`,
-            url: `${window.location.origin}/attendee-registration?eventId=${eventId}`
+            url: `${window.location.origin}/attendee/access?eventId=${eventId}`
         };
 
         try {
@@ -488,7 +493,7 @@ function EventRegistration() {
                             <div style={{ marginTop: 'auto', marginBottom: '40px', paddingTop: '40px', borderTop: '2px solid #E2E8F0', width: '100%' }}>
                                 <p style={{ fontSize: '24px', color: '#64748B', fontWeight: '500', margin: '0 0 10px 0' }}>Join us at:</p>
                                 <p style={{ fontSize: '32px', color: '#4F46E5', fontWeight: '700', margin: 0 }}>
-                                    {window.location.origin}/attendee-registration?eventId={eventId}
+                                    {window.location.origin}/attendee/access?eventId={eventId}
                                 </p>
                             </div>
                         </div>
