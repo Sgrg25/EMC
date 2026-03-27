@@ -5,7 +5,7 @@ stages:
 variables:
   AWS_DEFAULT_REGION: ap-south-1
 
-# ---------------- FRONTEND ---------------- #
+# ---------------- FRONTEND BUILD ---------------- #
 
 build_frontend:
   stage: build
@@ -23,11 +23,15 @@ build_frontend:
     paths:
       - ai-vision-architecture/frontend/dist
 
+# ---------------- FRONTEND DEPLOY (S3) ---------------- #
+
 deploy_to_s3:
   stage: deploy
   image:
     name: amazon/aws-cli
     entrypoint: [""]
+  dependencies:
+    - build_frontend
   only:
     refs:
       - main
@@ -37,10 +41,18 @@ deploy_to_s3:
     - aws s3 sync ai-vision-architecture/frontend/dist s3://photo-cluster-frontend
 
 # ---------------- BACKEND BUILD ---------------- #
+#
+# The general_api/Dockerfile expects this build context layout:
+#   ./package*.json        (Node deps for notification scripts)
+#   ./requirements.txt     (Python deps)
+#   ./Dockerfile
+#   ./general_api/         (source code as a Python package)
+#
+# We assemble this under backend_build/ from the repo structure.
 
 build_backend:
   stage: build
-  image: python:3.12
+  image: alpine:latest
   only:
     refs:
       - main
@@ -48,18 +60,19 @@ build_backend:
       - ai-vision-architecture/backend/general_api/**/*
       - ai-vision-architecture/backend/package*.json
   script:
-    - echo "📦 Building backend distribution package..."
-    - mkdir -p dist/general_api
-    - cp ai-vision-architecture/backend/package*.json dist/
-    - cp ai-vision-architecture/backend/general_api/requirements.txt dist/
-    - cp ai-vision-architecture/backend/general_api/Dockerfile dist/
-    - cp -r ai-vision-architecture/backend/general_api/* dist/general_api/
+    - echo "📦 Assembling backend build context..."
+    - mkdir -p backend_build/general_api
+    - cp ai-vision-architecture/backend/package*.json backend_build/
+    - cp ai-vision-architecture/backend/general_api/requirements.txt backend_build/
+    - cp ai-vision-architecture/backend/general_api/Dockerfile backend_build/
+    - cp ai-vision-architecture/backend/general_api/schema.sql backend_build/init-db.sql
+    - cp -r ai-vision-architecture/backend/general_api/* backend_build/general_api/
   artifacts:
     expire_in: 1 hour
     paths:
-      - dist/
+      - backend_build/
 
-# ---------------- BACKEND DEPLOY ---------------- #
+# ---------------- BACKEND + DB DEPLOY (EC2) ---------------- #
 
 deploy_backend_ec2:
   stage: deploy
@@ -83,35 +96,63 @@ deploy_backend_ec2:
     - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
 
   script:
-    - echo "🚀 Sending distribution package to EC2..."
+    - echo "🚀 Sending backend to EC2..."
 
-    # Clean old dist and copy new artifact
-    - |
-      ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/dist && mkdir -p /home/ubuntu/dist"
-      scp -r dist/* $EC2_USER@$EC2_HOST:/home/ubuntu/dist/
+    # Upload build context to EC2
+    - ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
+    - scp -r backend_build/* $EC2_USER@$EC2_HOST:/home/ubuntu/general_api/
 
-    # Deploy using docker
+    # Deploy DB + API containers on EC2
     - |
       ssh $EC2_USER@$EC2_HOST << 'EOF'
 
       set -e
 
-      cd /home/ubuntu/dist
+      cd /home/ubuntu/general_api
 
-      echo "🏗 Building Docker image..."
+      echo "🌐 Creating docker network..."
+      docker network create photo-clustering-net 2>/dev/null || true
+
+      # ---- Database ----
+      echo "🐘 Starting database container..."
+      docker stop photo-clustering-db 2>/dev/null || true
+      docker rm photo-clustering-db 2>/dev/null || true
+
+      docker run -d \
+        --name photo-clustering-db \
+        --network photo-clustering-net \
+        -e POSTGRES_USER=postgres \
+        -e POSTGRES_PASSWORD=postgres \
+        -e POSTGRES_DB=digitalnexusai_emc_db \
+        -v photo-clustering-db-data:/var/lib/postgresql/data \
+        -v /home/ubuntu/general_api/init-db.sql:/docker-entrypoint-initdb.d/01-schema.sql \
+        --restart unless-stopped \
+        pgvector/pgvector:pg17
+
+      # ---- General API ----
+      echo "🏗 Building General API image..."
       docker build -t general_api .
 
-      echo "🛑 Stopping old container..."
-      docker stop photo_clustering_general_api || true
-      docker rm photo_clustering_general_api || true
+      echo "🛑 Stopping old API container..."
+      docker stop photo-clustering-general-api 2>/dev/null || true
+      docker rm photo-clustering-general-api 2>/dev/null || true
 
-      echo "🚀 Starting new container..."
+      echo "🚀 Starting new API container..."
       docker run -d \
-        --name photo_clustering_general_api \
+        --name photo-clustering-general-api \
+        --network photo-clustering-net \
         -p 3001:3001 \
+        -e DB_HOST=photo-clustering-db \
+        -e DB_PORT=5432 \
+        -e DB_USER=postgres \
+        -e DB_PASSWORD=postgres \
+        -e DB_NAME=digitalnexusai_emc_db \
+        -v photo-clustering-uploads:/app/uploads \
+        -v photo-clustering-downloads:/app/downloads \
+        -v photo-clustering-banners:/app/banners \
         --restart unless-stopped \
         general_api
 
-      echo "✅ Backend deployed successfully on port 3001."
+      echo "✅ Backend and Database deployed successfully."
 
       EOF
