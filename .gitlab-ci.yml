@@ -36,20 +36,46 @@ deploy_to_s3:
   script:
     - aws s3 sync ai-vision-architecture/frontend/dist s3://photo-cluster-frontend
 
-# ---------------- BACKEND ---------------- #
+# ---------------- BACKEND BUILD ---------------- #
+
+build_backend:
+  stage: build
+  image: ubi8/python-312
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/backend/general_api/**/*
+      - ai-vision-architecture/backend/package*.json
+  script:
+    - echo "📦 Building backend distribution package..."
+    - mkdir -p dist/general_api
+    - cp ai-vision-architecture/backend/package*.json dist/
+    - cp ai-vision-architecture/backend/general_api/requirements.txt dist/
+    - cp ai-vision-architecture/backend/general_api/Dockerfile dist/
+    - cp -r ai-vision-architecture/backend/general_api/* dist/general_api/
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - dist/
+
+# ---------------- BACKEND DEPLOY ---------------- #
 
 deploy_backend_ec2:
   stage: deploy
   image: ubuntu:22.04
+  dependencies:
+    - build_backend
 
   only:
     refs:
       - main
     changes:
       - ai-vision-architecture/backend/general_api/**/*
+      - ai-vision-architecture/backend/package*.json
 
   before_script:
-    - apt-get update -y && apt-get install -y openssh-client rsync
+    - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
     - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
@@ -57,28 +83,35 @@ deploy_backend_ec2:
     - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
 
   script:
-    - echo "🚀 Syncing backend files to EC2..."
+    - echo "🚀 Sending distribution package to EC2..."
 
-    # Sync files (this replaces your manual upload)
-    - rsync -avz --delete \
-        -e "ssh -o StrictHostKeyChecking=no" \
-        ai-vision-architecture/backend/general_api/ \
-        $EC2_USER@$EC2_HOST:/home/ubuntu/general_api/
+    # Clean old dist and copy new artifact
+    - |
+      ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/dist && mkdir -p /home/ubuntu/dist"
+      scp -r dist/* $EC2_USER@$EC2_HOST:/home/ubuntu/dist/
 
-    # Run docker compose on EC2
+    # Deploy using docker
     - |
       ssh $EC2_USER@$EC2_HOST << 'EOF'
 
       set -e
 
-      cd /home/ubuntu/general_api
+      cd /home/ubuntu/dist
 
-      echo "🐳 Building containers..."
-      docker compose build
+      echo "🏗 Building Docker image..."
+      docker build -t general_api .
 
-      echo "🔥 Starting containers..."
-      docker compose up -d
+      echo "🛑 Stopping old container..."
+      docker stop photo_clustering_general_api || true
+      docker rm photo_clustering_general_api || true
 
-      echo "✅ Deployment complete."
+      echo "🚀 Starting new container..."
+      docker run -d \
+        --name photo_clustering_general_api \
+        -p 3001:3001 \
+        --restart unless-stopped \
+        general_api
+
+      echo "✅ Backend deployed successfully on port 3001."
 
       EOF
