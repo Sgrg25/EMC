@@ -40,7 +40,7 @@ deploy_to_s3:
 
 build_backend:
   stage: build
-  image: ubi8/python-312
+  image: python:3.12
   only:
     refs:
       - main
