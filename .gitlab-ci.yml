@@ -61,6 +61,7 @@ deploy_backend_ec2:
 
     # Sync files (this replaces your manual upload)
     - rsync -avz --delete \
+        -e "ssh -o StrictHostKeyChecking=no" \
         ai-vision-architecture/backend/general_api/ \
         $EC2_USER@$EC2_HOST:/home/ubuntu/general_api/
 
