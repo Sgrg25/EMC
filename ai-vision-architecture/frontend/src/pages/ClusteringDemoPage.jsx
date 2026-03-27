@@ -1,9 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { Facebook, Linkedin, Youtube, Instagram } from 'lucide-react';
 import '../landing.css';
 
 const ClusteringDemoPage = () => {
+    const navigate = useNavigate();
     return (
         <div className="figma-hero-viewport">
             {/* Background Layers matching Figma precisely */}
@@ -45,6 +47,7 @@ const ClusteringDemoPage = () => {
                         <motion.button 
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
+                            onClick={() => navigate('/organizer/login')}
                             className="hero-cta-figma"
                         >
                             <span className="cta-label">Organize Event</span>
