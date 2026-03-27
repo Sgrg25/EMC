@@ -25,7 +25,12 @@ const Navbar = () => {
 
     // Navigation Items
     const navItems = [
-        { path: '/clustering-demo', label: 'Home', icon: Home },
+        { path: '#key', label: 'Key' },
+        { path: '#how-it-works', label: 'How it works' },
+        { path: '#features', label: 'Features' },
+        { path: '#testimonials', label: 'Testimonials' },
+        { path: '#faqs', label: 'FAQ\'s' },
+        { path: '#contact', label: 'Contact Us' },
     ];
 
     return (
@@ -35,29 +40,32 @@ const Navbar = () => {
                     {/* Logo Area */}
                     <div
                         className="navbar-brand"
-                        onClick={() => navigate('/clustering-demo')}
+                        onClick={() => navigate('/')}
                     >
-                        <div className="brand-icon">
-                            <Camera size={20} strokeWidth={2.5} color="white" />
+                        <div className="brand-logo-custom">
+                            <img 
+                                src="../../../images/logo.png" 
+                                alt="Logo" 
+                                style={{ 
+                                    width: '143.75px', 
+                                    height: '100px', 
+                                    objectFit: 'contain',
+                                    borderRadius: '9.375px'
+                                }} 
+                            />
                         </div>
-                        <span className="brand-text">
-                            EventLens
-                        </span>
                     </div>
 
                     {/* Desktop Navigation */}
                     <nav className="navbar-desktop-nav">
                         {navItems.map((item) => (
-                            <NavLink
+                            <a
                                 key={item.path}
-                                to={item.path}
-                                className={({ isActive }) =>
-                                    `nav-link ${isActive ? 'active' : ''} ${item.primary ? 'primary-btn' : ''}`
-                                }
+                                href={item.path}
+                                className="nav-link-custom"
                             >
-                                {item.icon && <item.icon size={16} />}
                                 {item.label}
-                            </NavLink>
+                            </a>
                         ))}
                     </nav>
 
@@ -83,20 +91,17 @@ const Navbar = () => {
                     >
                         <div className="mobile-menu-content">
                             {navItems.map((item) => (
-                                <NavLink
+                                <a
                                     key={item.path}
-                                    to={item.path}
-                                    className={({ isActive }) =>
-                                        `mobile-nav-link ${isActive ? 'active' : ''} ${item.primary ? 'primary' : ''}`
-                                    }
+                                    href={item.path}
+                                    className="mobile-nav-link-custom"
                                     onClick={() => setIsOpen(false)}
                                 >
                                     <div className="flex items-center gap-3">
-                                        {item.icon && <item.icon size={20} />}
                                         {item.label}
                                     </div>
                                     <ChevronRight size={16} className="chevron" />
-                                </NavLink>
+                                </a>
                             ))}
                         </div>
                     </motion.div>
@@ -110,24 +115,22 @@ const Navbar = () => {
                     top: 0;
                     left: 0;
                     right: 0;
-                    z-index: 50;
+                    z-index: 1000;
                     transition: all 0.3s ease;
-                    height: 70px;
-                    /* Distinguishable Style: Glassmorphism */
-                    background: rgba(255, 255, 255, 0.95);
-                    backdrop-filter: blur(12px);
-                    border-bottom: 1px solid rgba(226, 232, 240, 0.8); /* Slate-200 */
-                    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+                    height: 90px;
+                    background: transparent;
                 }
                 
                 .navbar-fixed.scrolled {
-                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                    background: rgba(0, 0, 0, 0.4);
+                    backdrop-filter: blur(10px);
+                    height: 70px;
                 }
 
                 .navbar-container {
-                    max-width: 1280px;
+                    max-width: 1400px;
                     margin: 0 auto;
-                    padding: 0 1rem;
+                    padding: 0 4rem;
                     height: 100%;
                 }
 
@@ -141,33 +144,19 @@ const Navbar = () => {
                 .navbar-brand {
                     display: flex;
                     align-items: center;
-                    gap: 0.75rem;
                     cursor: pointer;
-                    user-select: none;
                 }
 
-                .brand-icon {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 10px;
-                    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+                .brand-logo-custom {
                     display: flex;
                     align-items: center;
-                    justify-content: center;
-                    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
-                }
-
-                .brand-text {
-                    font-size: 1.25rem;
-                    font-weight: 800;
-                    color: #1e293b;
-                    letter-spacing: -0.025em;
+                    filter: drop-shadow(0 0 8px rgba(0,0,0,0.2));
                 }
 
                 .navbar-desktop-nav {
                     display: none;
                     align-items: center;
-                    gap: 0.5rem;
+                    gap: 3rem;
                 }
 
                 @media (min-width: 768px) {
@@ -176,40 +165,17 @@ const Navbar = () => {
                     }
                 }
 
-                .nav-link {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.5rem;
-                    padding: 0.5rem 1rem;
-                    border-radius: 9999px;
-                    font-size: 0.9rem;
-                    font-weight: 600;
-                    color: #64748b;
+                .nav-link-custom {
+                    font-size: 1.15rem;
+                    font-weight: 500;
+                    color: white;
                     text-decoration: none;
                     transition: all 0.2s ease;
+                    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
                 }
 
-                .nav-link:hover {
-                    color: #1e293b;
-                    background: #f1f5f9;
-                }
-
-                .nav-link.active {
-                    color: #4f46e5;
-                    background: #eef2ff;
-                }
-
-                .nav-link.primary-btn {
-                    background: #1e293b;
-                    color: white;
-                    margin-left: 1rem;
-                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-                }
-
-                .nav-link.primary-btn:hover {
-                    background: #0f172a;
-                    transform: translateY(-1px);
-                    box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.15);
+                .nav-link-custom:hover {
+                    opacity: 0.8;
                 }
 
                 .navbar-mobile-toggle {
@@ -217,12 +183,10 @@ const Navbar = () => {
                     align-items: center;
                     justify-content: center;
                     padding: 0.5rem;
-                    border-radius: 0.5rem;
                     border: none;
                     background: transparent;
-                    color: #64748b;
+                    color: white;
                     cursor: pointer;
-                    transition: background 0.2s;
                 }
 
                 @media (min-width: 768px) {
@@ -231,66 +195,23 @@ const Navbar = () => {
                     }
                 }
 
-                .navbar-mobile-toggle:hover {
-                    background: #f1f5f9;
-                    color: #1e293b;
-                }
-
                 .navbar-mobile-menu {
-                    background: white;
-                    border-bottom: 1px solid #f1f5f9;
-                    overflow: hidden;
-                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+                    background: rgba(0, 0, 0, 0.9);
+                    backdrop-filter: blur(10px);
                     position: absolute;
                     top: 100%;
                     left: 0;
                     right: 0;
                 }
 
-                .mobile-menu-content {
-                    padding: 0.5rem 1rem 1.5rem 1rem;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.5rem;
-                }
-
-                .mobile-nav-link {
+                .mobile-nav-link-custom {
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    padding: 0.75rem 1rem;
-                    border-radius: 0.75rem;
-                    font-size: 1rem;
-                    font-weight: 600;
-                    color: #64748b;
-                    text-decoration: none;
-                    transition: all 0.2s;
-                }
-
-                .mobile-nav-link:hover {
-                    background: #f8fafc;
-                    color: #1e293b;
-                }
-
-                .mobile-nav-link.active {
-                    background: #eef2ff;
-                    color: #4f46e5;
-                }
-
-                .mobile-nav-link.primary {
-                    background: #1e293b;
+                    padding: 1rem;
                     color: white;
-                    margin-top: 1rem;
-                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-                }
-
-                .mobile-nav-link .chevron {
-                    opacity: 0;
-                    transition: opacity 0.2s;
-                }
-
-                .mobile-nav-link:hover .chevron {
-                    opacity: 1;
+                    text-decoration: none;
+                    border-bottom: 1px solid rgba(255,255,255,0.1);
                 }
                 `}
             </style>

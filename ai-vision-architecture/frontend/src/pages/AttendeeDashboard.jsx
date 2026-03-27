@@ -102,20 +102,6 @@ const AttendeeDashboard = () => {
                     return;
                 }
 
-                if (clusterId === 'demo_cluster_1') {
-                    await new Promise(r => setTimeout(r, 800));
-                    setFaces([
-                        { id: 1, photo_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop' },
-                        { id: 2, photo_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop' },
-                        { id: 3, photo_url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&h=400&fit=crop' },
-                        { id: 4, photo_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop' },
-                    ]);
-                    setCluster({ cluster_name: 'Demo User' });
-                    setTotalFaces(4);
-                    setNewName('Demo User');
-                    setLoading(false);
-                    return;
-                }
 
                 const idToFetch = parseInt(clusterId);
                 const targetId = isNaN(idToFetch) ? clusterId : idToFetch;
@@ -158,8 +144,6 @@ const AttendeeDashboard = () => {
                     const url = f.photo_url || f.url || f.thumbnail_url;
                     return url.startsWith('http') ? url : getPhotoUrl(url);
                 });
-            } else if (clusterId === 'demo_cluster_1') {
-                fullUrls = faces.map(f => f.photo_url);
             } else {
                 const targetId = isNaN(parseInt(clusterId)) ? clusterId : parseInt(clusterId);
                 const data = await getClusterFaces(targetId, 1000, 0);
@@ -238,8 +222,7 @@ const AttendeeDashboard = () => {
 
         try {
             const isAttendeeMode = clusterId.startsWith('attendee-');
-            const isDemoMode = clusterId.startsWith('demo');
-            const isRealCluster = !isNaN(parseInt(clusterId)) && !isDemoMode && !isAttendeeMode;
+            const isRealCluster = !isNaN(parseInt(clusterId)) && !isAttendeeMode;
 
             if (isRealCluster) {
                 window.open(`${apiUrl}/clustering/clusters/${clusterId}/download-zip`, '_blank');

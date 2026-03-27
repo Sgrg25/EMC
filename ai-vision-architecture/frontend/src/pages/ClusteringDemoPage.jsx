@@ -1,189 +1,210 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Camera, Calendar, ArrowRight, Users, Check, Activity, Server, Zap, X } from 'lucide-react';
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Facebook, Linkedin, Youtube, Instagram } from 'lucide-react';
 import '../landing.css';
-import { useToast } from '../context/ToastContext';
-
-
 
 const ClusteringDemoPage = () => {
-    const navigate = useNavigate();
-    const { addToast } = useToast();
-
-    const handleDemoLogin = (persona) => {
-        if (persona === 'organizer') {
-            navigate('/organizer/login');
-        } else if (persona === 'photographer') {
-            navigate('/photographer/login');
-        } else if (persona === 'attendee') {
-            navigate('/attendee/login');
-        }
-    };
-
     return (
-        <div className="demo-page-light">
-            <div className="ambient-bg">
-                <div className="ambient-blob blob-1" />
-                <div className="ambient-blob blob-2" />
+        <div className="figma-hero-viewport">
+            {/* Background Layers matching Figma precisely */}
+            <div className="hero-background-composition">
+                <img 
+                    src="../../images/LP_1.jpeg" 
+                    alt="Event background" 
+                    className="hero-base-image"
+                />
+                {/* Layer 1: White to Orange Gradient Overlay (Fadeup design) */}
+                <div className="hero-wash-overlay" />
+                {/* Layer 2: Subtle Darkener Overlay */}
+                <div className="hero-darken-overlay" />
             </div>
 
-            <div className="demo-container">
-                <div className="demo-split-layout">
-                    {/* Left Side: Content & Context */}
-                    <div className="demo-content-side">
-                        <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="demo-badge"
+            <div className="hero-content-responsive">
+                <div className="hero-text-block">
+                    <motion.h1 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8 }}
+                        className="hero-main-heading"
+                    >
+                        One upload transforms every moment <br />
+                        into lasting memories.
+                    </motion.h1>
+                    
+                    <motion.p 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.2 }}
+                        className="hero-sub-description"
+                    >
+                        Our AI-Powered solution lets organizers share photos effortlessly <br />
+                        while attendees discover their best moments in seconds.
+                    </motion.p>
+
+                    <div className="hero-bottom-actions">
+                        <motion.button 
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="hero-cta-figma"
                         >
-                            <span className="demo-badge-dot" />
-                            LIVE DEMO ENVIRONMENT
-                        </motion.div>
-
-                        <h1 className="demo-title-large">
-                            Event Photography<br />
-                            <span>Clustering Suite</span>
-                        </h1>
-
-                        <p className="demo-description">
-                            Experience the complete AI pipeline from ingestion to retrieval.
-                            Select a persona to enter the secure environment and test our
-                            proprietary clustering algorithms in real-time.
-                        </p>
-
-
-
-                        {/* <div className="demo-feature-list">
-                            <div className="demo-feature-item">
-                                <div className="demo-feature-icon">
-                                    <Check size={18} strokeWidth={3} />
-                                </div>
-                                <span>Real-time FaceNet Vector Embeddings</span>
-                            </div>
-                            <div className="demo-feature-item">
-                                <div className="demo-feature-icon">
-                                    <Check size={18} strokeWidth={3} />
-                                </div>
-                                <span>Binary K-Means Clustering</span>
-                            </div> 
-                            <div className="demo-feature-item">
-                                <div className="demo-feature-icon">
-                                    <Check size={18} strokeWidth={3} />
-                                </div>
-                                <span>Privacy-First Data Handling</span>
-                            </div>
-                        </div> */}
-
-                        {/* <div className="demo-status-panel">
-                            <div className="status-item">
-                                <span className="status-label">System Status</span>
-                                <span className="status-value">
-                                    <span className="status-dot" /> Online
-                                </span>
-                            </div>
-                            <div className="status-item">
-                                <span className="status-label">Active Nodes</span>
-                                <span className="status-value">
-                                    <Server size={14} /> 3/3
-                                </span>
-                            </div>
-                            <div className="status-item">
-                                <span className="status-label">Model Latency</span>
-                                <span className="status-value">
-                                    <Zap size={14} /> &lt;100ms
-                                </span>
-                            </div>
-                        </div> */}
-                    </div>
-
-                    {/* Right Side: Action Cards */}
-                    <div className="demo-cards-side">
-                        {/* Organizer Card - Full Width */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            whileHover={{
-                                y: -6,
-                                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)'
-                            }}
-                            transition={{ delay: 0.1, duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-                            onClick={() => handleDemoLogin('organizer')}
-                            className="demo-card card-organizer"
-                            style={{
-                                border: 'none',
-                                backgroundColor: 'white',
-                                borderRadius: '1rem',
-                                padding: '2.5rem',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <h3 className="card-title">Organizer Portal</h3>
-                                    <p className="card-text mb-0">
-                                        Manage events, monitor live ingestion, and view cluster analytics.
-                                    </p>
-                                </div>
-                                <div className="card-icon-wrapper mb-0 ml-4 shrink-0">
-                                    <Calendar size={28} strokeWidth={1.5} />
-                                </div>
-                            </div>
-                            <div className="card-action mt-6">
-                                Launch Console <ArrowRight size={18} />
-                            </div>
-                        </motion.div>
-
+                            <span className="cta-label">Organize Event</span>
+                        </motion.button>
+                        
+                        <div className="hero-social-group">
+                            <a href="#" className="social-icon-btn"><Facebook size={48} strokeWidth={1} /></a>
+                            <a href="#" className="social-icon-btn"><Linkedin size={48} strokeWidth={1} /></a>
+                            <a href="#" className="social-icon-btn"><Youtube size={48} strokeWidth={1} /></a>
+                            <a href="#" className="social-icon-btn"><Instagram size={48} strokeWidth={1} /></a>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Subtle Attendee Icon (Bottom Left) */}
-            <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.5 }}
-                style={{
-                    position: 'fixed',
-                    bottom: '1.5rem',
-                    left: '1.5rem',
-                    zIndex: 100
-                }}
-            >
-                <button
-                    onClick={() => handleDemoLogin('attendee')}
-                    title="Attendee Portal"
-                    style={{
-                        width: '3.5rem',
-                        height: '3.5rem',
-                        borderRadius: '1.25rem',
-                        backgroundColor: 'white',
-                        border: '1px solid #E2E8F0',
-                        color: '#64748B',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
-                        transition: 'all 0.3s ease'
-                    }}
-                    onMouseOver={(e) => {
-                        e.currentTarget.style.backgroundColor = '#F8FAFC';
-                        e.currentTarget.style.color = '#4F46E5';
-                        e.currentTarget.style.borderColor = '#CBD5E1';
-                        e.currentTarget.style.transform = 'translateY(-2px)';
-                    }}
-                    onMouseOut={(e) => {
-                        e.currentTarget.style.backgroundColor = 'white';
-                        e.currentTarget.style.color = '#64748B';
-                        e.currentTarget.style.borderColor = '#E2E8F0';
-                        e.currentTarget.style.transform = 'translateY(0)';
-                    }}
-                >
-                    <Users size={24} strokeWidth={1.5} />
-                </button>
-            </motion.div>
+            <style>
+                {`
+                .figma-hero-viewport {
+                    position: relative;
+                    width: 100%;
+                    height: 100vh;
+                    overflow: hidden;
+                    background: #000;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                }
 
+                .hero-background-composition {
+                    position: absolute;
+                    inset: 0;
+                    top: 60px; /* Moves the background photo down */
+                    z-index: 0;
+                }
+
+                .hero-base-image {
+                    width: 100vw;
+                    height: 100vh;
+                    object-fit: cover;
+                    object-position: center;
+                }
+
+                /* This matches the exact "Fadeup" / Wash effect from the Figma CSS */
+                .hero-wash-overlay {
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(
+                        179.14deg, 
+                        rgba(255, 255, 255, 0.7) 21.49%, 
+                        rgba(248, 129, 30, 0.7) 96.81%
+                    );
+                }
+
+                .hero-darken-overlay {
+                    position: absolute;
+                    inset: 0;
+                    background: rgba(0, 0, 0, 0.2);
+                }
+
+                .hero-content-responsive {
+                    position: relative;
+                    z-index: 10;
+                    max-width: 1400px;
+                    margin: 0 auto;
+                    width: 100%;
+                    padding: 0 80px;
+                    margin-top: 180px; /* Increased from 100px to move text down */
+                }
+
+                .hero-main-heading {
+                    font-family: 'Archivo', sans-serif;
+                    font-style: normal;
+                    font-weight: 700;
+                    font-size: clamp(2.5rem, 5vw, 64px);
+                    line-height: 1.1;
+                    color: #FFFFFF;
+                    margin-bottom: 24px;
+                    max-width: 1179px;
+                }
+
+                .hero-sub-description {
+                    font-family: 'Reddit Sans', sans-serif;
+                    font-style: normal;
+                    font-weight: 700;
+                    font-size: clamp(1.2rem, 2.5vw, 40px);
+                    line-height: 1.3;
+                    color: #FFFFFF;
+                    margin-bottom: 3.5rem;
+                    max-width: 1240px;
+                }
+
+                .hero-bottom-actions {
+                    display: flex;
+                    align-items: flex-end;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 2rem;
+                    max-width: 1240px;
+                }
+
+                .hero-cta-figma {
+                    background: #F8811E;
+                    border: 2px solid #FFFFFF;
+                    box-shadow: -4px 4px 15px rgba(0, 0, 0, 0.4);
+                    border-radius: 50px;
+                    padding: 11px 46px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: all 0.3s ease;
+                }
+
+                .cta-label {
+                    font-family: 'Reddit Sans', sans-serif;
+                    font-style: normal;
+                    font-weight: 500;
+                    font-size: 20px;
+                    line-height: 25px;
+                    text-transform: capitalize;
+                    color: #FFFFFF;
+                }
+
+                .hero-social-group {
+                    display: flex;
+                    gap: 24px;
+                    margin-bottom: -10px; /* Aligns visually with the CTA bottom */
+                }
+
+                .social-icon-btn {
+                    color: #FFFFFF;
+                    width: 48px;
+                    height: 48px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: transform 0.2s ease;
+                    text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+                }
+
+                .social-icon-btn:hover {
+                    transform: translateY(-4px);
+                }
+
+                @media (max-width: 1024px) {
+                    .hero-content-responsive {
+                        padding: 0 40px;
+                        text-align: center;
+                    }
+                    .hero-bottom-actions {
+                        justify-content: center;
+                        flex-direction: column;
+                        align-items: center;
+                    }
+                    .hero-main-heading, .hero-sub-description {
+                        max-width: 100%;
+                    }
+                }
+                `}
+            </style>
         </div>
     );
 };

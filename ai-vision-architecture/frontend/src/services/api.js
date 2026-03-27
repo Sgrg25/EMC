@@ -240,7 +240,7 @@ export const photoAPI = {
         const formData = new FormData();
         formData.append('folder_name', folderName);
         formData.append('event_id', eventId);
-        formData.append('photographer_id', photographerId || '1');
+        formData.append('photographer_id', photographerId);
 
         if (files) {
             Array.from(files).forEach((file) => {
@@ -315,7 +315,7 @@ export const trainingAPI = {
     /**
      * Start face detection and clustering training
      */
-    startTraining: async (eventId, adminId = '1') => {
+    startTraining: async (eventId, adminId) => {
         const formData = new FormData();
         formData.append('event_id', eventId);
         formData.append('admin_id', adminId);

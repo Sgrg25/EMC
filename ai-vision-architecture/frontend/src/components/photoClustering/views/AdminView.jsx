@@ -20,12 +20,15 @@ const AdminView = ({
   onViewFolder,
   onDeleteFolder,
   isFoldersLoading,
-  eventId = 1
-}) => {
+  eventId,}) => {
   const navigate = useNavigate();
   
   const viewClusters = () => {
-    navigate(`/clusters/${eventId || 1}`);
+    if (!eventId) {
+      console.warn('AdminView: Cannot navigate to clusters without an event ID');
+      return;
+    }
+    navigate(`/clusters/${eventId}`);
   };
 
   return (

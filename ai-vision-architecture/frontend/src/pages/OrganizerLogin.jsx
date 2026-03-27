@@ -29,24 +29,6 @@ const OrganizerLogin = () => {
         setLoading(true);
         addToast("Authenticating credentials...", "processing");
 
-        // Bypass for Organizer Demo Account
-        if (formData.email.toLowerCase() === 'organizer@emc.com') {
-            const demoUser = {
-                id: 1,
-                email: 'organizer@emc.com',
-                role: 'admin',
-                full_name: 'EMC Organizer',
-                organization: 'EMC',
-                username: 'organizer_emc'
-            };
-            localStorage.setItem('organizer_user', JSON.stringify(demoUser));
-            addToast("Authentication Successful. Access Granted.", "success");
-
-            const searchParams = new URLSearchParams(location.search);
-            const redirectUrl = searchParams.get('redirect') || '/organizer/events';
-            setTimeout(() => navigate(redirectUrl), 500);
-            return;
-        }
 
         try {
             const { organizerAPI } = await import('../services/api.js');

@@ -243,7 +243,11 @@ const PhotographerEventPage = () => {
             return;
         }
 
-        const currentUser = user || { id: 1 };
+        const currentUser = user;
+        if (!currentUser) {
+            addToast("You must be logged in to upload photos.", "error");
+            return;
+        }
         setIsUploading(true);
         setUploadProgress(0);
         setUploadStats({ totalFiles: validFiles.length, uploadedFiles: 0 });

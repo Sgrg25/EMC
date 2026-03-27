@@ -5,11 +5,16 @@ stages:
 variables:
   AWS_DEFAULT_REGION: ap-south-1
 
+# ---------------- FRONTEND ---------------- #
+
 build_frontend:
   stage: build
   image: node:20
   only:
-    - main
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/frontend/**/*
   script:
     - cd ai-vision-architecture/frontend
     - npm install
@@ -24,6 +29,70 @@ deploy_to_s3:
     name: amazon/aws-cli
     entrypoint: [""]
   only:
-    - main
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/frontend/**/*
   script:
     - aws s3 sync ai-vision-architecture/frontend/dist s3://photo-cluster-frontend
+
+# ---------------- BACKEND ---------------- #
+
+deploy_backend_ec2:
+  stage: deploy
+  image: ubuntu:22.04
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/backend/general_api/**/*
+      - ai-vision-architecture/backend/package.json
+
+  before_script:
+    - apt-get update -y && apt-get install -y openssh-client git
+    - eval $(ssh-agent -s)
+    - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+
+  script:
+    - echo "🚀 Deploying backend to EC2..."
+
+    - |
+      ssh $EC2_USER@$EC2_HOST "REPO_URL=\"$CI_REPOSITORY_URL\" bash -s" << 'EOF'
+
+      set -e
+
+      PROJECT_DIR="photo-clustering"
+
+      if [ ! -d "$PROJECT_DIR" ]; then
+        echo "📂 Cloning repository..."
+        git clone "$REPO_URL" "$PROJECT_DIR"
+      fi
+
+      cd "$PROJECT_DIR"
+      echo "🔄 Updating code..."
+      git fetch origin main
+      git reset --hard origin/main
+
+      echo "🏗 Building Docker image..."
+      cd ai-vision-architecture/backend
+      
+      # Build from backend root so package.json is available for general_api/Dockerfile
+      docker build -t general_api -f general_api/Dockerfile .
+
+      echo "🛑 Stopping existing container..."
+      docker stop general_api_container || true
+      docker rm general_api_container || true
+
+      echo "🚀 Starting new container..."
+      docker run -d \
+        --name general_api_container \
+        -p 3001:3001 \
+        --restart unless-stopped \
+        general_api
+
+      echo "✅ Backend deployed successfully on port 3001."
+
+      EOF

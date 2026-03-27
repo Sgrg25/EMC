@@ -19,7 +19,7 @@ import { motion } from 'framer-motion';
  */
 const ClusterGrid = ({ eventId: eventIdProp }) => {
   const { eventId: eventIdParam } = useParams();
-  const eventId = eventIdProp || eventIdParam || 1; // Default to event ID 1
+  const eventId = eventIdProp || eventIdParam;
 
   const [clusters, setClusters] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +40,11 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
   // Load clusters and check training status
   useEffect(() => {
     async function initializeGrid() {
+      if (!eventId) {
+        setError('No event ID provided. Please select an event from the dashboard.');
+        setLoading(false);
+        return;
+      }
       console.log('🎯 ClusterGrid: Initializing for event:', eventId);
       setLoading(true);
       setError(null);

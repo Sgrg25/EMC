@@ -145,39 +145,11 @@ const OrganizerDashboard = () => {
 
     const loadEvents = async (userId) => {
         try {
-            // MOCK DATA FALLBACK
-            const mockEvents = [
-                {
-                    id: 1, name: 'TechCrunch Disrupt 2026', date: '2026-03-15', location: 'San Francisco, CA',
-                    status: 'active', total_photos: 1240, processed_photos: 1150, attendees: 450,
-                    attendee_count: 450, photo_count: 1240
-                },
-                {
-                    id: 2, name: 'Wedding: Sarah & James', date: '2026-02-10', location: 'Napa Valley, CA',
-                    status: 'active', total_photos: 850, processed_photos: 200, attendees: 120,
-                    attendee_count: 120, photo_count: 850
-                },
-                {
-                    id: 3, name: 'Global AI Summit', date: '2025-11-20', location: 'London, UK',
-                    status: 'past', total_photos: 3500, processed_photos: 3500, attendees: 1200,
-                    attendee_count: 1200, photo_count: 3500
-                }
-            ];
-
-            let resultEvents = [];
-            try {
-                const result = await organizerAPI.getEvents(userId);
-                if (result && result.status === 'success' && result.events.length > 0) {
-                    resultEvents = result.events;
-                } else {
-                    resultEvents = mockEvents;
-                }
-            } catch (e) {
-                resultEvents = mockEvents;
-            }
-
-            if (resultEvents.length > 0) {
+            const result = await organizerAPI.getEvents(userId);
+            if (result && result.status === 'success' && result.events.length > 0) {
+                const resultEvents = result.events;
                 setEvents(resultEvents);
+                
                 let targetEvent = null;
                 if (eventId) {
                     targetEvent = resultEvents.find(e => e.id.toString() === eventId.toString());
@@ -190,9 +162,14 @@ const OrganizerDashboard = () => {
                     photos: targetEvent.photo_count || targetEvent.total_photos || 0,
                     processed: (targetEvent.photo_count || targetEvent.total_photos || 0) > 0 ? Math.floor(Math.random() * 20 + 80) : 0
                 });
+            } else {
+                setEvents([]);
+                setActiveEvent(null);
             }
         } catch (error) {
             console.error("Failed to load events", error);
+            setEvents([]);
+            setActiveEvent(null);
         }
     };
 
@@ -204,7 +181,7 @@ const OrganizerDashboard = () => {
             try {
                 const metrics = await trainingAPI.getMetrics(activeEvent.id);
                 const eventAttendees = activeEvent.attendee_count || activeEvent.attendees || 0;
-                const eventPhotographers = activeEvent.photographer_count || 1;
+                const eventPhotographers = activeEvent.photographer_count || 0;
 
                 setTrainingMetrics(prev => ({
                     ...prev,
@@ -310,7 +287,7 @@ const OrganizerDashboard = () => {
                 : `Upload_${new Date().toISOString().split('T')[0]}_${validFiles.length}`;
 
             await photoAPI.uploadFolder(
-                validFiles, folderName, activeEvent.id, user?.id?.toString() || '1',
+                validFiles, folderName, activeEvent.id, user?.id?.toString(),
                 (percent) => {
                     setUploadProgress(percent);
                     setUploadStats(prev => ({

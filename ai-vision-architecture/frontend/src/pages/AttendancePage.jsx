@@ -20,27 +20,22 @@ function AttendancePage() {
     const [currentEmployee, setCurrentEmployee] = useState(null);
     const videoRef = useRef(null);
 
-    const sampleEmployees = [
-        { id: 'EMP001', name: 'John Smith', department: 'Engineering', checkIn: '08:45 AM', checkOut: '05:30 PM' },
-        { id: 'EMP002', name: 'Sarah Johnson', department: 'Marketing', checkIn: '09:02 AM', checkOut: '06:15 PM' },
-        { id: 'EMP003', name: 'Mike Chen', department: 'Operations', checkIn: '08:30 AM', checkOut: '05:45 PM' },
-    ];
+    const sampleEmployees = [];
 
-    const todayLogs = [
-        { id: 'EMP001', name: 'John Smith', time: '08:45 AM', type: 'Check-in', location: 'Main Entrance' },
-        { id: 'EMP002', name: 'Sarah Johnson', time: '09:02 AM', type: 'Check-in', location: 'Side Gate' },
-        { id: 'EMP003', name: 'Mike Chen', time: '08:30 AM', type: 'Check-in', location: 'Main Entrance' },
-        { id: 'EMP001', name: 'John Smith', time: '12:15 PM', type: 'Check-out', location: 'Cafeteria' },
-        { id: 'EMP001', name: 'John Smith', time: '01:00 PM', type: 'Check-in', location: 'Cafeteria' },
-    ];
+    const todayLogs = [];
 
     const runDemo = () => {
         setIsPlaying(true);
         setDemoState('scanning');
 
         setTimeout(() => {
-            setDemoState('recognized');
-            setCurrentEmployee(sampleEmployees[Math.floor(Math.random() * sampleEmployees.length)]);
+            if (sampleEmployees.length > 0) {
+                setDemoState('recognized');
+                setCurrentEmployee(sampleEmployees[Math.floor(Math.random() * sampleEmployees.length)]);
+            } else {
+                setDemoState('idle');
+                setIsPlaying(false);
+            }
         }, 2000);
 
         setTimeout(() => {
