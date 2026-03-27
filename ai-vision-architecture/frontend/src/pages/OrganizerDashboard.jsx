@@ -12,6 +12,8 @@ import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI } from '../se
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
+import { validateEmail, validateEmailList } from '../utils/validation';
+
 
 // --- Constants ---
 
@@ -463,7 +465,13 @@ const OrganizerDashboard = () => {
             return;
         }
 
+        if (!validateEmail(newPhotographerData.email)) {
+            addToast('Please enter a complete and valid email address.', 'error');
+            return;
+        }
+
         setIsCreatingPhotographer(true);
+
         try {
             const result = await organizerAPI.createPhotographer(newPhotographerData);
             if (result.status === 'success') {
@@ -1151,9 +1159,17 @@ const OrganizerDashboard = () => {
                                             <button
                                                 onClick={async () => {
                                                     if (!activeEvent) return;
+                                                    
+                                                    const { isValid, invalidEmails } = validateEmailList(inviteEmails);
+                                                    if (!isValid) {
+                                                        addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');
+                                                        return;
+                                                    }
+
                                                     setIsSendingInvites(true);
                                                     try {
                                                         const result = await authAPI.sendInvitations(inviteEmails, activeEvent.id);
+
                                                         if (result.status === 'success') {
                                                             addToast('Invitations sent successfully.', 'success');
                                                             setInviteEmails('');

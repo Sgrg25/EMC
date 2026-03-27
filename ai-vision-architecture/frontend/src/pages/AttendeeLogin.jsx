@@ -7,6 +7,8 @@ import { authAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 
+import { validateEmail } from '../utils/validation';
+
 const AttendeeLogin = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -25,6 +27,12 @@ const AttendeeLogin = () => {
     const handleSendOtp = async (e) => {
         e.preventDefault();
         if (!email) return;
+
+        if (!validateEmail(email)) {
+            addToast("Please enter a complete and valid email address.", "error");
+            return;
+        }
+
         setLoading(true);
 
         try {

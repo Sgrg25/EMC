@@ -9,7 +9,7 @@ class OrganizerRegister(BaseModel):
     role: str = "organizer"
 
 class OrganizerLogin(BaseModel):
-    email: str
+    email: EmailStr
     password: str
 
 class SendOTP(BaseModel):

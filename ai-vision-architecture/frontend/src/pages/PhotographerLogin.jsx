@@ -68,6 +68,8 @@ const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeho
     </div>
 );
 
+import { validateEmail } from '../utils/validation';
+
 const PhotographerLogin = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -84,6 +86,12 @@ const PhotographerLogin = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validateEmail(formData.email)) {
+            addToast("Please enter a complete and valid email address.", "error");
+            return;
+        }
+
         setLoading(true);
 
         try {

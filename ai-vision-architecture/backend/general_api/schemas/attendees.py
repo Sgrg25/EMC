@@ -11,5 +11,5 @@ class AttendeeRegister(BaseModel):
 class AttendeeInfo(BaseModel):
     id: int
     name: str
-    email: str
+    email: EmailStr
     event_id: int

@@ -5,6 +5,8 @@ import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLef
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
 import { authAPI, eventAPI } from '../services/api';
+import { validateEmail } from '../utils/validation';
+
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -112,10 +114,11 @@ function AttendeeRegistration() {
     };
 
     const handleSendOtp = async () => {
-        if (!formData.email || !formData.email.includes('@')) {
-            addToast('Please enter a valid email address.', 'error');
+        if (!formData.email || !validateEmail(formData.email)) {
+            addToast('Please enter a complete and valid email address.', 'error');
             return;
         }
+
 
         setIsOtpSending(true);
         try {

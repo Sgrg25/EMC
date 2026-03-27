@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 from typing import Optional, List
 
 class EventCreate(BaseModel):
@@ -11,6 +11,7 @@ class EventCreate(BaseModel):
     photographer_ids: Optional[str] = None
     registration_url_base: Optional[str] = None
     event_type: str = 'corporate'
+    owner_email: Optional[EmailStr] = None
 
 class EventUpdateStatus(BaseModel):
     status: str

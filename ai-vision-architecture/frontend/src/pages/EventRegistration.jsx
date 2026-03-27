@@ -12,6 +12,8 @@ import { getEventCover } from '../utils/eventConstants';
 import { authAPI, eventAPI, organizerAPI } from '../services/api.js';
 import { useToast } from '../context/ToastContext';
 import PaymentView from '../components/PaymentView';
+import { validateEmail, validateEmailList } from '../utils/validation';
+
 
 // --- Shared Components (Mature SaaS) ---
 
@@ -130,7 +132,14 @@ function EventRegistration() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validateEmail(formData.ownerEmail)) {
+            addToast("Please enter a complete and valid email address for the event owner.", "error");
+            return;
+        }
+
         if (activeTab < 2) {
+
             setActiveTab(activeTab + 1);
             return;
         }
@@ -395,7 +404,16 @@ function EventRegistration() {
                                                 return;
                                             }
                                             setIsSendingInvites(true);
+                                            
+                                            const { isValid, invalidEmails } = validateEmailList(inviteEmails);
+                                            if (!isValid) {
+                                                addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');
+                                                setIsSendingInvites(false);
+                                                return;
+                                            }
+
                                             try {
+
                                                 await authAPI.sendInvitations(inviteEmails, eventDbId);
                                                 setShowInviteModal(false);
                                                 setInviteEmails('');

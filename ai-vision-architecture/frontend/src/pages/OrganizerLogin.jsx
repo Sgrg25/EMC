@@ -5,6 +5,8 @@ import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft } from 'lucide-react';
 import '../landing.css';
 import { useToast } from '../context/ToastContext';
 
+import { validateEmail } from '../utils/validation';
+
 const OrganizerLogin = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -26,6 +28,12 @@ const OrganizerLogin = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validateEmail(formData.email)) {
+            addToast("Please enter a complete and valid email address.", "error");
+            return;
+        }
+
         setLoading(true);
         addToast("Authenticating credentials...", "processing");
 

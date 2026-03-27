@@ -8,6 +8,8 @@ import TypingText from '../components/TypingText';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 
+import { validateEmail } from '../utils/validation';
+
 const OrganizerRegister = () => {
     const navigate = useNavigate();
     const { addToast } = useToast();
@@ -26,6 +28,12 @@ const OrganizerRegister = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validateEmail(formData.email)) {
+            addToast("Please enter a complete and valid email address.", "error");
+            return;
+        }
+
         if (formData.password !== formData.confirmPassword) {
             addToast("Passwords do not match.", "error");
             return;
