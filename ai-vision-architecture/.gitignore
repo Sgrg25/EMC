@@ -65,6 +65,12 @@ embeddings/
 *.pb
 *.tflite
 
+# Keep checked-in application models, but exclude local training/reference data
+backend/dataset/
+backend/reference_faces/
+!backend/models/
+!backend/models/**
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
