@@ -49,6 +49,13 @@ const AttendeeDashboard = () => {
     const [allEvents, setAllEvents] = useState([]);
     const [profileEmail, setProfileEmail] = useState('');
     const [profileName, setProfileName] = useState('');
+    
+    // New Features: Highlight Reel & Co-Attendees
+    const [highlightReel, setHighlightReel] = useState([]);
+    const [coAttendees, setCoAttendees] = useState([]);
+    const [viewMode, setViewMode] = useState('all'); // 'all', 'highlight', 'with'
+    const [selectedCoAttendee, setSelectedCoAttendee] = useState('');
+    const [displayedFaces, setDisplayedFaces] = useState([]);
 
     const facesPerPage = 50;
     const apiUrl = API_BASE;
@@ -73,26 +80,40 @@ const AttendeeDashboard = () => {
                             setCluster({ cluster_name: 'Attendee' });
                         }
 
-                        try {
-                            const photoData = await attendeeAPI.getPhotos(attendeeId, eventId, true);
-                            if (photoData.status === 'success') {
-                                const formattedFaces = (photoData.faces || []).map(f => ({
-                                    ...f,
-                                    photo_url: f.photo_url || f.url || f.thumbnail_url
-                                }));
-                                setFaces(formattedFaces);
-                                setTotalFaces(photoData.total || 0);
-                                if (photoData.attendee_name) {
-                                    setCluster(prev => ({
-                                        ...prev,
-                                        cluster_name: photoData.attendee_name,
-                                        event_name: prev?.event_name || photoData.event_name
+                            try {
+                                const photoData = await attendeeAPI.getPhotos(attendeeId, eventId, true);
+                                if (photoData.status === 'success') {
+                                    const formattedFaces = (photoData.faces || []).map(f => ({
+                                        ...f,
+                                        photo_url: f.photo_url || f.url || f.thumbnail_url
                                     }));
+                                    setFaces(formattedFaces);
+                                    setDisplayedFaces(formattedFaces);
+                                    setTotalFaces(photoData.total || 0);
+                                    if (photoData.attendee_name) {
+                                        setCluster(prev => ({
+                                            ...prev,
+                                            cluster_name: photoData.attendee_name,
+                                            event_name: prev?.event_name || photoData.event_name
+                                        }));
+                                    }
                                 }
+                                
+                                // Fetch Highlights
+                                const highlightData = await attendeeAPI.getHighlightReel(attendeeId, eventId, 15).catch(()=>null);
+                                if (highlightData?.status === 'success') {
+                                    setHighlightReel(highlightData.faces || []);
+                                }
+
+                                // Fetch Co-Attendees
+                                const coData = await attendeeAPI.getCoAttendees(attendeeId).catch(()=>null);
+                                if (coData?.status === 'success') {
+                                    setCoAttendees(coData.co_attendees || []);
+                                }
+
+                            } catch (_e) {
+                                console.error("Photo fetch error");
                             }
-                        } catch (_e) {
-                            console.error("Photo fetch error");
-                        }
                     } catch (_e) {
                         console.error("Attendee fetch error");
                         setCluster({ cluster_name: 'Attendee' });
@@ -132,6 +153,33 @@ const AttendeeDashboard = () => {
         }
         fetchClusterFaces();
     }, [clusterId, eventId]);
+
+    useEffect(() => {
+        if (viewMode === 'all') {
+            setDisplayedFaces(faces);
+        } else if (viewMode === 'highlight') {
+            setDisplayedFaces(highlightReel);
+        } else if (viewMode === 'with' && selectedCoAttendee) {
+            // we should fetch the photos with this person
+            const fetchPhotosWith = async () => {
+                if (clusterId.startsWith('attendee-')) {
+                    const attendeeId = clusterId.replace('attendee-', '');
+                    try {
+                        setLoading(true);
+                        const data = await attendeeAPI.getPhotosWith(attendeeId, selectedCoAttendee);
+                        if (data.status === 'success') {
+                            setDisplayedFaces(data.faces || []);
+                        }
+                    } catch (e) {
+                        console.error('Error fetching co-attendee photos', e);
+                    } finally {
+                        setLoading(false);
+                    }
+                }
+            };
+            fetchPhotosWith();
+        }
+    }, [viewMode, selectedCoAttendee, faces, highlightReel]);
 
     useEffect(() => {
         let isMounted = true;
@@ -245,19 +293,19 @@ const AttendeeDashboard = () => {
 
     const handleNextPhoto = useCallback((e) => {
         if (e) e.stopPropagation();
-        if (!selectedFace || !faces.length) return;
-        const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
-        const nextIndex = (currentIndex + 1) % faces.length;
-        setSelectedFace(faces[nextIndex]);
-    }, [selectedFace, faces]);
+        if (!selectedFace || !displayedFaces.length) return;
+        const currentIndex = displayedFaces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+        const nextIndex = (currentIndex + 1) % displayedFaces.length;
+        setSelectedFace(displayedFaces[nextIndex]);
+    }, [selectedFace, displayedFaces]);
 
     const handlePrevPhoto = useCallback((e) => {
         if (e) e.stopPropagation();
-        if (!selectedFace || !faces.length) return;
-        const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
-        const prevIndex = (currentIndex - 1 + faces.length) % faces.length;
-        setSelectedFace(faces[prevIndex]);
-    }, [selectedFace, faces]);
+        if (!selectedFace || !displayedFaces.length) return;
+        const currentIndex = displayedFaces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+        const prevIndex = (currentIndex - 1 + displayedFaces.length) % displayedFaces.length;
+        setSelectedFace(displayedFaces[prevIndex]);
+    }, [selectedFace, displayedFaces]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -434,6 +482,59 @@ const AttendeeDashboard = () => {
                                 </h1>
                             )}
                             <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
+                            
+                            {/* Filter Section */}
+                            <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <button
+                                    onClick={() => setViewMode('all')}
+                                    style={{
+                                        padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                        background: viewMode === 'all' ? '#1E293B' : 'white',
+                                        color: viewMode === 'all' ? 'white' : '#64748B',
+                                        border: '1px solid #E2E8F0', fontSize: '0.9rem', transition: 'all 0.2s'
+                                    }}
+                                >
+                                    All Photos
+                                </button>
+                                
+                                <button
+                                    onClick={() => setViewMode('highlight')}
+                                    style={{
+                                        padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                        background: viewMode === 'highlight' ? '#1E293B' : 'white',
+                                        color: viewMode === 'highlight' ? 'white' : '#64748B',
+                                        border: '1px solid #E2E8F0', fontSize: '0.9rem', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px'
+                                    }}
+                                >
+                                    <Sparkles size={14} color={viewMode === 'highlight' ? '#FBBF24' : '#64748B'} /> Highlight Reel
+                                </button>
+
+                                {coAttendees.length > 0 && (
+                                    <select
+                                        value={viewMode === 'with' ? selectedCoAttendee : ''}
+                                        onChange={(e) => {
+                                            if (e.target.value) {
+                                                setSelectedCoAttendee(e.target.value);
+                                                setViewMode('with');
+                                            } else {
+                                                setViewMode('all');
+                                                setSelectedCoAttendee('');
+                                            }
+                                        }}
+                                        style={{
+                                            padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                            background: viewMode === 'with' ? '#1E293B' : 'white',
+                                            color: viewMode === 'with' ? 'white' : '#64748B',
+                                            border: '1px solid #E2E8F0', fontSize: '0.9rem', outline: 'none', transition: 'all 0.2s'
+                                        }}
+                                    >
+                                        <option value="">Find Me With...</option>
+                                        {coAttendees.map(co => (
+                                            <option key={co.cluster_id} value={co.cluster_id}>{co.name}</option>
+                                        ))}
+                                    </select>
+                                )}
+                            </div>
                         </div>
 
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -493,19 +594,23 @@ const AttendeeDashboard = () => {
                 </div>
 
                 {/* Grid */}
-                {faces.length === 0 ? (
+                {displayedFaces.length === 0 ? (
                     <StandardCard style={{ padding: '4rem', textAlign: 'center' }}>
                         <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: '#94A3B8' }}>
                             <ImageIcon size={32} />
                         </div>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>No Photos Yet</h3>
-                        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>Your photos will automatically appear here as they are processed by our AI system.</p>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>No Photos Found</h3>
+                        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>
+                            {viewMode === 'highlight' ? "We couldn't generate a highlight reel yet." : 
+                             viewMode === 'with' ? "No photos found with this person." :
+                             "Your photos will automatically appear here as they are processed by our AI system."}
+                        </p>
                     </StandardCard>
                 ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1.5rem' }}>
-                        {faces.map((face, idx) => (
+                        {displayedFaces.map((face, idx) => (
                             <motion.div
-                                key={idx}
+                                key={`${face.id || idx}-${face.photo_url}`}
                                 whileHover={{ y: -5 }}
                                 style={{ cursor: 'pointer' }}
                                 onClick={() => setSelectedFace(face)}
@@ -520,6 +625,11 @@ const AttendeeDashboard = () => {
                                     <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', color: 'white' }}>
                                         <Play size={16} style={{ opacity: 0.6 }} />
                                     </div>
+                                    {viewMode === 'highlight' && face.quality_score && (
+                                        <div style={{ position: 'absolute', top: '1rem', left: '1rem', background: 'rgba(0,0,0,0.6)', color: '#FBBF24', padding: '0.2rem 0.5rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                                            {(face.quality_score * 100).toFixed(0)}% Score
+                                        </div>
+                                    )}
                                 </StandardCard>
                             </motion.div>
                         ))}
@@ -616,7 +726,7 @@ const AttendeeDashboard = () => {
                         onClick={e => e.stopPropagation()}
                     >
                         <CinematicManager
-                            initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                            initialPhotos={displayedFaces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                             onClose={() => setShowMemories(false)}
                             mode="modal"
                             eventName={cluster?.event_name || cluster?.cluster_name || "Event Memory"}

@@ -69,8 +69,8 @@ AWS_SQS_QUEUE_URL = os.getenv(
 # CLUSTERING PARAMETERS
 # ==========================================
 
-CLUSTERING_THRESHOLD = float(os.getenv("CLUSTERING_THRESHOLD", "0.55"))
-MERGE_THRESHOLD = float(os.getenv("MERGE_THRESHOLD", "0.82"))
+CLUSTERING_THRESHOLD = float(os.getenv("CLUSTERING_THRESHOLD", "0.50"))
+MERGE_THRESHOLD = float(os.getenv("MERGE_THRESHOLD", "0.50"))
 PRE_CLUSTERING_THRESHOLD = float(os.getenv("PRE_CLUSTERING_THRESHOLD", "0.90"))
 
 

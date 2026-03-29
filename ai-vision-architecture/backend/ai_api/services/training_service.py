@@ -10,12 +10,13 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from ai_api.database import execute_query, execute_insert, execute_update, execute_many
 from ai_api.services.face_service import face_service
 from ai_api.services.clustering_service import clustering_service, ClusteringConfigV2
+from ai_api.services.reference_face_service import reference_face_service
 from ai_api.services.notification_service import notification_service
 from ai_api.config import BASE_DIR, EMBEDDING_DIM
 
 
-CLUSTERING_THRESHOLD                = float(os.getenv("CLUSTERING_THRESHOLD",            "0.35"))
-MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",                 "0.35"))
+CLUSTERING_THRESHOLD                = float(os.getenv("CLUSTERING_THRESHOLD",            "0.50"))
+MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",                 "0.50"))
 ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.40"))
 MAX_EMBEDDINGS_IN_MEMORY            = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY",          "50000"))
 MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             "0.50"))
@@ -348,6 +349,16 @@ class TrainingService:
             if not face_service.load_models():
                 raise Exception("Failed to load face models")
 
+            # 2b. Load reference faces (optional — improves accuracy if available)
+            ref_loaded = reference_face_service.load()
+            if ref_loaded:
+                logger.info(
+                    f"Reference faces loaded: {len(reference_face_service.person_names)} people, "
+                    f"dim={reference_face_service.embedding_dim}"
+                )
+            else:
+                logger.info("No reference faces available — running unsupervised clustering")
+
             # 3. Fetch photos
             photos = execute_query(
                 "SELECT id, file_path, storage_type FROM photos WHERE event_id = %s",
@@ -468,15 +479,28 @@ class TrainingService:
                 clustering_config = ClusteringConfigV2(
                     edge_similarity_threshold  = CLUSTERING_THRESHOLD,
                     merge_similarity_threshold = MERGE_THRESHOLD,
-                    dbscan_eps                 = 0.85,       # very permissive initial grouping
+                    dbscan_eps                 = 0.65,       # tightened for better initial grouping
                     dbscan_min_samples         = 1,           # no noise — every face joins a cluster
                     knn_k                      = 30,
                     cw_iterations              = 30,
                     keep_singletons            = False,       # don't make Person groups for isolated faces
                 )
 
+                # Reference-face seeding (if available)
+                seed_labels = None
+                label_names = None
+                if reference_face_service.is_loaded:
+                    seed_labels, label_names = reference_face_service.seed_labels(
+                        embeddings_array
+                    )
+                    n_seeded = int(np.sum(seed_labels >= 0))
+                    logger.info(f"Reference seeding: {n_seeded}/{len(embeddings_array)} faces pre-assigned")
+
                 labels, centroids = clustering_service.cluster_embeddings(
-                    embeddings_array, clustering_config
+                    embeddings_array,
+                    clustering_config,
+                    reference_seed_labels=seed_labels,
+                    reference_label_names=label_names,
                 )
 
                 unique_identities = len(np.unique(labels))

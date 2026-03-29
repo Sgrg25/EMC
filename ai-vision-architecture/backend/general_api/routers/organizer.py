@@ -99,3 +99,45 @@ async def remove_photographer(
     execute_update("DELETE FROM event_photographers WHERE event_id = %s AND photographer_id = %s", (event_id, photographer_id))
     execute_update("DELETE FROM user_events WHERE event_id = %s AND user_id = %s AND role = 'photographer'", (event_id, photographer_id))
     return {"status": "success", "message": "Photographer removed"}
+
+@router.get("/events/{event_id}/highlight-reel")
+async def get_event_highlight_reel(
+    event_id: int,
+    limit: int = 50,
+    current_user: dict = Depends(require_roles("organizer", "admin")),
+):
+    """Get the highest quality photos of an event for a highlight reel"""
+    try:
+        assert_event_access(current_user, event_id, {"organizer", "admin"})
+        
+        query = """
+            SELECT DISTINCT p.id, p.file_path as photo_url, p.storage_type, f.quality_score
+            FROM photos p
+            JOIN faces f ON p.id = f.photo_id
+            WHERE p.event_id = %s
+            ORDER BY f.quality_score DESC NULLS LAST
+            LIMIT %s
+        """
+        results = execute_query(query, (event_id, limit))
+        faces = []
+        for row in results:
+            # We use 'face' format to maintain compatibility with the frontend cluster grid
+            # but representing standard photos
+            photo_url = row["photo_url"]
+            if photo_url:
+                photo_url = photo_url.replace("\\", "/")
+            
+            faces.append({
+                "id": row["id"],
+                "photo_url": photo_url,
+                "storage_type": row.get("storage_type") or "local",
+                "quality_score": row.get("quality_score")
+            })
+        
+        return {"status": "success", "faces": faces, "total": len(faces)}
+    except Exception as e:
+        import logging
+        logger = logging.getLogger("organizer_router")
+        logger.error(f"Error fetching event highlight reel: {e}")
+        from fastapi import HTTPException
+        raise HTTPException(status_code=500, detail=str(e))

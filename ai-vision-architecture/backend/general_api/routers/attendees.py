@@ -449,6 +449,135 @@ async def get_attendee_photos(
         logger.error(f"Error fetching attendee photos: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/{attendee_id}/highlight-reel")
+async def get_attendee_highlight_reel(
+    attendee_id: int,
+    event_id: Optional[int] = None,
+    limit: int = 15,
+    current_user: dict = Depends(require_roles("attendee")),
+):
+    """Get the highest quality photos of the attendee for a highlight reel"""
+    try:
+        assert_attendee_access(current_user, attendee_id, event_id)
+        attendee = execute_query("SELECT cluster_id, event_id FROM attendees WHERE id = %s", (attendee_id,))
+        if not attendee:
+            raise HTTPException(status_code=404, detail="Attendee not found")
+
+        attendee_event_id = attendee[0].get('event_id')
+        effective_event_id = event_id if event_id is not None else attendee_event_id
+        cluster_id = attendee[0].get('cluster_id') or _resolve_attendee_cluster(attendee_id)
+        faces = []
+
+        if cluster_id:
+            query = """
+                SELECT f.id, p.file_path as photo_url, p.storage_type, f.quality_score
+                FROM faces f 
+                JOIN photos p ON f.photo_id = p.id 
+                WHERE f.person_cluster_id = %s
+                  AND (%s IS NULL OR p.event_id = %s)
+                ORDER BY f.quality_score DESC NULLS LAST
+                LIMIT %s
+            """
+            results = execute_query(query, (cluster_id, effective_event_id, effective_event_id, limit))
+            for row in results:
+                faces.append({
+                    "id": row["id"],
+                    "photo_url": _normalize_photo_path(row["photo_url"]),
+                    "storage_type": row.get("storage_type") or "local",
+                    "quality_score": row.get("quality_score")
+                })
+        
+        return {"status": "success", "faces": faces, "total": len(faces)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching attendee highlight reel: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{attendee_id}/co-attendees")
+async def get_co_attendees(
+    attendee_id: int,
+    current_user: dict = Depends(require_roles("attendee"))
+):
+    """Get a list of other people (clusters) that appear in the same photos as this attendee"""
+    try:
+        assert_attendee_access(current_user, attendee_id)
+        attendee = execute_query("SELECT cluster_id, event_id FROM attendees WHERE id = %s", (attendee_id,))
+        if not attendee:
+            raise HTTPException(status_code=404, detail="Attendee not found")
+
+        cluster_id = attendee[0].get('cluster_id') or _resolve_attendee_cluster(attendee_id)
+        if not cluster_id:
+            return {"status": "success", "co_attendees": []}
+
+        # Find other clusters in the same photos
+        query = """
+            SELECT DISTINCT c.id as cluster_id, c.cluster_name, p.file_path as thumbnail_url, p.storage_type
+            FROM faces f1
+            JOIN faces f2 ON f1.photo_id = f2.photo_id AND f1.person_cluster_id != f2.person_cluster_id
+            JOIN people_clusters c ON f2.person_cluster_id = c.id
+            LEFT JOIN photos p ON c.thumbnail_photo_id = p.id
+            WHERE f1.person_cluster_id = %s
+        """
+        results = execute_query(query, (cluster_id,))
+        co_attendees = []
+        for row in results:
+            # check if this cluster corresponds to a known attendee
+            att_query = "SELECT name FROM attendees WHERE cluster_id = %s LIMIT 1"
+            att_res = execute_query(att_query, (row["cluster_id"],))
+            display_name = att_res[0]["name"] if att_res else row.get("cluster_name") or f"Person {row['cluster_id']}"
+            
+            co_attendees.append({
+                "cluster_id": row["cluster_id"],
+                "name": display_name,
+                "thumbnail_url": _normalize_photo_path(row.get("thumbnail_url")),
+                "storage_type": row.get("storage_type") or "local"
+            })
+
+        return {"status": "success", "co_attendees": co_attendees}
+    except Exception as e:
+        logger.error(f"Error fetching co-attendees: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{attendee_id}/photos-with/{other_cluster_id}")
+async def get_photos_with(
+    attendee_id: int,
+    other_cluster_id: int,
+    current_user: dict = Depends(require_roles("attendee"))
+):
+    """Get photos where this attendee appears with a specific other person"""
+    try:
+        assert_attendee_access(current_user, attendee_id)
+        attendee = execute_query("SELECT cluster_id, event_id FROM attendees WHERE id = %s", (attendee_id,))
+        if not attendee:
+            raise HTTPException(status_code=404, detail="Attendee not found")
+
+        cluster_id = attendee[0].get('cluster_id') or _resolve_attendee_cluster(attendee_id)
+        if not cluster_id:
+            return {"status": "success", "faces": []}
+
+        query = """
+            SELECT f1.id, p.file_path as photo_url, p.storage_type
+            FROM faces f1
+            JOIN faces f2 ON f1.photo_id = f2.photo_id
+            JOIN photos p ON f1.photo_id = p.id
+            WHERE f1.person_cluster_id = %s
+              AND f2.person_cluster_id = %s
+        """
+        results = execute_query(query, (cluster_id, other_cluster_id))
+        faces = []
+        for row in results:
+            faces.append({
+                "id": row["id"],
+                "photo_url": _normalize_photo_path(row["photo_url"]),
+                "storage_type": row.get("storage_type") or "local"
+            })
+            
+        return {"status": "success", "faces": faces, "total": len(faces)}
+    except Exception as e:
+        logger.error(f"Error fetching photos with co-attendee: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.post("/photos/download-zip")
 async def download_attendee_photos_zip(
     photo_ids: List[int],

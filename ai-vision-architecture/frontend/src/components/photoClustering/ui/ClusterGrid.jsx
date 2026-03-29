@@ -2,22 +2,21 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Search, ChevronDown, AlertCircle, Loader2, Users, ArrowLeft } from 'lucide-react';
 
-import { getEventFaces, getTrainingMetrics } from '../../../utils/photoClusteringApi';
-import DetectedFaceCard from './DetectedFaceCard';
+import { getClusterList, getTrainingMetrics } from '../../../utils/photoClusteringApi';
+import ClusterCard from './ClusterCard';
 import './ClusterGrid.css';
 
 /**
- * ClusterGrid now renders every detected face for an event.
- * The route name stays the same to avoid breaking existing navigation.
+ * ClusterGrid renders the clustered people (albums) for an event.
  */
 const ClusterGrid = ({ eventId: eventIdProp }) => {
   const { eventId: eventIdParam } = useParams();
   const eventId = eventIdProp || eventIdParam || 1;
 
-  const [faces, setFaces] = useState([]);
+  const [clusters, setClusters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sortBy, setSortBy] = useState('confidence');
+  const [sortBy, setSortBy] = useState('count');
   const [filterText, setFilterText] = useState('');
   const [trainingState, setTrainingState] = useState({
     inProgress: false,
@@ -46,10 +45,10 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
           return;
         }
 
-        await fetchFaces();
+        await fetchClusters();
       } catch (err) {
         console.error('ClusterGrid initialization failed:', err);
-        setError('Failed to load detected faces. Please try again later.');
+        setError('Failed to load clusters. Please try again later.');
         setLoading(false);
       }
     }
@@ -59,13 +58,13 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
     return () => stopPolling();
   }, [eventId]);
 
-  const fetchFaces = async () => {
+  const fetchClusters = async () => {
     try {
-      const data = await getEventFaces(eventId);
-      setFaces(data.faces || []);
+      const data = await getClusterList(eventId);
+      setClusters(data.clusters || []);
     } catch (err) {
-      console.error('Failed to fetch detected faces:', err);
-      setError('Failed to load detected faces.');
+      console.error('Failed to fetch clusters:', err);
+      setError('Failed to load clusters.');
     } finally {
       setLoading(false);
     }
@@ -82,7 +81,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
           stopPolling();
           setTrainingState(prev => ({ ...prev, inProgress: false, progress: 100 }));
           setLoading(true);
-          await fetchFaces();
+          await fetchClusters();
         } else {
           setTrainingState({
             inProgress: true,
@@ -103,29 +102,33 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
     }
   };
 
-  const filteredFaces = useMemo(() => {
+  const filteredClusters = useMemo(() => {
     const term = filterText.trim().toLowerCase();
     if (!term) {
-      return faces;
+      return clusters;
     }
 
-    return faces.filter(face =>
-      (face.cluster_name || '').toLowerCase().includes(term) ||
-      String(face.id).includes(term)
+    return clusters.filter(cluster =>
+      (cluster.name || '').toLowerCase().includes(term) ||
+      String(cluster.id).includes(term)
     );
-  }, [faces, filterText]);
+  }, [clusters, filterText]);
 
-  const sortedFaces = useMemo(() => {
-    const ordered = [...filteredFaces];
+  const sortedClusters = useMemo(() => {
+    const ordered = [...filteredClusters];
 
     if (sortBy === 'name') {
-      ordered.sort((a, b) => (a.cluster_name || '').localeCompare(b.cluster_name || ''));
+      ordered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
       return ordered;
     }
 
-    ordered.sort((a, b) => Number(b.confidence || 0) - Number(a.confidence || 0));
+    ordered.sort((a, b) => Number(b.total_faces || 0) - Number(a.total_faces || 0));
     return ordered;
-  }, [filteredFaces, sortBy]);
+  }, [filteredClusters, sortBy]);
+
+  const handleClusterUpdated = (updatedCluster) => {
+    setClusters(prev => prev.map(c => c.id === updatedCluster.id ? updatedCluster : c));
+  };
 
   return (
     <div style={{
@@ -169,14 +172,14 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
               <ArrowLeft size={20} />
             </Link>
             <div>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Detected Faces</h1>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Face Albums</h1>
               <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Event ID: {eventId}</div>
             </div>
           </div>
 
           <div style={{ fontSize: '0.9rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Users size={16} />
-            <span>{faces.length} Faces Found</span>
+            <span>{clusters.length} Albums</span>
           </div>
         </header>
 
@@ -195,7 +198,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
             }}>
               <AlertCircle size={24} />
               <div>
-                <div style={{ fontWeight: '600' }}>Error Loading Faces</div>
+                <div style={{ fontWeight: '600' }}>Error Loading Albums</div>
                 <div style={{ fontSize: '0.9rem' }}>{error}</div>
               </div>
             </div>
@@ -301,7 +304,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                         outline: 'none'
                       }}
                     >
-                      <option value="confidence">Highest Confidence</option>
+                      <option value="count">Most Photos</option>
                       <option value="name">Name (A-Z)</option>
                     </select>
                     <ChevronDown size={14} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94A3B8' }} />
@@ -309,7 +312,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 </div>
               </div>
 
-              {faces.length === 0 ? (
+              {clusters.length === 0 ? (
                 <div style={{
                   padding: '5rem',
                   textAlign: 'center',
@@ -320,9 +323,9 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                   <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
                     <Users size={32} color="#94A3B8" />
                   </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem', color: '#1E293B' }}>No Faces Found</h3>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem', color: '#1E293B' }}>No Albums Found</h3>
                   <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>
-                    No face detections have been generated for this event yet.
+                    No albums have been generated for this event yet.
                   </p>
                   <Link to="/photo-clustering" style={{
                     display: 'inline-flex',
@@ -345,10 +348,10 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                   <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                       <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500' }}>
-                        Displaying {sortedFaces.length} detected faces
+                        Displaying {sortedClusters.length} albums
                       </span>
                       <span style={{ fontSize: '0.8rem', color: '#94A3B8' }}>
-                        Each card below is one detected face. Click a card to open that person's album.
+                        Each card represents a unique person.
                       </span>
                     </div>
                   </div>
@@ -359,9 +362,9 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                     gap: '1rem',
                     width: '100%'
                   }}>
-                    {sortedFaces.map(face => (
-                      <div key={face.id} style={{ minWidth: 0 }}>
-                        <DetectedFaceCard face={face} />
+                    {sortedClusters.map(cluster => (
+                      <div key={cluster.id} style={{ minWidth: 0 }}>
+                        <ClusterCard cluster={cluster} onClusterUpdated={handleClusterUpdated} />
                       </div>
                     ))}
                   </div>

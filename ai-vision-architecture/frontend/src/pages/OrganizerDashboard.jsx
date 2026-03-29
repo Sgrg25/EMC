@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X
+    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X, Loader2
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -12,6 +12,8 @@ import { organizerAPI, trainingAPI, photoAPI, authAPI, API_BASE, isUnauthorizedE
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
+import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
+import { getPhotoUrl } from '../utils/photoClusteringApi';
 
 // --- Constants ---
 
@@ -466,6 +468,31 @@ const OrganizerDashboard = () => {
     const [settings, setSettings] = useState({ organizationName: '' });
     const [isSavingSettings, setIsSavingSettings] = useState(false);
 
+    // Event Highlight Reel State
+    const [showHighlights, setShowHighlights] = useState(false);
+    const [highlightPhotos, setHighlightPhotos] = useState([]);
+    const [isFetchingHighlights, setIsFetchingHighlights] = useState(false);
+
+    const handleViewHighlights = async () => {
+        if (!activeEvent) return;
+        setIsFetchingHighlights(true);
+        try {
+            const data = await organizerAPI.getEventHighlightReel(activeEvent.id, 50);
+            if (data.status === 'success' && data.faces && data.faces.length > 0) {
+                const urls = data.faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+                setHighlightPhotos(urls);
+                setShowHighlights(true);
+            } else {
+                addToast("No highlight photos found yet.", "info");
+            }
+        } catch (err) {
+            console.error("Failed to load highlights", err);
+            addToast("Failed to load highlight reel.", "error");
+        } finally {
+            setIsFetchingHighlights(false);
+        }
+    };
+
     const handleSaveSettings = async () => {
         setIsSavingSettings(true);
         // Simulate save
@@ -500,6 +527,15 @@ const OrganizerDashboard = () => {
                 </button>
                 <button onClick={handleQuickUpload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
                     <Upload size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Quick Upload</span>
+                </button>
+                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
+                <button 
+                    onClick={handleViewHighlights} 
+                    disabled={isFetchingHighlights} 
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', border: 'none', borderRadius: '8px', color: 'white', cursor: isFetchingHighlights ? 'not-allowed' : 'pointer', textAlign: 'left' }}
+                >
+                    {isFetchingHighlights ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} 
+                    <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Event Highlight Reel</span>
                 </button>
                 <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
                 <button onClick={() => openStaffModal('available')} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
@@ -1356,6 +1392,50 @@ const OrganizerDashboard = () => {
                     confirmText={confirmationModal.confirmText}
                     isLoading={isConfirmProcessing}
                 />
+
+                {/* Cinematic Manager Modal for Highlight Reel */}
+                <AnimatePresence>
+                    {showHighlights && (
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            style={{
+                                position: 'fixed',
+                                inset: 0,
+                                zIndex: 99999,
+                                background: 'rgba(0, 0, 0, 0.95)',
+                                backdropFilter: 'blur(10px)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '2rem'
+                            }}
+                            onClick={() => setShowHighlights(false)}
+                        >
+                            <div
+                                style={{
+                                    position: 'relative',
+                                    width: '100%',
+                                    maxWidth: '1200px',
+                                    aspectRatio: '16/9',
+                                    background: '#000',
+                                    borderRadius: '16px',
+                                    overflow: 'hidden',
+                                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                                }}
+                                onClick={e => e.stopPropagation()}
+                            >
+                                <CinematicManager
+                                    initialPhotos={highlightPhotos}
+                                    onClose={() => setShowHighlights(false)}
+                                    mode="modal"
+                                    eventName={activeEvent?.name || "Event Highlight Reel"}
+                                />
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );

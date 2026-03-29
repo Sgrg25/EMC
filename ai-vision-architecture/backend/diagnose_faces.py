@@ -208,8 +208,8 @@ def main():
         ClusteringServiceV2, ClusteringConfigV2,
     )
 
-    CLUSTERING_THRESHOLD = 0.35
-    MERGE_THRESHOLD      = 0.35
+    CLUSTERING_THRESHOLD = 0.50
+    MERGE_THRESHOLD      = 0.50
 
     print(f"\n  Clustering thresholds:")
     print(f"    CLUSTERING_THRESHOLD = {CLUSTERING_THRESHOLD}")
@@ -220,7 +220,7 @@ def main():
     config = ClusteringConfigV2(
         edge_similarity_threshold  = CLUSTERING_THRESHOLD,
         merge_similarity_threshold = MERGE_THRESHOLD,
-        dbscan_eps                 = 0.85,       # very permissive initial grouping
+        dbscan_eps                 = 0.65,       # tightened for better initial grouping
         dbscan_min_samples         = 1,           # no noise — every face joins a cluster
         knn_k                      = 30,
         cw_iterations              = 30,

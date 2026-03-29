@@ -280,6 +280,33 @@ export const attendeeAPI = {
     },
 
     /**
+     * Get attendee's highlight reel (best photos)
+     */
+    getHighlightReel: async (attendeeId, eventId, limit = 15) => {
+        const queryParams = new URLSearchParams();
+        if (eventId) {
+            queryParams.set('event_id', eventId);
+        }
+        queryParams.set('limit', limit);
+        const params = queryParams.toString() ? `?${queryParams.toString()}` : '';
+        return apiCall(`/attendees/${attendeeId}/highlight-reel${params}`);
+    },
+
+    /**
+     * Get people who appear in photos with the attendee
+     */
+    getCoAttendees: async (attendeeId) => {
+        return apiCall(`/attendees/${attendeeId}/co-attendees`);
+    },
+
+    /**
+     * Get photos where attendee appears with a specific person (cluster)
+     */
+    getPhotosWith: async (attendeeId, targetClusterId) => {
+        return apiCall(`/attendees/${attendeeId}/photos-with/${targetClusterId}`);
+    },
+
+    /**
      * Download selected photos as a ZIP file
      * @param {number[]} photoIds - Array of photo IDs to download
      * @param {string} filename - Base filename for the ZIP
@@ -578,6 +605,10 @@ export const organizerAPI = {
             method: 'PUT',
             body: formData
         });
+    },
+
+    getEventHighlightReel: async (eventId, limit = 50) => {
+        return apiCall(`/organizer/events/${eventId}/highlight-reel?limit=${limit}`);
     },
 
     getPhotographers: async () => {
