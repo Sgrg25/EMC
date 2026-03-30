@@ -39,7 +39,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // We use isLanding ONLY to adjust the main container's padding/width constrains.
   return (
     <div className="app">
-      {showNavbar && <Navbar />}
+      {/* {showNavbar && <Navbar />} */}
       <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: showNavbar ? '70px' : '0' }}>
         <AnimatePresence>
           {children}
@@ -91,7 +91,7 @@ function App() {
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<ClusteringDemoPage />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/events" element={<EventLandingPage />} />
         <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
         <Route path="/clustering-demo" element={<ClusteringDemoPage />} />

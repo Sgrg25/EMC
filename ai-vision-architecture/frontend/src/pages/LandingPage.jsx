@@ -21,12 +21,13 @@ import {
     Youtube,
     ChevronDown,
 } from 'lucide-react';
-const HeaderPicture = '/images/logo.png';
-const EventPhotographers = '/images/women-wearing-hijab-having-good-time.jpg';
+const HeaderPicture = '/images/LP_1.jpeg';
+const EventPhotographers = '/images/women-wearing-hijab-having-good-time.jpeg';
 const ContactUsPhoto = '/images/contact_us.jpeg';
 const SharukhanPhoto = '/images/sharukh.jpeg';
 const AdrianPhoto = '/images/adrian.png';
 const MithulPhoto = '/images/mithul.png';
+const Logo = '/images/logo.png';
 
 import './landing-photo.css';
 
@@ -94,7 +95,7 @@ function LandingPage() {
                 <div className="landing-hero-overlay" />
                 <header className="landing-hero-header">
                     <div className="brand-wrap">
-                        <div className="brand-logo">P</div>
+                        <img src={Logo} alt="Logo" className="brand-logo-img" />
                     </div>
                     <nav className="landing-hero-nav">
                         <a href="#top">Key</a>
@@ -247,7 +248,7 @@ function LandingPage() {
             <footer className="landing-footer">
                 <div className="footer-grid">
                     <div>
-                        <div className="footer-logo">LOGO</div>
+                        <img src={Logo} alt="Logo" className="footer-logo-img" style={{ width: '120px', marginBottom: '1rem' }} />
                         <p>Smart AI photo sharing for events, with secure attendee access and fast delivery.</p>
                         <div className="footer-socials">
                             <Facebook size={15} />
