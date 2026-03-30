@@ -8,7 +8,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ai_api.database import execute_query, execute_insert, execute_update, execute_many
-from ai_api.services.face_service import face_service
+from ai_api.services.face_service import (
+    face_service,
+    DET_CONFIDENCE_MIN as DEFAULT_DET_CONFIDENCE_MIN,
+    FACE_SIZE_MIN_PX as DEFAULT_FACE_SIZE_MIN_PX,
+    BLUR_VARIANCE_MIN as DEFAULT_BLUR_VARIANCE_MIN,
+    FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
+)
 from ai_api.services.clustering_service import clustering_service, ClusteringConfigV2
 from ai_api.services.reference_face_service import reference_face_service
 from ai_api.services.notification_service import notification_service
@@ -17,12 +23,17 @@ from ai_api.config import BASE_DIR, EMBEDDING_DIM
 
 CLUSTERING_THRESHOLD                = float(os.getenv("CLUSTERING_THRESHOLD",            "0.50"))
 MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",                 "0.50"))
+DBSCAN_EPS                          = float(os.getenv("DBSCAN_EPS",                      "0.50"))
+DBSCAN_MIN_SAMPLES                  = int(os.getenv("DBSCAN_MIN_SAMPLES",                "2"))
+NOISE_ASSIGNMENT_THRESHOLD          = float(os.getenv("NOISE_ASSIGNMENT_THRESHOLD",      "0.55"))
+KEEP_SINGLETON_CLUSTERS             = os.getenv("KEEP_SINGLETON_CLUSTERS",               "false").strip().lower() in {"1", "true", "yes", "on"}
 ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.40"))
 MAX_EMBEDDINGS_IN_MEMORY            = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY",          "50000"))
-MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             "0.50"))
-MIN_FACE_SIZE_PX                    = int(os.getenv("MIN_FACE_SIZE_PX",                 "40"))
-MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",               "0.10"))
-BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         "15.0"))
+MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             str(DEFAULT_DET_CONFIDENCE_MIN)))
+MIN_FACE_SIZE_PX                    = int(os.getenv("MIN_FACE_SIZE_PX",                  str(DEFAULT_FACE_SIZE_MIN_PX)))
+MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",                "0.18"))
+BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         str(DEFAULT_BLUR_VARIANCE_MIN)))
+MIN_FACE_AREA_RATIO                 = float(os.getenv("MIN_FACE_AREA_RATIO",             str(DEFAULT_FACE_AREA_RATIO_MIN)))
 DUPLICATE_FACE_SIMILARITY_THRESHOLD = float(os.getenv("DUPLICATE_FACE_SIMILARITY_THRESHOLD", "0.95"))
 MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "8"))
 
@@ -122,6 +133,11 @@ def _prepare_face_for_clustering(
     if width < MIN_FACE_SIZE_PX or height < MIN_FACE_SIZE_PX:
         return None, "small_face"
 
+    image_area = max(image.shape[0] * image.shape[1], 1)
+    face_area_ratio = float(width * height) / float(image_area)
+    if face_area_ratio < MIN_FACE_AREA_RATIO:
+        return None, "small_relative_face"
+
     quality = _safe_float(face_data.get("quality", face_data.get("quality_score")), 0.0)
     if quality < MIN_FACE_QUALITY:
         return None, "low_quality"
@@ -141,6 +157,7 @@ def _prepare_face_for_clustering(
         "quality":       quality,
         "blur_variance": blur_variance,
         "area":          width * height,
+        "area_ratio":    face_area_ratio,
     }, None
 
 
@@ -255,16 +272,22 @@ class TrainingService:
     ) -> Dict[int, int]:
         from ai_api.services.clustering_service import ClusteringServiceV2
 
+        valid_indices = [i for i, label in enumerate(labels) if int(label) >= 0]
+        if not valid_indices:
+            logger.info("No valid cluster labels to persist for event %s", event_id)
+            return {}
+
         # Best-quality thumbnail per cluster
         cluster_thumbnails: Dict[int, Dict] = {}
-        for i, label in enumerate(labels):
+        for i in valid_indices:
+            label = labels[i]
             lbl    = int(label)
             record = face_records[i]
             if lbl not in cluster_thumbnails or record["quality"] > cluster_thumbnails[lbl]["quality"]:
                 cluster_thumbnails[lbl] = record
 
         cluster_map: Dict[int, int] = {}
-        for label in np.unique(labels):
+        for label in np.unique(labels[valid_indices]):
             lbl        = int(label)
             centroid   = centroids[lbl]
             face_count = int(np.sum(labels == label))
@@ -285,7 +308,8 @@ class TrainingService:
 
         # Bulk-insert faces with real confidence scores (fixes "always 0%" bug)
         face_insert_params = []
-        for i, label in enumerate(labels):
+        for i in valid_indices:
+            label = labels[i]
             lbl      = int(label)
             record   = face_records[i]
             x, y, w, h = record["bbox"]
@@ -479,11 +503,22 @@ class TrainingService:
                 clustering_config = ClusteringConfigV2(
                     edge_similarity_threshold  = CLUSTERING_THRESHOLD,
                     merge_similarity_threshold = MERGE_THRESHOLD,
-                    dbscan_eps                 = 0.65,       # tightened for better initial grouping
-                    dbscan_min_samples         = 1,           # no noise — every face joins a cluster
+                    dbscan_eps                 = DBSCAN_EPS,
+                    dbscan_min_samples         = DBSCAN_MIN_SAMPLES,
                     knn_k                      = 30,
                     cw_iterations              = 30,
-                    keep_singletons            = False,       # don't make Person groups for isolated faces
+                    keep_singletons            = KEEP_SINGLETON_CLUSTERS,
+                    noise_assignment_threshold = NOISE_ASSIGNMENT_THRESHOLD,
+                )
+                logger.info(
+                    "Clustering config: threshold=%.2f merge=%.2f dbscan_eps=%.2f "
+                    "dbscan_min_samples=%d noise_assignment_threshold=%.2f keep_singletons=%s",
+                    CLUSTERING_THRESHOLD,
+                    MERGE_THRESHOLD,
+                    DBSCAN_EPS,
+                    DBSCAN_MIN_SAMPLES,
+                    NOISE_ASSIGNMENT_THRESHOLD,
+                    KEEP_SINGLETON_CLUSTERS,
                 )
 
                 # Reference-face seeding (if available)
@@ -503,7 +538,8 @@ class TrainingService:
                     reference_label_names=label_names,
                 )
 
-                unique_identities = len(np.unique(labels))
+                valid_cluster_labels = labels[labels >= 0]
+                unique_identities = len(np.unique(valid_cluster_labels)) if len(valid_cluster_labels) > 0 else 0
                 logger.info(
                     f"Clustering complete: {unique_identities} identities "
                     f"from {len(all_embeddings)} faces"
@@ -515,16 +551,23 @@ class TrainingService:
                     (training_job_id,),
                 )
 
-                # 6. Persist
-                cluster_map = self._persist_clusters_and_faces(
-                    event_id=event_id,
-                    labels=labels,
-                    face_records=face_records,
-                    centroids=centroids,
-                )
+                if unique_identities > 0 and centroids:
+                    # 6. Persist
+                    cluster_map = self._persist_clusters_and_faces(
+                        event_id=event_id,
+                        labels=labels,
+                        face_records=face_records,
+                        centroids=centroids,
+                    )
 
-                # 7. Match attendees
-                self.match_attendees_to_clusters(event_id, cluster_map, centroids)
+                    # 7. Match attendees
+                    self.match_attendees_to_clusters(event_id, cluster_map, centroids)
+                else:
+                    logger.info(
+                        "Clustering produced no persistable identities for event %s; "
+                        "skipping cluster persistence and attendee matching",
+                        event_id,
+                    )
 
             # Success
             execute_update(

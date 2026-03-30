@@ -1,7 +1,7 @@
 """
-clustering_service_v2.py — Production-grade face clustering.
 
-Key improvements over v1:
+
+Key improvements:
   - DBSCAN pre-clustering replaces the leaky pre-filter
   - Chinese Whispers runs on DBSCAN-confirmed connected components only
   - merge_oversplit has NO size guard (bug 4 fix retained)
@@ -16,7 +16,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-logger = logging.getLogger("clustering_service_v2")
+logger = logging.getLogger("clustering_service")
 
 
 @dataclass
@@ -38,6 +38,9 @@ class ClusteringConfigV2:
 
     # Singletons: faces with no DBSCAN neighbor still get their own cluster (not discarded)
     keep_singletons: bool = False
+
+    # Noise assignment threshold used after DBSCAN for unclustered faces.
+    noise_assignment_threshold: float = 0.55
 
     # Minimum cluster size to show in UI (singletons with 1 photo can be hidden)
     min_cluster_size_for_display: int = 1
@@ -153,12 +156,11 @@ class ClusteringServiceV2:
                 # Similarity of each noise point to each cluster centroid
                 sim_to_clusters = np.dot(noise_embs, centroid_matrix.T)
 
-                noise_assign_threshold = 0.40  # tightened: require reasonable similarity to assign noise
                 assigned = 0
                 for i, orig_idx in enumerate(noise_indices):
                     best_cluster_idx = int(np.argmax(sim_to_clusters[i]))
                     best_sim = float(sim_to_clusters[i, best_cluster_idx])
-                    if best_sim >= noise_assign_threshold:
+                    if best_sim >= config.noise_assignment_threshold:
                         labels[orig_idx] = centroid_labels[best_cluster_idx]
                         assigned += 1
                     elif config.keep_singletons:

@@ -124,8 +124,8 @@ def main():
     logger.info(f"Found {len(image_files)} images in {PHOTO_DIR}")
 
     # ── 2. Load face models ────────────────────────────────────────────
-    from ai_api.services.face_service_v2 import face_service
-    from ai_api.services.face_service_v2 import (
+    from ai_api.services.face_service import face_service
+    from ai_api.services.face_service import (
         DET_CONFIDENCE_MIN, FACE_SIZE_MIN_PX,
         BLUR_VARIANCE_MIN as FSV2_BLUR, FACE_ANGLE_MAX_DEG,
     )
@@ -220,11 +220,12 @@ def main():
     config = ClusteringConfigV2(
         edge_similarity_threshold  = CLUSTERING_THRESHOLD,
         merge_similarity_threshold = MERGE_THRESHOLD,
-        dbscan_eps                 = 0.65,       # tightened for better initial grouping
-        dbscan_min_samples         = 1,           # no noise — every face joins a cluster
+        dbscan_eps                 = 0.50,
+        dbscan_min_samples         = 2,
         knn_k                      = 30,
         cw_iterations              = 30,
-        keep_singletons            = False,       # don't create Person groups for isolated faces
+        keep_singletons            = False,
+        noise_assignment_threshold = 0.55,
     )
 
     svc = ClusteringServiceV2()

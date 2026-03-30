@@ -1,5 +1,5 @@
 
-
+import os
 import cv2
 import logging
 import numpy as np
@@ -11,15 +11,19 @@ logger = logging.getLogger("face_service_v2")
 # ---------------------------------------------------------------------------
 # Tunable thresholds — change here, nowhere else
 # ---------------------------------------------------------------------------
-DET_CONFIDENCE_MIN   = 0.50   # InsightFace det_score gate — lowered to catch group/distance faces
-FACE_SIZE_MIN_PX     = 40     # min face size — lowered for group photos with distant faces
-BLUR_VARIANCE_MIN    = 30.0   # Laplacian variance — relaxed for slightly soft faces
-FACE_ANGLE_MAX_DEG   = 55.0   # yaw/pitch degrees — allow 3/4 profile faces in candid shots
-BRIGHTNESS_MIN       = 40.0   # mean pixel value 0-255 (new)
-BRIGHTNESS_MAX       = 230.0  # mean pixel value 0-255 (new)
-ASPECT_RATIO_MAX     = 3.0    # h/w or w/h, rejects non-face crops (new)
-DEDUP_SIM_THRESHOLD  = 0.95   # cosine sim above which a face is a duplicate
-MAX_FACES_PER_IMAGE  = 8      # hard cap per photo
+DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.65"))
+FACE_SIZE_MIN_PX          = int(os.getenv("FACE_MIN_SIZE_PX", "56"))
+BLUR_VARIANCE_MIN         = float(os.getenv("FACE_BLUR_VARIANCE_MIN", "60.0"))
+FACE_ANGLE_MAX_DEG        = float(os.getenv("FACE_ANGLE_MAX_DEG", "40.0"))
+BRIGHTNESS_MIN            = float(os.getenv("FACE_BRIGHTNESS_MIN", "50.0"))
+BRIGHTNESS_MAX            = float(os.getenv("FACE_BRIGHTNESS_MAX", "220.0"))
+ASPECT_RATIO_MAX          = float(os.getenv("FACE_ASPECT_RATIO_MAX", "2.5"))
+FACE_AREA_RATIO_MIN       = float(os.getenv("FACE_AREA_RATIO_MIN", "0.0015"))
+GRAY_STD_MIN              = float(os.getenv("FACE_GRAY_STD_MIN", "18.0"))
+SKIN_FRACTION_MIN         = float(os.getenv("FACE_SKIN_FRACTION_MIN", "0.12"))
+CENTER_SKIN_FRACTION_MIN  = float(os.getenv("FACE_CENTER_SKIN_FRACTION_MIN", "0.08"))
+DEDUP_SIM_THRESHOLD       = float(os.getenv("FACE_DEDUP_SIM_THRESHOLD", "0.95"))
+MAX_FACES_PER_IMAGE       = int(os.getenv("MAX_FACES_PER_IMAGE", "8"))
 
 
 class FaceServiceV2:
@@ -132,6 +136,7 @@ class FaceServiceV2:
             w, h = x2 - x1, y2 - y1
             crop = bgr[max(0, y1):y2, max(0, x1):x2]
             emb = f.embedding
+            landmarks = getattr(f, "kps", None)
             if emb is None:
                 continue
             emb = emb / (np.linalg.norm(emb) + 1e-10)
@@ -145,6 +150,7 @@ class FaceServiceV2:
                 "confidence": float(f.det_score),
                 "quality": self._assess_quality(crop),
                 "angle": angle,
+                "landmarks": np.asarray(landmarks, dtype=np.float32) if landmarks is not None else None,
                 "crop": crop,
             })
         return results
@@ -190,6 +196,7 @@ class FaceServiceV2:
                 "confidence": float(prob),
                 "quality": self._assess_quality(crop_bgr) if crop_bgr is not None else 0.0,
                 "angle": angle,
+                "landmarks": np.asarray(kps, dtype=np.float32) if kps is not None else None,
                 "crop": crop_bgr,
             })
         return results
@@ -213,31 +220,43 @@ class FaceServiceV2:
         if ratio > ASPECT_RATIO_MAX:
             return f"bad_aspect({ratio:.1f})"
 
-        # 4. Partially outside frame
+        # 4. Face must occupy enough of the frame to be usable for clustering.
         x, y = face["bbox"][:2]
         img_h, img_w = bgr.shape[:2]
+        area_ratio = float(w * h) / max(img_h * img_w, 1)
+        if area_ratio < FACE_AREA_RATIO_MIN:
+            return f"too_small_relative({area_ratio:.4f})"
+
+        # 5. Partially outside frame
         if x < 0 or y < 0 or (x + w) > img_w or (y + h) > img_h:
             return "outside_frame"
 
-        # 5. Blur
+        # 6. Blur / texture / lighting
         crop = face.get("crop")
         if crop is not None and crop.size > 0:
+            gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+            gray_std = float(np.std(gray))
+            if gray_std < GRAY_STD_MIN:
+                return f"low_texture({gray_std:.1f})"
+
             blur = self._laplacian_variance(crop)
             if blur < BLUR_VARIANCE_MIN:
                 return f"blurry({blur:.1f})"
 
-            # 6. Brightness
-            mean_brightness = float(np.mean(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)))
+            mean_brightness = float(np.mean(gray))
             if mean_brightness < BRIGHTNESS_MIN:
                 return f"too_dark({mean_brightness:.1f})"
             if mean_brightness > BRIGHTNESS_MAX:
                 return f"too_bright({mean_brightness:.1f})"
 
-            # 7. Cartoon / non-face detection
+            landmarks = face.get("landmarks")
+            if self._landmark_geometry_invalid(landmarks, face["bbox"]):
+                return "bad_landmarks"
+
             if self._is_cartoon_or_non_face(crop):
                 return "cartoon_or_non_face"
 
-        # 8. Face angle
+        # 7. Face angle
         angle = face.get("angle", {})
         yaw   = abs(angle.get("yaw",   0))
         pitch = abs(angle.get("pitch", 0))
@@ -257,32 +276,76 @@ class FaceServiceV2:
             return False
 
         gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+        gray_std = float(np.std(gray))
+        if gray_std < GRAY_STD_MIN:
+            return True
 
         # Edge density — cartoons have very sparse or very regular edges
         edges = cv2.Canny(gray, 50, 150)
         edge_density = float(np.sum(edges > 0)) / max(edges.size, 1)
-        if edge_density < 0.02 or edge_density > 0.50:
+        if edge_density < 0.03 or edge_density > 0.45:
             return True  # too smooth (solid object) or too noisy
 
         # Color variance — cartoons / feet lack skin-tone complexity
         hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
         sat_std = float(np.std(hsv[:, :, 1]))
-        if sat_std < 8.0:
+        if sat_std < 10.0:
             return True  # near-uniform saturation → non-human
 
         # Skin-tone pixel fraction
         # Hue 0-25 & 340-360, Sat 20-200, Val 70-255
-        lower1 = np.array([0,   20, 70],  dtype=np.uint8)
+        skin_fraction = self._skin_fraction(hsv)
+        center = hsv[hsv.shape[0] // 4:(3 * hsv.shape[0]) // 4, hsv.shape[1] // 4:(3 * hsv.shape[1]) // 4]
+        center_skin_fraction = self._skin_fraction(center)
+        if skin_fraction < SKIN_FRACTION_MIN or center_skin_fraction < CENTER_SKIN_FRACTION_MIN:
+            return True  # less than 8% skin pixels → not a face
+
+        return False
+
+    @staticmethod
+    def _skin_fraction(hsv: np.ndarray) -> float:
+        if hsv is None or hsv.size == 0:
+            return 0.0
+        lower1 = np.array([0, 20, 70], dtype=np.uint8)
         upper1 = np.array([25, 200, 255], dtype=np.uint8)
-        lower2 = np.array([170, 20, 70],  dtype=np.uint8)
+        lower2 = np.array([170, 20, 70], dtype=np.uint8)
         upper2 = np.array([180, 200, 255], dtype=np.uint8)
         mask = cv2.bitwise_or(
             cv2.inRange(hsv, lower1, upper1),
             cv2.inRange(hsv, lower2, upper2),
         )
-        skin_fraction = float(np.sum(mask > 0)) / max(mask.size, 1)
-        if skin_fraction < 0.08:
-            return True  # less than 8% skin pixels → not a face
+        return float(np.sum(mask > 0)) / max(mask.size, 1)
+
+    @staticmethod
+    def _landmark_geometry_invalid(kps, bbox) -> bool:
+        if kps is None:
+            return False
+
+        points = np.asarray(kps, dtype=np.float32)
+        if points.shape != (5, 2):
+            return False
+
+        left_eye, right_eye, nose, mouth_l, mouth_r = points
+        x, y, w, h = [float(v) for v in bbox]
+        eye_span = float(np.linalg.norm(right_eye - left_eye))
+        mouth_span = float(np.linalg.norm(mouth_r - mouth_l))
+        eye_center_y = float((left_eye[1] + right_eye[1]) / 2.0)
+        mouth_center_y = float((mouth_l[1] + mouth_r[1]) / 2.0)
+
+        if left_eye[0] >= right_eye[0]:
+            return True
+        if eye_span < 0.18 * w or eye_span > 0.75 * w:
+            return True
+        if mouth_span < 0.12 * w or mouth_span > 0.75 * w:
+            return True
+        if abs(left_eye[1] - right_eye[1]) > 0.30 * h:
+            return True
+        if not (x + 0.15 * w <= nose[0] <= x + 0.85 * w):
+            return True
+        if not (eye_center_y + 0.05 * h <= nose[1] <= y + 0.80 * h):
+            return True
+        if mouth_center_y <= nose[1] or mouth_center_y < y + 0.45 * h:
+            return True
 
         return False
 

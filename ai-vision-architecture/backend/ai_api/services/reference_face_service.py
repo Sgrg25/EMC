@@ -45,7 +45,7 @@ class ReferenceFaceService:
             self._model_data = data
             self._embeddings = np.array(data["embeddings"], dtype=np.float32)
             self._labels = data["labels"]
-            self._names = sorted(set(self._labels))
+            self._names = list(data.get("names") or sorted(set(self._labels)))
 
             # Compute per-person centroids
             self._centroids = {}
@@ -57,10 +57,13 @@ class ReferenceFaceService:
                 self._centroids[name] = centroid / (np.linalg.norm(centroid) + 1e-10)
 
             self._loaded = True
-            embed_dim = self._embeddings.shape[1] if len(self._embeddings) > 0 else 0
+            embed_dim = int(data.get("embedding_dim") or (self._embeddings.shape[1] if len(self._embeddings) > 0 else 0))
+            backend = data.get("backend", "unknown")
+            version = data.get("version", "legacy")
             logger.info(
                 f"Reference model loaded: {len(self._names)} people, "
-                f"{len(self._embeddings)} embeddings, dim={embed_dim}"
+                f"{len(self._embeddings)} embeddings, dim={embed_dim}, "
+                f"backend={backend}, version={version}"
             )
             return True
 
