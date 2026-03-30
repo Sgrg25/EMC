@@ -33,6 +33,7 @@ import PhotographerRegister from './pages/PhotographerRegister';
 import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
+import CollectionPage from './pages/CollectionPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // Navbar is always visible unless showNavbar is false.
@@ -86,7 +87,7 @@ function App() {
   );
 
   // Determine if Navbar should be shown
-  const showNavbar = path !== '/attendee/login' && !(path.includes('/event/') && !path.includes('/organizer/'));
+  const showNavbar = path !== '/attendee/login' && path !== '/collection' && !(path.includes('/event/') && !path.includes('/organizer/'));
 
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
@@ -94,7 +95,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/events" element={<EventLandingPage />} />
         <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
-        <Route path="/clustering-demo" element={<ClusteringDemoPage />} />
+        <Route path="/clustering-demo" element={<ClusteringDemoPage />} /> {/* Maybe can be deleted because it's not being used */}
         <Route path="/home" element={<HomePage />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/event-registration" element={<EventRegistration />} />
@@ -107,6 +108,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
+        <Route path="/collection" element={<CollectionPage />} />
 
         {/* Organizer Routes */}
         {/* Organizer Routes */}
