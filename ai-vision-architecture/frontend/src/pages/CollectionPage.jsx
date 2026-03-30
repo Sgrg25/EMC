@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Download, Home, LayoutGrid, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import './CollectionPage.css';
 
 const collectionPhotos = [
@@ -15,6 +16,7 @@ const CollectionPage = () => {
   const [selectedPhotoIds, setSelectedPhotoIds] = useState([]);
   const [showDownloadSuccess, setShowDownloadSuccess] = useState(false);
   const hidePopupTimerRef = useRef(null);
+  const navigate = useNavigate();
   const hasSelection = selectedPhotoIds.length > 0;
   const allSelected = selectedPhotoIds.length === collectionPhotos.length;
 
@@ -95,7 +97,7 @@ const CollectionPage = () => {
             </p>
 
             <div className="collection-actions">
-              <button className="action-btn" type="button">
+              <button className="action-btn" type="button" onClick={() => navigate('/collection/cinematic')}>
                 <Sparkles size={16} />
                 Cinematic Memories
               </button>

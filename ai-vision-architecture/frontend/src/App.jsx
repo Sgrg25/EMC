@@ -34,6 +34,7 @@ import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 import CollectionPage from './pages/CollectionPage';
+import CollectionCinematicPage from './pages/CollectionCinematicPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // Navbar is always visible unless showNavbar is false.
@@ -83,11 +84,12 @@ function App() {
     path.includes('/cluster') ||
     path.includes('/attendance') ||
     path.includes('/photo-clustering') ||
+    path.startsWith('/collection') ||
     path === '/clustering-demo'
   );
 
   // Determine if Navbar should be shown
-  const showNavbar = path !== '/attendee/login' && path !== '/collection' && !(path.includes('/event/') && !path.includes('/organizer/'));
+  const showNavbar = path !== '/attendee/login' && !path.startsWith('/collection') && !(path.includes('/event/') && !path.includes('/organizer/'));
 
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
@@ -109,6 +111,7 @@ function App() {
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
         <Route path="/collection" element={<CollectionPage />} />
+        <Route path="/collection/cinematic" element={<CollectionCinematicPage />} />
 
         {/* Organizer Routes */}
         {/* Organizer Routes */}
