@@ -90,6 +90,7 @@ function LandingPage() {
     const navigate = useNavigate();
 
     return (
+        /**  Initial commit*/
         <div className="photo-landing">
             <section className="landing-hero" id="top" style={{ backgroundImage: `url(${HeaderPicture})` }}>
                 <div className="landing-hero-overlay" />
