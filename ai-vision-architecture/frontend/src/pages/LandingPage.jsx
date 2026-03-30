@@ -21,12 +21,12 @@ import {
     Youtube,
     ChevronDown,
 } from 'lucide-react';
-import HeaderPicture from '../assets/header-picture.png';
-import EventPhotographers from '../assets/event-photographers.png';
-import ContactUsPhoto from '../assets/contact-us.jpg';
-import SharukhanPhoto from '../assets/sharukhan.png';
-import AdrianPhoto from '../assets/adrian.png';
-import MithulPhoto from '../assets/mithul.png';
+const HeaderPicture = '/images/logo.png';
+const EventPhotographers = '/images/women-wearing-hijab-having-good-time.jpg';
+const ContactUsPhoto = '/images/contact_us.jpeg';
+const SharukhanPhoto = '/images/sharukh.jpeg';
+const AdrianPhoto = '/images/adrian.png';
+const MithulPhoto = '/images/mithul.png';
 
 import './landing-photo.css';
 
