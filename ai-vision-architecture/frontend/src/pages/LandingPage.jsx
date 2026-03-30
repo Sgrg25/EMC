@@ -1,444 +1,285 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import '../landing.css';
-import heroImage from '../assets/hero-abstract.jpg';
-import HeroBackground from '../components/landing/HeroBackground';
-import TypingText from '../components/TypingText';
-import ScrambleText from '../components/ScrambleText';
-import FocusText from '../components/FocusText';
+import {
+    Users,
+    Download,
+    Cake,
+    HandHeart,
+    Building2,
+    Heart,
+    GraduationCap,
+    Award,
+    Plus,
+    Link2,
+    Upload,
+    Image,
+    ScanFace,
+    Link as LinkIcon,
+    Facebook,
+    Instagram,
+    Linkedin,
+    Youtube,
+    ChevronDown,
+} from 'lucide-react';
+import HeaderPicture from '../assets/header-picture.png';
+import EventPhotographers from '../assets/event-photographers.png';
+import ContactUsPhoto from '../assets/contact-us.jpg';
+import SharukhanPhoto from '../assets/sharukhan.png';
+import AdrianPhoto from '../assets/adrian.png';
+import MithulPhoto from '../assets/mithul.png';
 
-// ScrollReveal component
-function ScrollReveal({ children, className = "", delay = 0 }) {
-    const ref = useRef(null);
-    const [isVisible, setIsVisible] = useState(false);
+import './landing-photo.css';
 
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    setTimeout(() => setIsVisible(true), delay);
-                    observer.unobserve(entry.target);
-                }
-            },
-            { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
-        );
-
-        if (ref.current) observer.observe(ref.current);
-        return () => observer.disconnect();
-    }, [delay]);
-
-    return (
-        <div
-            ref={ref}
-            style={{
-                transition: 'all 0.7s ease',
-                opacity: isVisible ? 1 : 0,
-                transform: isVisible ? 'translateY(0)' : 'translateY(2rem)'
-            }}
-            className={className}
-        >
-            {children}
-        </div>
-    );
-}
-
-// Features data
-const features = [
-    { number: "01", title: "Language Models", description: "State-of-the-art LLM integrations with OpenAI, Anthropic, and open-source alternatives. Fine-tuning pipelines included." },
-    { number: "02", title: "Computer Vision", description: "Object detection, image segmentation, and video analysis. Pre-trained models ready for production deployment." },
-    { number: "03", title: "Multimodal AI", description: "Combine text, image, audio, and video processing in unified pipelines. Cross-modal reasoning out of the box." },
-    { number: "04", title: "Edge Deployment", description: "Optimized inference for edge devices. Quantization, pruning, and ONNX export with a single command." },
+const scaleCards = [
+    { icon: Cake, title: 'Birthdays', desc: 'From party to perfect memories in minutes.' },
+    { icon: HandHeart, title: 'Social Circle', desc: 'Bring your entire group into one seamless photo flow.' },
+    { icon: Building2, title: 'Corporate Events', desc: 'Deliver organized albums with smart attendee access.' },
+    { icon: Heart, title: 'Wedding', desc: 'Relive your big day effortlessly with private sharing.' },
+    { icon: GraduationCap, title: 'Convocations', desc: 'Honor milestones with easy access to unforgettable moments.' },
+    { icon: Award, title: 'Award Ceremonies', desc: 'Capture every winner with instant, secure delivery.' },
 ];
 
-// Frameworks data
-// Supported Models data
-const frameworks = [
-    { name: "Face Recognition", category: "Biometrics" },
-    { name: "Face Clustering", category: "Unsupervised" },
-    { name: "Object Detection", category: "Computer Vision" },
-    { name: "Terrorism Detection", category: "Security" },
-    { name: "Exam Cheating", category: "Education" },
-    { name: "Emotion Recognition", category: "Behavioral" },
-    { name: "Weapon Detection", category: "Safety" },
-    { name: "Crowd Analytics", category: "Surveillance" },
+const orangeCards = [
+    { icon: Image, title: 'Turn Moments into Memories', desc: 'Capture today. Cherish forever. Discover every photo in seconds.' },
+    { icon: ScanFace, title: 'AI Face Verification', desc: 'Secure, fast, and accurate face ID matching in seconds.' },
+    { icon: Users, title: 'Made for Every Event', desc: 'Works perfectly for birthdays, social events, and everything in between.' },
 ];
 
-// Neural Particle Effect Component
-function NeuralParticles() {
-    const canvasRef = useRef(null);
+const guestFlow = [
+    { icon: LinkIcon, title: 'Open Event Link', desc: 'A quick link is shared via WhatsApp, SMS, or email.' },
+    { icon: ScanFace, title: 'One Selfie, Instant Photo Match', desc: 'Upload a selfie and see your photos instantly.' },
+    { icon: Users, title: 'Photos, Instantly Matched', desc: 'AI gives you only the photos that include your face.' },
+    { icon: Download, title: 'Download in Seconds', desc: 'Quick zip download so your event shots are always close.' },
+];
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
+const testimonials = [
+    {
+        name: 'Sharukhan',
+        role: 'Event Organizer, Hyderabad',
+        quote: 'Managing event photos was effortless and organized. Our guests found their pictures instantly.',
+        img: SharukhanPhoto,
+        rating: 4,
+    },
+    {
+        name: 'Adrian',
+        role: 'Staff Organizer, Bengaluru',
+        quote: 'Event photos were shared smoothly and securely. Employees accessed their memories in seconds.',
+        img: AdrianPhoto,
+        rating: 4,
+    },
+    {
+        name: 'Mithul',
+        role: 'Wedding Organizer, TamilNadu',
+        quote: 'Photo sharing during the wedding was stress-free. Families easily discovered and cherished their special moments.',
+        img: MithulPhoto,
+        rating: 4,
+    },
+];
 
-        const ctx = canvas.getContext('2d');
-        let animationFrameId;
-        let particles = [];
-        const particleCount = 40;
-        const connectionDistance = 100;
-
-        // Resize canvas
-        const resize = () => {
-            const parent = canvas.parentElement;
-            if (parent) {
-                canvas.width = parent.clientWidth;
-                canvas.height = parent.clientHeight;
-            }
-        };
-
-        window.addEventListener('resize', resize);
-        resize();
-
-        // Particle class
-        class Particle {
-            constructor() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.vx = (Math.random() - 0.5) * 0.5;
-                this.vy = (Math.random() - 0.5) * 0.5;
-                this.size = Math.random() * 2 + 1;
-            }
-
-            update() {
-                this.x += this.vx;
-                this.y += this.vy;
-
-                // Bounce off edges
-                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
-            }
-
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; // Dark particles
-                ctx.fill();
-            }
-        }
-
-        // Initialize particles
-        for (let i = 0; i < particleCount; i++) {
-            particles.push(new Particle());
-        }
-
-        // Animation loop
-        const animate = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            // Draw connections
-            ctx.strokeStyle = 'rgba(54, 212, 6, 0.91)'; // Cyan connections
-            ctx.lineWidth = 1;
-
-            for (let i = 0; i < particles.length; i++) {
-                for (let j = i + 1; j < particles.length; j++) {
-                    const dx = particles[i].x - particles[j].x;
-                    const dy = particles[i].y - particles[j].y;
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-
-                    if (distance < connectionDistance) {
-                        ctx.beginPath();
-                        ctx.moveTo(particles[i].x, particles[i].y);
-                        ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.stroke();
-                    }
-                }
-            }
-
-            // Update and draw particles
-            particles.forEach(p => {
-                p.update();
-                p.draw();
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(0, 158, 197, 1)'; // Cyan particles
-                ctx.fill();
-            });
-
-            animationFrameId = requestAnimationFrame(animate);
-        };
-
-        animate();
-
-        return () => {
-            window.removeEventListener('resize', resize);
-            cancelAnimationFrame(animationFrameId);
-        };
-    }, []);
-
-    return (
-        <canvas
-            ref={canvasRef}
-            className="neural-particles"
-            style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                pointerEvents: 'none',
-                zIndex: 10
-            }}
-        />
-    );
-}
+const faqs = [
+    'How accurate is the face recognition?',
+    'Can I see my photos instantly?',
+    'How does it find my photos?',
+    'Does it work without internet?',
+    'How many people can use it at once?',
+    'Can I sell photos through the app?',
+];
 
 function LandingPage() {
     const navigate = useNavigate();
-    const [scrolled, setScrolled] = useState(false);
-
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 50);
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
 
     return (
-        <div className="landing-page">
-            {/* Neural Background - Fixed */}
-            <div className="neural-background">
-                <div className="scan-line-container">
-                    <div className="scan-line" />
-                </div>
-                <svg className="grid-pattern">
-                    <defs>
-                        <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
-                            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                        </pattern>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#grid)" />
-                </svg>
-                <div className="glow-orb glow-orb-1" />
-                <div className="glow-orb glow-orb-2" />
-            </div>
-
-            {/* Header */}
-            <header className={`landing-header ${scrolled ? 'scrolled' : ''}`}>
-                <div className="header-container">
-                    <div className="header-brand">
-                        <span className="brand-dot" />
-                        <span>AI_FRAMEWORKS</span>
+        <div className="photo-landing">
+            <section className="landing-hero" id="top" style={{ backgroundImage: `url(${HeaderPicture})` }}>
+                <div className="landing-hero-overlay" />
+                <header className="landing-hero-header">
+                    <div className="brand-wrap">
+                        <div className="brand-logo">P</div>
                     </div>
-                    <nav className="header-nav">
-                        <a href="#" onClick={(e) => { e.preventDefault(); navigate('/events'); }}>Events</a>
+                    <nav className="landing-hero-nav">
+                        <a href="#top">Key</a>
+                        <a href="#how-it-works">How it works</a>
                         <a href="#features">Features</a>
-                        <a href="#frameworks">Frameworks</a>
-                        <a href="#docs">Docs</a>
-                        <button onClick={() => navigate('/event-registration')} className="btn-primary-sm">
-                            Get Started
-                        </button>
+                        <a href="#testimonials">Testimonials</a>
+                        <a href="#faq">FAQs</a>
+                        <a href="#contact">Contact Us</a>
                     </nav>
+                </header>
+
+                <div className="landing-hero-content">
+                    <h1>One upload transforms every moment into lasting memories.</h1>
+                    <p>
+                        Our AI-powered solution lets organizers share photos effortlessly {<br />} while attendees discover their best moments in seconds.
+                    </p>
+                    <div className="landing-hero-bottom-row">
+                        <button className="cta-primary" onClick={() => navigate('/event-registration')}>Organize Event</button>
+                        <div className="landing-hero-socials">
+                            <Facebook size={16} />
+                            <Linkedin size={16} />
+                            <Youtube size={16} />
+                            <Instagram size={16} />
+                        </div>
+                    </div>
                 </div>
-            </header>
+            </section>
 
-            {/* Hero Section */}
-            <section className="hero-section" style={{ position: 'relative', overflow: 'hidden' }}>
-                <HeroBackground />
-                <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-                    <div className="hero-grid">
-                        {/* Left Content */}
-                        <div className="hero-content">
-                            {/* 1. Badge: Subtle entrance after background settles slightly (0.5s) */}
-                            <div className="hero-badge animate-fade-in" style={{ animationDelay: '0.5s' }}>
-                                <TypingText text="v2.0 — Now with multimodal support" delay={600} speed={40} />
+            <section className="section section-light" id="features">
+                <h2 className="section-title">Made for Every Scale of Celebration</h2>
+                <div className="scale-grid">
+                    {scaleCards.map(({ icon: Icon, title, desc }) => (
+                        <article className="scale-card" key={title}>
+                            <Icon className="scale-icon" size={20} />
+                            <h3>{title}</h3>
+                            <p>{desc}</p>
+                        </article>
+                    ))}
+                </div>
+
+                <div className="action-row">
+                    <button className="action-btn action-btn-create"><Plus size={18} /> Create</button>
+                    <button className="action-btn"><Link2 size={18} /> Generate Access &amp; Share</button>
+                    <button className="action-btn"><Upload size={18} /> Upload</button>
+                    <button className="action-btn"><Image size={18} /> View Gallery</button>
+                </div>
+
+                <div className="setup-grid">
+                    <div className="setup-image-box">
+                        <img
+                            src={EventPhotographers}
+                            alt="Event photographers"
+                        />
+                        <h3>Set up your Event in minutes.</h3>
+                        <p>Set-up your Event page in minutes, no tech skills required.</p>
+                    </div>
+                    <form className="event-form" onSubmit={(e) => e.preventDefault()}>
+                        <label>Event Name<input type="text" placeholder="" /></label>
+                        <label>Date<input type="date" /></label>
+                        <label>Time<input type="time" /></label>
+                        <label>Venue / Location<select><option> </option></select></label>
+                        <label>Occasion Type<select><option> </option></select></label>
+                    </form>
+                </div>
+            </section>
+
+            <section className="section section-orange">                
+                <h2 className="section-title white">The Ultimate Event Photo {<br />} Sharing Experience</h2>
+                <div className="orange-grid">
+                    {orangeCards.map(({ icon: Icon, title, desc }) => (
+                        <article className="orange-card" key={title}>
+                            <Icon size={20} />
+                            <h3>{title}</h3>
+                            <p>{desc}</p>
+                        </article>
+                    ))}
+                </div>
+            </section>
+
+            <section className="section section-light" id="how-it-works">
+                <h2 className="section-title">How Guests Get Their Photos ?</h2>
+                <div className="flow-grid">
+                    {guestFlow.map(({ icon: Icon, title, desc }) => (
+                        <article className="flow-card" key={title}>
+                            <Icon size={20} />
+                            <h3>{title}</h3>
+                            <p>{desc}</p>
+                        </article>
+                    ))}
+                </div>
+            </section>
+
+            <section className="section section-light" id="testimonials">
+                <h2 className="section-title">Hear from our Users</h2>
+                <div className="testimonial-grid">
+                    {testimonials.map((item) => (
+                        <article className="testimonial" key={item.name}>
+                            <img src={item.img} alt={item.name} />
+                            <h3>{item.name}</h3>
+                            <p className="role">{item.role}</p>
+                            <div className="testimonial-stars" aria-label={`${item.rating} out of 5 stars`}>
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <span key={star} className={`star ${star <= item.rating ? 'filled' : 'empty'}`}>
+                                        {star <= item.rating ? '★' : '☆'}
+                                    </span>
+                                ))}
                             </div>
+                            <p className="testimonial-quote">{item.quote}</p>
+                        </article>
+                    ))}
+                </div>
+            </section>
 
-                            {/* 2. Main Title: Starts focusing (0.8s) */}
-                            <h1 className="hero-title">
-                                <TypingText text="Build AI." delay={800} speed={120} />
-                                <br />
-                                <div className="hero-title-italic" style={{ display: 'inline-block' }}>
-                                    {/* 3. Sub Title: Hits right after Image appears (1.8s) */}
-                                    <TypingText text="Faster." delay={1800} speed={120} />
-                                </div>
-                            </h1>
-
-                            {/* 5. Description: Ease in after titles are done (2.4s) */}
-                            <p className="hero-description animate-fade-in" style={{ animationDelay: '2.4s' }}>
-                                A unified collection of production-ready AI frameworks.
-                                <br />
-                                From LLMs to computer vision, deploy intelligent systems with minimal friction.
+            <section className="section section-orange" id="faq">
+                <h2 className="section-title white">Frequently Asked Questions</h2>
+                <div className="faq-grid">
+                    {faqs.map((question) => (
+                        <details key={question} className="faq-item">
+                            <summary>
+                                <span>{question}</span>
+                                <ChevronDown size={16} />
+                            </summary>
+                            <p>
+                                We tune the workflow for high accuracy and fast delivery. You can configure event-level rules from the organizer panel.
                             </p>
-
-                            {/* 6. Buttons: The call to action (2.6s) */}
-                            <div className="hero-buttons animate-fade-in" style={{ animationDelay: '2.6s' }}>
-                                <button onClick={() => navigate('/models')} className="btn-primary">
-                                    Explore Frameworks
-                                </button>
-                                <button onClick={() => navigate('/dashboard')} className="btn-secondary">
-                                    View Dashboard
-                                </button>
-                            </div>
-
-                            {/* 7. Stats: Validation (2.8s) */}
-                            <div className="hero-stats animate-fade-in" style={{ animationDelay: '2.8s' }}>
-                                <div className="stat-item">
-                                    <span className="stat-value">50+</span>
-                                    <span className="stat-label">frameworks</span>
-                                </div>
-                                <div className="stat-divider" />
-                                <div className="stat-item">
-                                    <span className="stat-value">10M+</span>
-                                    <span className="stat-label">downloads</span>
-                                </div>
-                                <div className="stat-divider" />
-                                <div className="stat-item">
-                                    <span className="stat-value">99.9%</span>
-                                    <span className="stat-label">uptime</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* 4. Hero Visual: Slides in while "Faster" is typing (1.4s) */}
-                        {/* Giving space for the text to grab attention first */}
-                        <div className="hero-image-container animate-fade-in" style={{ animationDelay: '1.4s' }}>
-                            <div className="hero-image-box">
-                                <div className="hero-image-content">
-                                    <img
-                                        src={heroImage}
-                                        alt="AI Neural Network Visualization"
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                    />
-                                    <NeuralParticles />
-                                    <div className="scan-line-overlay" />
-                                </div>
-                            </div>
-
-                            {/* Floating Card: Final detail (3.0s) */}
-                            <div className="floating-card" style={{ animation: 'float 3s ease-in-out infinite, fadeInUp 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) 3.0s forwards', opacity: 0 }}>
-                                <div className="floating-card-icon">↗</div>
-                                <div><TypingText text="AI Systems" delay={3200} speed={80} /></div>
-                            </div>
-
-                            {/* Decorative nodes */}
-                            <div className="node node-1" />
-                            <div className="node node-2" />
-                            <div className="node node-3" />
-                        </div>
-                    </div>
+                        </details>
+                    ))}
                 </div>
             </section>
 
-            {/* Features Section */}
-            <section id="features" className="features-section">
-                <div className="section-grid-bg" />
-                <div className="container">
-                    <ScrollReveal>
-                        <div className="section-header-row">
-                            <div className="section-header">
-                                <h2 className="section-title">
-                                    <TypingText text="What's" delay={200} speed={80} /> <span className="italic-text"><TypingText text="inside" delay={800} speed={80} /></span>
-                                </h2>
-                                <p className="section-subtitle">
-                                    Everything you need to build, train, and deploy AI systems at scale.
-                                </p>
-                            </div>
-                            <div className="section-badge">
-                                <span className="badge-dot" />
-                                Production Ready
-                            </div>
-                        </div>
-                    </ScrollReveal>
-
-                    <div className="features-grid">
-                        {features.map((feature, index) => (
-                            <ScrollReveal key={feature.number} delay={index * 100}>
-                                <div className="feature-card">
-                                    <div className="feature-header">
-                                        <span className="feature-number">{feature.number}</span>
-                                        <div className="feature-arrow">→</div>
-                                    </div>
-                                    <h3 className="feature-title">
-                                        <ScrambleText text={feature.title} delay={200} />
-                                    </h3>
-                                    <p className="feature-description">{feature.description}</p>
-                                </div>
-                            </ScrollReveal>
-                        ))}
-                    </div>
+            <section className="section section-light" id="contact">
+                <h2 className="section-title">Contact Us</h2>
+                <div className="contact-grid">
+                    <img
+                        className="contact-image"
+                        src={ContactUsPhoto}
+                        alt="Contact representative"
+                    />
+                    <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
+                        <h3>Get in touch</h3>
+                        <p>We'd love to hear from you!</p>
+                        <label>Name<input type="text" placeholder="Your full name" /></label>
+                        <label>Your email<input type="email" placeholder="Your email address" /></label>
+                        <label>Your message<textarea rows="5" placeholder="Your message here" /></label>
+                        <button type="submit" className="cta-primary">Submit</button>
+                    </form>
                 </div>
             </section>
 
-            {/* Frameworks Section */}
-            <section id="frameworks" className="frameworks-section">
-                <div className="container">
-                    <ScrollReveal>
-                        <div className="section-header-row">
-                            <div className="section-header">
-                                <h2 className="section-title">
-                                    <TypingText text="Supported" delay={200} speed={80} /> <span className="italic-text"><TypingText text="Models" delay={1000} speed={80} /></span>
-                                </h2>
-                                <p className="section-subtitle">
-                                    Seamless integration with the tools you already use.
-                                </p>
-                            </div>
-                            <div className="section-badge">
-                                <span className="badge-dot" />
-                                50+ integrations available
-                            </div>
-                        </div>
-                    </ScrollReveal>
-
-                    <div className="frameworks-grid">
-                        {frameworks.map((framework, index) => (
-                            <ScrollReveal key={framework.name} delay={index * 50}>
-                                <div className="framework-card">
-                                    <div className="framework-header">
-                                        <span className="framework-number">{String(index + 1).padStart(2, "0")}</span>
-                                        <span className="framework-tag">
-                                            {framework.category}
-                                        </span>
-                                    </div>
-                                    <h3 className="framework-name">
-                                        <FocusText text={framework.name} delay={200} />
-                                    </h3>
-                                </div>
-                            </ScrollReveal>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Footer */}
-            <footer id="docs" className="landing-footer">
-                <div className="container">
-                    <div className="footer-grid">
-                        <div className="footer-brand-section">
-                            <div className="footer-brand">AI_FRAMEWORKS</div>
-                            <p className="footer-description">
-                                AI infrastructure for the next generation of intelligent applications.
-                            </p>
-                            <div className="footer-socials">
-                                <a href="#">GitHub</a>
-                                <a href="#">Discord</a>
-                                <a href="#">Twitter</a>
-                            </div>
-                        </div>
-                        <div className="footer-links">
-                            <h4>Resources</h4>
-                            <ul>
-                                <li><a href="#">Documentation</a></li>
-                                <li><a href="#">API Reference</a></li>
-                                <li><a href="#">Examples</a></li>
-                                <li><a href="#">Changelog</a></li>
-                            </ul>
-                        </div>
-                        <div className="footer-links">
-                            <h4>Company</h4>
-                            <ul>
-                                <li><a href="#">About</a></li>
-                                <li><a href="#">Blog</a></li>
-                                <li><a href="#">Careers</a></li>
-                                <li><a href="#">Contact</a></li>
-                            </ul>
+            <footer className="landing-footer">
+                <div className="footer-grid">
+                    <div>
+                        <div className="footer-logo">LOGO</div>
+                        <p>Smart AI photo sharing for events, with secure attendee access and fast delivery.</p>
+                        <div className="footer-socials">
+                            <Facebook size={15} />
+                            <Linkedin size={15} />
+                            <Youtube size={15} />
+                            <Instagram size={15} />
                         </div>
                     </div>
-                    <div className="footer-bottom">
-                        <div>© 2025 AI Frameworks. All rights reserved.</div>
-                        <div className="footer-tagline">Built with precision.</div>
+                    <div>
+                        <h4>FOR ORGANIZERS</h4>
+                        <a href="#">Birthdays</a>
+                        <a href="#">Weddings</a>
+                        <a href="#">Corporate Events</a>
+                        <a href="#">Convocations</a>
+                        <a href="#">Award Ceremonies</a>
+                    </div>
+                    <div>
+                        <h4>QUICK LINKS</h4>
+                        <a href="#">Create Event</a>
+                        <a href="#">How It Works</a>
+                        <a href="#">Contact Us</a>
+                    </div>
+                    <div>
+                        <h4>SUPPORT</h4>
+                        <a href="#">Help Center</a>
+                        <a href="#">FAQ</a>
+                        <a href="#">Terms &amp; Condition</a>
+                        <a href="#">Privacy Policy</a>
                     </div>
                 </div>
             </footer>
+            <div className="copyright">© 2026 Global PVT Ltd. All rights reserved worldwide.</div>
         </div>
     );
 }

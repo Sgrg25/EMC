@@ -115,7 +115,6 @@ async def register_organizer(
 @router.post("/login")
 async def login_organizer(email: str = Form(...), password: str = Form(...)):
     hashed_pw = hash_password(password)
-    print(f"Hashed password: {hashed_pw}")
     
     # Check credentials and fetch role via joins
     query = """

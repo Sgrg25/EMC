@@ -1,6 +1,6 @@
 -- Seed script for real organizer user
 -- Password: organizer@123
--- Hash: 6791932338ed4e9d7d1306b3e7bc234a74797087612f01712a233b49de4b7890
+-- Hash: c527b6a9179923865e4a1b225bcc479ea0c84b4acb42bc65e64b753bf0020134
 
 -- Ensure roles exist
 INSERT INTO roles (name, description) VALUES 
@@ -12,7 +12,7 @@ ON CONFLICT (name) DO NOTHING;
 -- Insert Seed User
 INSERT INTO users (username, email, password_hash, full_name, organization, is_active)
 VALUES 
-    ('organizer_admin', 'organizer@emc.com', '6791932338ed4e9d7d1306b3e7bc234a74797087612f01712a233b49de4b7890', 'EMC Organizer', 'EMC', TRUE)
+    ('organizer_admin', 'organizer@emc.com', 'c527b6a9179923865e4a1b225bcc479ea0c84b4acb42bc65e64b753bf0020134', 'EMC Organizer', 'EMC', TRUE)
 ON CONFLICT (email) DO UPDATE 
 SET password_hash = EXCLUDED.password_hash,
     username = EXCLUDED.username,
