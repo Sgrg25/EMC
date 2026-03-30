@@ -1,20 +1,8 @@
-"""
-
-
-Key improvements:
-  - DBSCAN pre-clustering replaces the leaky pre-filter
-  - Chinese Whispers runs on DBSCAN-confirmed connected components only
-  - merge_oversplit has NO size guard (bug 4 fix retained)
-  - Confidence score = cosine_similarity * 100 (was always 0)
-  - Configurable via ClusteringConfigV2 dataclass
-  - Reference-face seeding: pre-assigns embeddings to known identities
-"""
-
 import logging
 import numpy as np
 import random
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 logger = logging.getLogger("clustering_service")
 
@@ -56,15 +44,10 @@ class ClusteringServiceV2:
     def cluster_embeddings(
         embeddings: np.ndarray,
         config: ClusteringConfigV2,
-        reference_seed_labels: Optional[np.ndarray] = None,
-        reference_label_names: Optional[Dict[int, str]] = None,
     ) -> Tuple[np.ndarray, Dict[int, np.ndarray]]:
         """
         Cluster N face embeddings into identity groups.
 
-        If reference_seed_labels is provided, embeddings pre-assigned to a
-        reference identity (label >= 0) will anchor those clusters. Remaining
-        embeddings are clustered via DBSCAN and merged as before.
 
         Returns:
             labels    — int array shape (N,), label per embedding
@@ -78,21 +61,8 @@ class ClusteringServiceV2:
             return np.array([0], dtype=np.int32), {0: emb[0]}
 
         normalized = ClusteringServiceV2._normalize(embeddings.astype(np.float32))
-
-        # Step 0: Reference-face seeding
-        seed_labels = reference_seed_labels
-        has_seeds = (
-            seed_labels is not None
-            and len(seed_labels) == n
-            and np.any(seed_labels >= 0)
-        )
-        if has_seeds and seed_labels is not None:
-            n_seeded = int(np.sum(seed_labels >= 0))
-            n_ref_ids = len(set(int(l) for l in seed_labels if l >= 0))
-            logger.info(
-                f"Reference seeding: {n_seeded}/{n} faces pre-assigned to "
-                f"{n_ref_ids} known identities"
-            )
+        has_seeds = False
+        seed_labels = None
 
         # Step 1: DBSCAN to find core clusters and noise
         dbscan_labels = ClusteringServiceV2._dbscan_cosine(
@@ -104,9 +74,7 @@ class ClusteringServiceV2:
         n_noise = int(np.sum(dbscan_labels == -1))
         logger.info(f"DBSCAN: {n_dbscan_clusters} clusters, {n_noise} noise points from {n} embeddings")
 
-        # Step 1.5: Merge DBSCAN labels with reference seeds
-        # Reference-seeded faces override DBSCAN assignments to ensure
-        # known identities stay anchored.
+        # Step 1.5: reserved no-op block after removing reference seeding
         if has_seeds and seed_labels is not None:
             # Reserve label space: reference labels first (0..R-1),
             # then DBSCAN labels get offset by R

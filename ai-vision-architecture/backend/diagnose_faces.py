@@ -35,11 +35,11 @@ PHOTO_DIR = os.path.join(
 
 
 # ── Inline second-pass filter (avoids importing training_service) ─────
-MIN_FACE_CONFIDENCE  = 0.50
+MIN_FACE_CONFIDENCE  = 0.60
 MIN_FACE_SIZE_PX     = 40
 MIN_FACE_QUALITY     = 0.10
-BLUR_VARIANCE_MIN    = 15.0
-MAX_FACES_PER_IMAGE  = 8
+BLUR_VARIANCE_MIN    = 35.0
+MAX_FACES_PER_IMAGE  = 32
 
 
 def compute_blur(crop):
@@ -103,7 +103,7 @@ def second_pass_filter(faces, image):
         })
 
     # Cap faces per image
-    if len(valid) > MAX_FACES_PER_IMAGE:
+    if MAX_FACES_PER_IMAGE > 0 and len(valid) > MAX_FACES_PER_IMAGE:
         valid.sort(key=lambda f: (f["confidence"], f["quality"]), reverse=True)
         valid = valid[:MAX_FACES_PER_IMAGE]
 

@@ -29,11 +29,15 @@ DB_CONFIG = {
 # PostgreSQL vector columns.
 # -------------------------------------------------------------------
 try:
-    from pgvector.psycopg2 import register_vector
+    from pgvector.psycopg2 import register_vector as _register_vector
     _PGVECTOR_AVAILABLE = True
 except ImportError:
+    _register_vector = None
     _PGVECTOR_AVAILABLE = False
     logger.warning("pgvector Python package not installed. Vector operations will be unavailable. Install with: pip install pgvector")
+
+
+QueryParams = Optional[tuple[Any, ...]]
 
 
 def _adapt_numpy(arr):
@@ -86,7 +90,7 @@ def get_connection():
         raise Exception("Database connection pool not initialized")
 
 
-def _return_connection(conn):
+def _return_connection(conn: Any) -> None:
     """Return a connection to the pool"""
     if connection_pool and conn:
         try:
@@ -113,16 +117,16 @@ def test_connection() -> bool:
         _return_connection(conn)
 
 
-def _register_pgvector(conn):
+def _register_pgvector(conn: Any) -> None:
     """Register pgvector type on a connection if available."""
-    if _PGVECTOR_AVAILABLE:
+    if _PGVECTOR_AVAILABLE and _register_vector is not None:
         try:
-            register_vector(conn)
+            _register_vector(conn)
         except Exception:
             pass  # extension may not be installed in this DB yet
 
 
-def execute_query(query: str, params: tuple = None) -> Optional[List[Dict[str, Any]]]:
+def execute_query(query: str, params: QueryParams = None) -> List[Dict[str, Any]]:
     """
     Execute a SELECT query and return results as list of dictionaries
     """
@@ -144,7 +148,7 @@ def execute_query(query: str, params: tuple = None) -> Optional[List[Dict[str, A
         _return_connection(conn)
 
 
-def execute_insert(query: str, params: tuple = None) -> int:
+def execute_insert(query: str, params: QueryParams = None) -> int:
     """
     Execute an INSERT query and return the last inserted ID.
     The query MUST include 'RETURNING id' at the end.
@@ -162,7 +166,9 @@ def execute_insert(query: str, params: tuple = None) -> int:
         cursor = conn.cursor()
         cursor.execute(q, params or ())
         row = cursor.fetchone()
-        last_id = row[0] if row else None
+        if row is None or row[0] is None:
+            raise RuntimeError("Insert query did not return an id")
+        last_id = int(row[0])
         conn.commit()
         return last_id
     except psycopg2.Error as err:
@@ -176,7 +182,7 @@ def execute_insert(query: str, params: tuple = None) -> int:
         _return_connection(conn)
 
 
-def execute_update(query: str, params: tuple = None) -> int:
+def execute_update(query: str, params: QueryParams = None) -> int:
     """
     Execute an UPDATE/DELETE query and return affected rows
     """
@@ -201,7 +207,7 @@ def execute_update(query: str, params: tuple = None) -> int:
         _return_connection(conn)
 
 
-def execute_many(query: str, params_list: List[tuple]) -> int:
+def execute_many(query: str, params_list: List[tuple[Any, ...]]) -> int:
     """
     Execute a query multiple times with different parameters (bulk insert).
     Uses psycopg2.extras.execute_batch for efficiency.
@@ -231,8 +237,8 @@ class DatabaseTransaction:
     """Context manager for database transactions"""
 
     def __init__(self):
-        self.conn = None
-        self.cursor = None
+        self.conn: Any = None
+        self.cursor: Any = None
 
     def __enter__(self):
         self.conn = get_connection()
@@ -242,6 +248,9 @@ class DatabaseTransaction:
         return self.cursor
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.conn is None:
+            return False
+
         if exc_type is not None:
             self.conn.rollback()
             logger.error(f"Transaction rolled back due to error: {exc_val}")
@@ -255,7 +264,7 @@ class DatabaseTransaction:
         return False  # Don't suppress exceptions
 
 
-def execute_query_safely(query: str, params: tuple = None) -> Optional[List[Dict[str, Any]]]:
+def execute_query_safely(query: str, params: QueryParams = None) -> Optional[List[Dict[str, Any]]]:
     """Execute query with internal error handling"""
     try:
         return execute_query(query, params)
@@ -264,7 +273,7 @@ def execute_query_safely(query: str, params: tuple = None) -> Optional[List[Dict
         return None
 
 
-def execute_update_safely(query: str, params: tuple = None) -> int:
+def execute_update_safely(query: str, params: QueryParams = None) -> int:
     """Execute update with internal error handling"""
     try:
         return execute_update(query, params)

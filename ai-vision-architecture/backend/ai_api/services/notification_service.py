@@ -1,6 +1,7 @@
 import os
 import subprocess
 import logging
+from typing import Optional
 from ai_api.config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
 
 logger = logging.getLogger("notification_service")
@@ -81,7 +82,7 @@ class NotificationService:
             logger.error(f"Error in organizer notification: {e}")
 
     @staticmethod
-    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
+    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: Optional[str] = None):
         try:
             script_path = os.path.join(GENERAL_API_DIR, "invitation_service.js")
             subject = f"You are invited to {event_name}"

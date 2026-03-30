@@ -16,7 +16,6 @@ from ai_api.services.face_service import (
     FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
 )
 from ai_api.services.clustering_service import clustering_service, ClusteringConfigV2
-from ai_api.services.reference_face_service import reference_face_service
 from ai_api.services.notification_service import notification_service
 from ai_api.config import BASE_DIR, EMBEDDING_DIM
 
@@ -26,7 +25,7 @@ MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",        
 DBSCAN_EPS                          = float(os.getenv("DBSCAN_EPS",                      "0.50"))
 DBSCAN_MIN_SAMPLES                  = int(os.getenv("DBSCAN_MIN_SAMPLES",                "2"))
 NOISE_ASSIGNMENT_THRESHOLD          = float(os.getenv("NOISE_ASSIGNMENT_THRESHOLD",      "0.55"))
-KEEP_SINGLETON_CLUSTERS             = os.getenv("KEEP_SINGLETON_CLUSTERS",               "false").strip().lower() in {"1", "true", "yes", "on"}
+KEEP_SINGLETON_CLUSTERS             = os.getenv("KEEP_SINGLETON_CLUSTERS",               "true").strip().lower() in {"1", "true", "yes", "on"}
 ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.40"))
 MAX_EMBEDDINGS_IN_MEMORY            = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY",          "50000"))
 MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             str(DEFAULT_DET_CONFIDENCE_MIN)))
@@ -35,7 +34,7 @@ MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",       
 BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         str(DEFAULT_BLUR_VARIANCE_MIN)))
 MIN_FACE_AREA_RATIO                 = float(os.getenv("MIN_FACE_AREA_RATIO",             str(DEFAULT_FACE_AREA_RATIO_MIN)))
 DUPLICATE_FACE_SIMILARITY_THRESHOLD = float(os.getenv("DUPLICATE_FACE_SIMILARITY_THRESHOLD", "0.95"))
-MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "8"))
+MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "32"))
 
 VALID_EMBEDDING_DIMS = {128, 512}
 if EMBEDDING_DIM > 0:
@@ -355,7 +354,7 @@ class TrainingService:
           3.  Fetch photo list from DB
           4a. Parallel I/O — load images from S3 or local disk
           4b. Sequential face detection + second-pass quality filter
-          5.  DBSCAN + Chinese Whispers + merge clustering (no size guard)
+          5.  Cluster embeddings
           6.  Persist clusters & faces with real confidence scores
           7.  Match registered attendees to clusters
           8.  Notify organizer + attendees
@@ -374,13 +373,8 @@ class TrainingService:
                 raise Exception("Failed to load face models")
 
             # 2b. Load reference faces (optional — improves accuracy if available)
-            ref_loaded = reference_face_service.load()
-            if ref_loaded:
-                logger.info(
-                    f"Reference faces loaded: {len(reference_face_service.person_names)} people, "
-                    f"dim={reference_face_service.embedding_dim}"
-                )
-            else:
+            logger.info("Reference-face seeding removed; running unsupervised clustering")
+            if False:
                 logger.info("No reference faces available — running unsupervised clustering")
 
             # 3. Fetch photos
@@ -521,21 +515,9 @@ class TrainingService:
                     KEEP_SINGLETON_CLUSTERS,
                 )
 
-                # Reference-face seeding (if available)
-                seed_labels = None
-                label_names = None
-                if reference_face_service.is_loaded:
-                    seed_labels, label_names = reference_face_service.seed_labels(
-                        embeddings_array
-                    )
-                    n_seeded = int(np.sum(seed_labels >= 0))
-                    logger.info(f"Reference seeding: {n_seeded}/{len(embeddings_array)} faces pre-assigned")
-
                 labels, centroids = clustering_service.cluster_embeddings(
                     embeddings_array,
                     clustering_config,
-                    reference_seed_labels=seed_labels,
-                    reference_label_names=label_names,
                 )
 
                 valid_cluster_labels = labels[labels >= 0]

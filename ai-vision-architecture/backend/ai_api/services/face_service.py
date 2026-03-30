@@ -4,26 +4,38 @@ import cv2
 import logging
 import numpy as np
 from PIL import Image
-from typing import Dict, List, Optional, Tuple, Any
+from typing import Dict, List, Optional, Tuple, Any, Iterable
 
 logger = logging.getLogger("face_service_v2")
+
+_PIL_RESAMPLING = getattr(Image, "Resampling", None)
+RESAMPLE_BILINEAR = getattr(_PIL_RESAMPLING, "BILINEAR", getattr(Image, "BILINEAR", 2))
 
 # ---------------------------------------------------------------------------
 # Tunable thresholds — change here, nowhere else
 # ---------------------------------------------------------------------------
-DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.65"))
-FACE_SIZE_MIN_PX          = int(os.getenv("FACE_MIN_SIZE_PX", "56"))
-BLUR_VARIANCE_MIN         = float(os.getenv("FACE_BLUR_VARIANCE_MIN", "60.0"))
+DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.60"))
+FACE_SIZE_MIN_PX          = int(os.getenv("FACE_MIN_SIZE_PX", "40"))
+BLUR_VARIANCE_MIN         = float(os.getenv("FACE_BLUR_VARIANCE_MIN", "35.0"))
 FACE_ANGLE_MAX_DEG        = float(os.getenv("FACE_ANGLE_MAX_DEG", "40.0"))
 BRIGHTNESS_MIN            = float(os.getenv("FACE_BRIGHTNESS_MIN", "50.0"))
 BRIGHTNESS_MAX            = float(os.getenv("FACE_BRIGHTNESS_MAX", "220.0"))
 ASPECT_RATIO_MAX          = float(os.getenv("FACE_ASPECT_RATIO_MAX", "2.5"))
-FACE_AREA_RATIO_MIN       = float(os.getenv("FACE_AREA_RATIO_MIN", "0.0015"))
-GRAY_STD_MIN              = float(os.getenv("FACE_GRAY_STD_MIN", "18.0"))
+FACE_AREA_RATIO_MIN       = float(os.getenv("FACE_AREA_RATIO_MIN", "0.0010"))
+GRAY_STD_MIN              = float(os.getenv("FACE_GRAY_STD_MIN", "14.0"))
 SKIN_FRACTION_MIN         = float(os.getenv("FACE_SKIN_FRACTION_MIN", "0.12"))
 CENTER_SKIN_FRACTION_MIN  = float(os.getenv("FACE_CENTER_SKIN_FRACTION_MIN", "0.08"))
 DEDUP_SIM_THRESHOLD       = float(os.getenv("FACE_DEDUP_SIM_THRESHOLD", "0.95"))
-MAX_FACES_PER_IMAGE       = int(os.getenv("MAX_FACES_PER_IMAGE", "8"))
+MAX_FACES_PER_IMAGE       = int(os.getenv("MAX_FACES_PER_IMAGE", "32"))
+CARTOON_EDGE_DENSITY_MIN  = float(os.getenv("FACE_CARTOON_EDGE_DENSITY_MIN", "0.08"))
+CARTOON_EDGE_DENSITY_MAX  = float(os.getenv("FACE_CARTOON_EDGE_DENSITY_MAX", "0.13"))
+CARTOON_SAT_MEAN_MAX      = float(os.getenv("FACE_CARTOON_SAT_MEAN_MAX", "60.0"))
+CARTOON_TOP3_SHARE_MIN    = float(os.getenv("FACE_CARTOON_TOP3_SHARE_MIN", "0.48"))
+CARTOON_FLAT_RATIO_MIN    = float(os.getenv("FACE_CARTOON_FLAT_RATIO_MIN", "0.50"))
+CARTOON_CONTEXT_PAD_RATIO = float(os.getenv("FACE_CARTOON_CONTEXT_PAD_RATIO", "0.50"))
+CARTOON_CTX_FLAT_MIN      = float(os.getenv("FACE_CARTOON_CTX_FLAT_MIN", "0.48"))
+CARTOON_CTX_EDGE_MAX      = float(os.getenv("FACE_CARTOON_CTX_EDGE_MAX", "0.09"))
+CARTOON_CTX_TOP3_MIN      = float(os.getenv("FACE_CARTOON_CTX_TOP3_MIN", "0.45"))
 
 
 class FaceServiceV2:
@@ -113,9 +125,8 @@ class FaceServiceV2:
         # Dedup within the same image
         valid = self._dedup_within_image(valid)
 
-        # Cap per image
-        valid = sorted(valid, key=lambda f: f["quality"], reverse=True)[:MAX_FACES_PER_IMAGE]
-        return valid
+        # Keep an optional safety cap for very dense crowd shots.
+        return self._limit_faces(valid)
 
     def get_embedding(self, image: np.ndarray) -> Optional[Dict[str, Any]]:
         """Legacy single-face wrapper — returns best face or None."""
@@ -129,7 +140,10 @@ class FaceServiceV2:
     # ------------------------------------------------------------------
 
     def _detect_insightface(self, bgr: np.ndarray) -> List[Dict]:
-        faces = self._app.get(bgr)
+        app = self._app
+        if app is None:
+            return []
+        faces = app.get(bgr)
         results = []
         for f in faces:
             x1, y1, x2, y2 = f.bbox.astype(int)
@@ -157,16 +171,34 @@ class FaceServiceV2:
 
     def _detect_facenet(self, bgr: np.ndarray) -> List[Dict]:
         import torch
+        mtcnn = self._mtcnn
+        resnet = self._resnet
+        device = self._device
+        if mtcnn is None or resnet is None or device is None:
+            return []
+
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         pil = Image.fromarray(rgb)
-        boxes, probs, points = self._mtcnn.detect(pil, landmarks=True)
+        detect_output = mtcnn.detect(pil, landmarks=True)
+        if not isinstance(detect_output, tuple):
+            return []
+        if len(detect_output) == 3:
+            boxes, probs, points = detect_output
+        elif len(detect_output) == 2:
+            boxes, probs = detect_output
+            points = None
+        else:
+            return []
         if boxes is None:
+            return []
+        if probs is None:
             return []
 
         results = []
         arr = np.array(pil)
         h_img, w_img = arr.shape[:2]
-        for box, prob, kps in zip(boxes, probs, points or [None] * len(boxes)):
+        point_items: Iterable[Any] = points if points is not None else [None] * len(boxes)
+        for box, prob, kps in zip(boxes, probs, point_items):
             if prob is None or prob < DET_CONFIDENCE_MIN:
                 continue
             x1, y1, x2, y2 = [int(v) for v in box]
@@ -181,11 +213,11 @@ class FaceServiceV2:
             face_crop = arr[fy1:fy2, fx1:fx2]
             if face_crop.size == 0:
                 continue
-            face_pil = Image.fromarray(face_crop).resize((160, 160), Image.BILINEAR)
+            face_pil = Image.fromarray(face_crop).resize((160, 160), RESAMPLE_BILINEAR)
             tensor = torch.FloatTensor(np.array(face_pil).transpose(2, 0, 1)).unsqueeze(0)
             tensor = (tensor - 127.5) / 128.0
             with torch.no_grad():
-                emb = self._resnet(tensor.to(self._device)).detach().cpu().numpy()[0]
+                emb = resnet(tensor.to(device)).detach().cpu().numpy()[0]
             emb = emb / (np.linalg.norm(emb) + 1e-10)
 
             angle = self._landmark_angle(kps) if kps is not None else {"yaw": 0, "pitch": 0, "roll": 0}
@@ -253,7 +285,7 @@ class FaceServiceV2:
             if self._landmark_geometry_invalid(landmarks, face["bbox"]):
                 return "bad_landmarks"
 
-            if self._is_cartoon_or_non_face(crop):
+            if self._is_cartoon_or_non_face(crop, bgr, face["bbox"]):
                 return "cartoon_or_non_face"
 
         # 7. Face angle
@@ -266,7 +298,12 @@ class FaceServiceV2:
 
         return None  # passed all checks
 
-    def _is_cartoon_or_non_face(self, crop_bgr: np.ndarray) -> bool:
+    def _is_cartoon_or_non_face(
+        self,
+        crop_bgr: np.ndarray,
+        full_bgr: Optional[np.ndarray] = None,
+        bbox: Optional[List[int]] = None,
+    ) -> bool:
         """
         Heuristic cartoon/non-face detector.
         Real faces have rich edge patterns and non-uniform color.
@@ -300,7 +337,103 @@ class FaceServiceV2:
         if skin_fraction < SKIN_FRACTION_MIN or center_skin_fraction < CENTER_SKIN_FRACTION_MIN:
             return True  # less than 8% skin pixels → not a face
 
+        if full_bgr is not None and bbox is not None and self._matches_poster_art_pattern(crop_bgr, full_bgr, bbox):
+            return True
+
         return False
+
+    def _matches_poster_art_pattern(
+        self,
+        crop_bgr: np.ndarray,
+        full_bgr: np.ndarray,
+        bbox: List[int],
+    ) -> bool:
+        if crop_bgr is None or crop_bgr.size == 0 or full_bgr is None or full_bgr.size == 0:
+            return False
+
+        crop_gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+        crop_hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+        crop_flat_ratio = self._flat_region_ratio(crop_gray)
+        crop_edge_density = self._edge_density(crop_gray)
+        crop_sat_mean = float(np.mean(crop_hsv[:, :, 1]))
+        crop_top3_share = self._top_quantized_color_fraction(crop_bgr)
+
+        crop_looks_drawn = (
+            crop_flat_ratio > CARTOON_FLAT_RATIO_MIN
+            and CARTOON_EDGE_DENSITY_MIN < crop_edge_density < CARTOON_EDGE_DENSITY_MAX
+            and crop_sat_mean < CARTOON_SAT_MEAN_MAX
+            and crop_top3_share > CARTOON_TOP3_SHARE_MIN
+        )
+        if not crop_looks_drawn:
+            return False
+
+        expanded = self._expanded_crop(full_bgr, bbox, CARTOON_CONTEXT_PAD_RATIO)
+        if expanded is None or expanded.size == 0:
+            return False
+
+        expanded_gray = cv2.cvtColor(expanded, cv2.COLOR_BGR2GRAY)
+        expanded_flat_ratio = self._flat_region_ratio(expanded_gray)
+        expanded_edge_density = self._edge_density(expanded_gray)
+        expanded_top3_share = self._top_quantized_color_fraction(expanded)
+
+        return (
+            expanded_flat_ratio > CARTOON_CTX_FLAT_MIN
+            and expanded_edge_density < CARTOON_CTX_EDGE_MAX
+            and expanded_top3_share > CARTOON_CTX_TOP3_MIN
+        )
+
+    @staticmethod
+    def _edge_density(gray: np.ndarray) -> float:
+        if gray is None or gray.size == 0:
+            return 0.0
+        edges = cv2.Canny(gray, 50, 150)
+        return float(np.mean(edges > 0))
+
+    @staticmethod
+    def _flat_region_ratio(gray: np.ndarray, kernel_size: int = 5, std_threshold: float = 6.0) -> float:
+        if gray is None or gray.size == 0:
+            return 0.0
+        gray_f = gray.astype(np.float32)
+        mean = cv2.blur(gray_f, (kernel_size, kernel_size))
+        mean_sq = cv2.blur(gray_f * gray_f, (kernel_size, kernel_size))
+        local_var = np.maximum(mean_sq - (mean * mean), 0.0)
+        local_std = np.sqrt(local_var)
+        return float(np.mean(local_std < std_threshold))
+
+    @staticmethod
+    def _top_quantized_color_fraction(crop_bgr: np.ndarray, bins_per_channel: int = 8, top_k: int = 3) -> float:
+        if crop_bgr is None or crop_bgr.size == 0:
+            return 0.0
+        step = max(1, 256 // bins_per_channel)
+        quantized = np.clip(crop_bgr.astype(np.int32) // step, 0, bins_per_channel - 1)
+        flat_codes = (
+            quantized[:, :, 0]
+            + bins_per_channel * quantized[:, :, 1]
+            + (bins_per_channel * bins_per_channel) * quantized[:, :, 2]
+        ).reshape(-1)
+        counts = np.bincount(flat_codes, minlength=bins_per_channel ** 3)
+        top_count = int(np.sum(np.sort(counts)[-top_k:]))
+        return float(top_count) / max(flat_codes.size, 1)
+
+    @staticmethod
+    def _expanded_crop(full_bgr: np.ndarray, bbox: List[int], pad_ratio: float) -> Optional[np.ndarray]:
+        if full_bgr is None or full_bgr.size == 0 or len(bbox) != 4:
+            return None
+
+        x, y, w, h = [int(v) for v in bbox]
+        if w <= 0 or h <= 0:
+            return None
+
+        pad_x = int(round(w * pad_ratio))
+        pad_y = int(round(h * pad_ratio))
+        img_h, img_w = full_bgr.shape[:2]
+        x1 = max(0, x - pad_x)
+        y1 = max(0, y - pad_y)
+        x2 = min(img_w, x + w + pad_x)
+        y2 = min(img_h, y + h + pad_y)
+        if x2 <= x1 or y2 <= y1:
+            return None
+        return full_bgr[y1:y2, x1:x2]
 
     @staticmethod
     def _skin_fraction(hsv: np.ndarray) -> float:
@@ -367,6 +500,11 @@ class FaceServiceV2:
             if not is_dup:
                 kept.append(face)
         return kept
+
+    @staticmethod
+    def _limit_faces(faces: List[Dict]) -> List[Dict]:
+        ranked = sorted(faces, key=lambda f: f["quality"], reverse=True)
+        return ranked if MAX_FACES_PER_IMAGE <= 0 else ranked[:MAX_FACES_PER_IMAGE]
 
     # ------------------------------------------------------------------
     # Angle helpers

@@ -7,7 +7,7 @@ import Navbar from './components/layout/NavbarNew';
 
 // Pages
 import SingleEventLanding from './pages/SingleEventLanding';
-import ConsoleLandingPage from './pages/ConsoleLandingPage';
+import LandingPage from './pages/LandingPage';
 import EventRegistration from './pages/EventRegistration';
 import AttendeeRegistration from './pages/AttendeeRegistration';
 import AttendeeAccess from './pages/AttendeeAccess';
@@ -143,8 +143,8 @@ function App() {
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/" element={<ConsoleLandingPage />} />
-        <Route path="/index.html" element={<ConsoleLandingPage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/index.html" element={<LandingPage />} />
         <Route path="/events" element={<Navigate to="/" replace />} />
         <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
         <Route path="/clustering-demo" element={<ClusteringDemoPage />} />
