@@ -56,6 +56,17 @@ from ai_api.services.sqs_worker import sqs_worker
 
 @app.on_event("startup")
 async def startup_event():
+    # Log device info
+    if torch.cuda.is_available():
+        gpu_name = torch.cuda.get_device_name(0)
+        vram_gb = torch.cuda.get_device_properties(0).total_mem / (1024 ** 3)
+        cuda_version = torch.version.cuda or "unknown"
+        compute_cap = torch.cuda.get_device_capability(0)
+        logger.info(f"🟢 GPU DETECTED: {gpu_name} | VRAM: {vram_gb:.1f} GB | CUDA: {cuda_version} | Compute: {compute_cap[0]}.{compute_cap[1]}")
+    else:
+        logger.warning("🔴 NO GPU DETECTED — running on CPU. Face detection and clustering will be slower.")
+
+    logger.info(f"PyTorch version: {torch.__version__} | Device: {'cuda' if torch.cuda.is_available() else 'cpu'}")
     logger.info("Initializing background SQS worker thread...")
     sqs_worker.start()
 
