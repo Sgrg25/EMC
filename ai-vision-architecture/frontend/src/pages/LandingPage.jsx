@@ -113,7 +113,7 @@ function LandingPage() {
                         Our AI-powered solution lets organizers share photos effortlessly {<br />} while attendees discover their best moments in seconds.
                     </p>
                     <div className="landing-hero-bottom-row">
-                        <button className="cta-primary" onClick={() => navigate('/event-registration')}>Organize Event</button>
+                        <button className="cta-primary" onClick={() => navigate('/organizer/login')}>Organize Event</button>
                         <div className="landing-hero-socials">
                             <Facebook size={16} />
                             <Linkedin size={16} />

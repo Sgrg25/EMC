@@ -80,7 +80,7 @@ function EventLandingPage() {
                         position: 'relative'
                     }}>
                         <button
-                            onClick={() => navigate('/organizer/events')}
+                            onClick={() => navigate('/organizer/login')}
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '8px',
                                 padding: '0.6rem 1.2rem',

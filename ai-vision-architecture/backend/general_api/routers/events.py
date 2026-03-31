@@ -157,6 +157,16 @@ async def get_event_by_id(event_id: int):
 
 @router.delete("/{event_id}")
 async def delete_event(event_id: int):
+    # Delete folder from S3
+    bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
+    prefix = f"uploads/{event_id}/"
+    try:
+        from general_api.services.s3_service import delete_folder_from_s3
+        delete_folder_from_s3(bucket_name, prefix)
+        logger.info(f"Deleted S3 folder {prefix} for event {event_id}")
+    except Exception as e:
+        logger.error(f"Error deleting S3 folder for event {event_id}: {e}")
+
     # Logic from face_api.py (already analyzed)
     execute_update("DELETE FROM events WHERE id = %s", (event_id,))
     return {"status": "success", "message": f"Event {event_id} deleted"}

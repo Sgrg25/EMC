@@ -415,39 +415,12 @@ const PhotoClusteringPage = () => {
         </div>
 
         <StandardCard>
-          {/* Event Selector */}
-          <div style={{ marginBottom: '2.5rem' }}>
-            <label style={{ display: 'block', color: '#475569', fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.75rem' }}>Select Event to Process</label>
-            <div style={{ position: 'relative' }}>
-              <select
-                value={selectedEventId}
-                onChange={(e) => setSelectedEventId(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  paddingRight: '2.5rem',
-                  background: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '12px',
-                  color: '#1E293B',
-                  fontSize: '1rem',
-                  outline: 'none',
-                  appearance: 'none',
-                  cursor: 'pointer',
-                  fontWeight: '500',
-                  transition: 'border-color 0.2s'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#6366F1'}
-                onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
-              >
-                <option value="">Choose an event...</option>
-                {events.map(e => (
-                  <option key={e.id} value={e.id}>{e.name}</option>
-                ))}
-              </select>
-              <ChevronRight size={20} color="#64748B" style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%) rotate(90deg)', pointerEvents: 'none' }} />
+          {/* Selected Event Display */}
+          {selectedEvent && (
+            <div style={{ marginBottom: '2.5rem', padding: '1.25rem', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0', color: '#1E293B', fontWeight: '700', fontSize: '1.1rem', textAlign: 'center', boxShadow: '0 2px 4px -1px rgba(0,0,0,0.02)' }}>
+               {selectedEvent.name}
             </div>
-          </div>
+          )}
 
           {/* Stats Grid with Skeleton State */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '2.5rem' }}>
