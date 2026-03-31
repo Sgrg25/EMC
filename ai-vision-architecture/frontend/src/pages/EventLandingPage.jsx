@@ -178,7 +178,7 @@ function EventLandingPage() {
                                 No more manual sorting. Just pure, AI-driven magic.
                             </p>
                             <div className="hero-buttons">
-                                <button className="btn-primary" onClick={() => navigate('/event-registration')}>
+                                <button className="btn-primary" onClick={() => navigate('/create')}>
                                     Start Registration
                                 </button>
                                 <button className="btn-secondary" onClick={() => document.getElementById('showcase').scrollIntoView({ behavior: 'smooth' })}>

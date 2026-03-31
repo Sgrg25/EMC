@@ -18,12 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ToastProvider>
       <Router>
-        <Routes>
-          <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
-          <Route path="/clusters/:eventId" element={<ClusterGrid />} />
-          <Route path="/cluster/:clusterId" element={<ClusterViewer />} />
-          <Route path="/*" element={<App />} />
-        </Routes>
+        <App />
       </Router>
     </ToastProvider>
   </React.StrictMode>
