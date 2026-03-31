@@ -35,6 +35,8 @@ import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 import CollectionPage from './pages/CollectionPage';
 import CollectionCinematicPage from './pages/CollectionCinematicPage';
+import CollectionFlibbook from './pages/CollectionFlibbook';
+import CollectionFlibbookCoverPage from './pages/CollectionFlibbookCoverPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // Navbar is always visible unless showNavbar is false.
@@ -112,6 +114,10 @@ function App() {
         <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
         <Route path="/collection" element={<CollectionPage />} />
         <Route path="/collection/cinematic" element={<CollectionCinematicPage />} />
+        <Route path="/collection/flibbook" element={<CollectionFlibbook />} />
+        <Route path="/collection/flibbook/view" element={<CollectionFlibbookCoverPage />} />
+        <Route path="/collection/flipbook" element={<CollectionFlibbook />} />
+        <Route path="/collection/flipbook/view" element={<CollectionFlibbookCoverPage />} />
 
         {/* Organizer Routes */}
         {/* Organizer Routes */}

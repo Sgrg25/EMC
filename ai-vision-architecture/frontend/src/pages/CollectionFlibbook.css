@@ -1,0 +1,581 @@
+@import url('https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --flibbook-orange: #f8811e;
+  --flibbook-light-orange: #ffbf87;
+  --flibbook-black: #000000;
+  --flibbook-gray: #848282;
+  --flibbook-bg: #ececec;
+  --flibbook-white: #ffffff;
+}
+
+.flibbook-page-root {
+  min-height: 100vh;
+  background: #ffffff;
+  color: var(--flibbook-black);
+  font-family: 'Reddit Sans', sans-serif;
+}
+
+.flibbook-shell {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 8px 40px 36px;
+}
+
+.flibbook-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.flibbook-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.flibbook-home-pill {
+  width: 99px;
+  height: 32px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--flibbook-orange);
+  color: var(--flibbook-white);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.flibbook-content-area {
+  margin-top: 14px;
+  position: relative;
+}
+
+.flibbook-header-block {
+  position: relative;
+}
+
+.flibbook-event-pill {
+  width: 240px;
+  height: 38px;
+  border-radius: 50px;
+  border: 1px solid #111111;
+  background: var(--flibbook-white);
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 26px;
+}
+
+.flibbook-avatar-pill {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid var(--flibbook-white);
+  background: #c4c4c4;
+  color: var(--flibbook-black);
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 8px;
+  right: 4px;
+}
+
+.flibbook-rule-row {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.flibbook-rule-label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.flibbook-rule-line {
+  height: 1px;
+  background: var(--flibbook-gray);
+}
+
+.flibbook-panel {
+  margin-top: 16px;
+  border: 1px solid var(--flibbook-light-orange);
+  border-radius: 20px;
+  background: transparent;
+}
+
+.flibbook-panel-header-row {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--flibbook-light-orange);
+}
+
+.flibbook-panel-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.flibbook-panel-badge {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--flibbook-white);
+  background: #f6a562;
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+
+.flibbook-panel-body {
+  padding: 20px 12px;
+  display: grid;
+  grid-template-columns: 337px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.flibbook-big-card {
+  height: 307px;
+  border-radius: 10px;
+  border: 0;
+  background: #cfc3c3;
+  position: relative;
+  color: var(--flibbook-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-size: cover;
+  background-position: center;
+}
+
+.flibbook-big-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  background: #9f9797;
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+}
+
+.flibbook-big-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.flibbook-big-card-text {
+  max-width: 220px;
+  text-align: center;
+  font-size: 39px;
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+.flibbook-big-card-count {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-size: 16px;
+  color: #efefef;
+}
+
+.flibbook-right-column {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 14px;
+}
+
+.flibbook-thumb-row {
+  display: grid;
+  grid-template-columns: repeat(6, 119px);
+  gap: 10px;
+}
+
+.flibbook-thumb {
+  width: 119px;
+  height: 100px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  padding: 0;
+  background: #d9d9d9;
+  cursor: pointer;
+}
+
+.flibbook-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.flibbook-thumb-active {
+  border-color: var(--flibbook-orange);
+}
+
+.flibbook-nav-row {
+  display: grid;
+  grid-template-columns: 104px 56px 1fr 104px;
+  align-items: center;
+  gap: 12px;
+}
+
+.flibbook-nav-btn {
+  width: 104px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--flibbook-light-orange);
+  background: var(--flibbook-orange);
+  color: var(--flibbook-white);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.flibbook-page-index {
+  margin: 0;
+  font-size: 32px;
+  color: #555555;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+}
+
+.flibbook-progress-track {
+  height: 5px;
+  border-radius: 5px;
+  background: #7c7c7c;
+  overflow: hidden;
+}
+
+.flibbook-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--flibbook-orange);
+}
+
+.flibbook-bottom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.flibbook-autoflip-btn {
+  width: 169px;
+  height: 43px;
+  border-radius: 10px;
+  border: 1px solid var(--flibbook-light-orange);
+  background: var(--flibbook-orange);
+  color: var(--flibbook-white);
+  font-size: 22px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.flibbook-autoflip-btn-active {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.flibbook-speed-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.flibbook-speed-label {
+  font-size: 12px;
+  color: #000000;
+  margin-right: 3px;
+}
+
+.flibbook-speed-btn {
+  width: 81px;
+  height: 27px;
+  border-radius: 5px;
+  border: 1px solid var(--flibbook-light-orange);
+  background: var(--flibbook-orange);
+  color: var(--flibbook-white);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.flibbook-speed-btn-active {
+  filter: brightness(0.85);
+}
+
+.flibbook-download-wrap {
+  margin-top: 36px;
+  display: flex;
+  justify-content: center;
+}
+
+.flibbook-download-btn {
+  width: 267px;
+  height: 47px;
+  border-radius: 50px;
+  border: 2px solid #ffffff;
+  background: var(--flibbook-orange);
+  color: var(--flibbook-white);
+  font-size: 20px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: -4px 4px 15px 0 #00000066;
+}
+
+.flibbook-content-area {
+  margin-top: 14px;
+  position: relative;
+}
+
+.flibbook-download-overlay {
+  position: absolute;
+  inset: 0;
+  background: #00000088;
+  z-index: 40;
+  pointer-events: auto;
+  border-radius: 20px;
+}
+
+.flibbook-download-popup {
+  width: 384px;
+  height: 96px;
+  border-radius: 10px;
+  border: 1px solid #0b9f0b;
+  background: #ffffff;
+  position: absolute;
+  top: 95px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.flibbook-download-check {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #0b9f0b;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.flibbook-download-title {
+  margin: 0;
+  color: #0b9f0b;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.flibbook-download-message {
+  margin: 6px 0 0;
+  color: #0b9f0b;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (max-width: 1360px) {
+  .flibbook-shell {
+    padding: 8px 16px 28px;
+  }
+
+  .flibbook-panel-title {
+    font-size: 28px;
+  }
+
+  .flibbook-panel-body {
+    grid-template-columns: 300px 1fr;
+  }
+
+  .flibbook-big-card {
+    height: 284px;
+  }
+
+  .flibbook-big-card-text {
+    font-size: 34px;
+  }
+
+  .flibbook-thumb-row {
+    grid-template-columns: repeat(6, minmax(90px, 1fr));
+  }
+
+  .flibbook-thumb {
+    width: 100%;
+    height: 84px;
+  }
+
+  .flibbook-nav-btn {
+    font-size: 20px;
+  }
+
+  .flibbook-page-index {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 1020px) {
+  .flibbook-panel-body {
+    grid-template-columns: 1fr;
+  }
+
+  .flibbook-big-card {
+    width: 100%;
+    height: 260px;
+  }
+
+  .flibbook-big-card-text {
+    font-size: 30px;
+  }
+
+  .flibbook-thumb-row {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .flibbook-thumb {
+    height: 100px;
+  }
+
+  .flibbook-nav-row {
+    grid-template-columns: 1fr;
+  }
+
+  .flibbook-nav-btn {
+    width: 100%;
+  }
+
+  .flibbook-progress-track {
+    width: 100%;
+  }
+
+  .flibbook-bottom-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .flibbook-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .flibbook-home-pill {
+    width: 86px;
+    font-size: 11px;
+  }
+
+  .flibbook-event-pill {
+    width: 200px;
+    margin-bottom: 20px;
+  }
+
+  .flibbook-avatar-pill {
+    width: 44px;
+    height: 44px;
+    top: 0;
+  }
+
+  .flibbook-rule-row {
+    margin-top: 22px;
+    gap: 10px;
+  }
+
+  .flibbook-panel-title {
+    font-size: 24px;
+  }
+
+  .flibbook-panel-header-row {
+    height: 64px;
+  }
+
+  .flibbook-big-card {
+    height: 220px;
+  }
+
+  .flibbook-big-card-text {
+    font-size: 24px;
+    max-width: 180px;
+  }
+
+  .flibbook-thumb {
+    height: 88px;
+  }
+
+  .flibbook-autoflip-btn {
+    width: 100%;
+  }
+
+  .flibbook-speed-wrap {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .flibbook-speed-btn {
+    width: calc(33.33% - 4px);
+  }
+
+  .flibbook-download-btn {
+    width: 100%;
+    max-width: 267px;
+  }
+
+  .flibbook-download-popup {
+    width: calc(100% - 20px);
+    right: 10px;
+    left: 10px;
+    top: 78px;
+  }
+
+  .flibbook-download-title {
+    font-size: 24px;
+  }
+}

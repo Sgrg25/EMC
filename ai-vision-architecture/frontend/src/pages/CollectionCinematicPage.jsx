@@ -99,16 +99,39 @@ const CollectionCinematicPage = () => {
           </section>
 
           <section className="cinematic-template-grid">
-            {templateCards.map((card) => (
-              <article className="cinematic-template-card" key={card.id}>
-                <div className={`cinematic-template-image-wrap ${card.isNoisy ? 'noisy-card' : ''}`}>
-                  <img src={card.src} alt={card.title} className="cinematic-template-image" />
-                  {card.badge && <span className="cinematic-card-badge">{card.badge}</span>}
-                </div>
-                <h3 className="cinematic-card-title">{card.title}</h3>
-                <p className="cinematic-card-subtitle">{card.subtitle}</p>
-              </article>
-            ))}
+            {templateCards.map((card) => {
+              const isFlipbookCard = card.id === 2;
+
+              const openFlipbook = () => {
+                navigate('/collection/flibbook');
+              };
+
+              const handleTemplateKeyDown = (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  openFlipbook();
+                }
+              };
+
+              return (
+                <article
+                  className={`cinematic-template-card ${isFlipbookCard ? 'cinematic-template-card-clickable' : ''}`}
+                  key={card.id}
+                  onClick={isFlipbookCard ? openFlipbook : undefined}
+                  onKeyDown={isFlipbookCard ? handleTemplateKeyDown : undefined}
+                  role={isFlipbookCard ? 'button' : undefined}
+                  tabIndex={isFlipbookCard ? 0 : undefined}
+                  aria-label={isFlipbookCard ? 'Open flipbook page' : undefined}
+                >
+                  <div className={`cinematic-template-image-wrap ${card.isNoisy ? 'noisy-card' : ''}`}>
+                    <img src={card.src} alt={card.title} className="cinematic-template-image" />
+                    {card.badge && <span className="cinematic-card-badge">{card.badge}</span>}
+                  </div>
+                  <h3 className="cinematic-card-title">{card.title}</h3>
+                  <p className="cinematic-card-subtitle">{card.subtitle}</p>
+                </article>
+              );
+            })}
           </section>
 
           <section className="cinematic-video-section">

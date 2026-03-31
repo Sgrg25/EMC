@@ -134,6 +134,15 @@
   overflow: hidden;
 }
 
+.cinematic-template-card-clickable {
+  cursor: pointer;
+}
+
+.cinematic-template-card-clickable:focus-visible {
+  outline: 2px solid var(--cinematic-orange);
+  outline-offset: 2px;
+}
+
 .cinematic-template-image-wrap {
   width: 228px;
   height: 133px;
