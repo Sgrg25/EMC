@@ -6,20 +6,11 @@ import numpy as np
 from datetime import datetime
 from PIL import Image
 
-# For absolute imports to work via sys.path set in main.py
-try:
-    from database import execute_query, execute_insert, execute_update
-    from services.face_service import face_service
-    from services.clustering_service import clustering_service
-    from services.notification_service import notification_service
-    from config import BASE_DIR
-except ImportError:
-    # Fallback for direct script execution or testing
-    from .database import execute_query, execute_insert, execute_update
-    from .services.face_service import face_service
-    from .services.clustering_service import clustering_service
-    from .services.notification_service import notification_service
-    from .config import BASE_DIR
+from ai_api.database import execute_query, execute_insert, execute_update
+from ai_api.services.face_service import face_service
+from ai_api.services.clustering_service import clustering_service
+from ai_api.services.notification_service import notification_service
+from ai_api.config import BASE_DIR
 
 logger = logging.getLogger("training_service")
 
@@ -219,7 +210,7 @@ class TrainingService:
                     notification_service.send_organizer_processing_complete(
                         creator_email,
                         event_name,
-                        f"https://events.digitalnexusai.com/organizer/dashboard"
+                        f"http://localhost:5173/organizer/dashboard"
                     )
                     
                     # Notify the specified owner if they are different from the creator
@@ -227,7 +218,7 @@ class TrainingService:
                         notification_service.send_organizer_processing_complete(
                             owner_email,
                             event_name,
-                            f"https://events.digitalnexusai.com/organizer/dashboard"
+                            f"http://localhost:5173/organizer/dashboard"
                         )
             except Exception as e:
                 logger.error(f"Failed to notify organizer: {e}")
@@ -284,7 +275,7 @@ class TrainingService:
                             attendee['email'],
                             attendee['name'],
                             event_name,
-                            f"https://events.digitalnexusai.com/attendee/dashboard/attendee-{attendee['id']}?eventId={event_id}",
+                            f"http://localhost:5173/attendee/dashboard/attendee-{attendee['id']}?eventId={event_id}",
                             has_matches
                         )
             except Exception as e:

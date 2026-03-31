@@ -6,11 +6,11 @@
 import nodemailer from 'nodemailer';
 
 const SMTP_CONFIG = {
-    host: 'mail.digitalnexusai.com',
+    host: 'localhost',
     port: 587,
     secure: false,
     auth: {
-        user: 'admissions@digitalnexusai.com',
+        user: 'test@localhost',
         pass: 'Nanite12#',
     },
 };
@@ -19,7 +19,7 @@ async function sendEventCreationNotification(recipientEmail, eventName, date, ti
     // Determine the environment and construct the base URL dynamically if not provided
     const isProd = process.env.NODE_ENV === 'production';
     const protocol = isProd ? 'https' : 'http';
-    const host = process.env.FRONTEND_DOMAIN || (isProd ? 'events.digitalnexusai.com' : 'localhost:5173');
+    const host = process.env.FRONTEND_DOMAIN || (isProd ? 'localhost:5173' : 'localhost:5173');
     const baseUrl = `${protocol}://${host}`;
 
     // Default dashboard URL if not explicitly provided

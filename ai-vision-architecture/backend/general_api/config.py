@@ -1,7 +1,8 @@
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+GENERAL_API_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(GENERAL_API_DIR, '.env'))
 
 # API Configuration
 API_TITLE = "Event Management Company API"
@@ -15,13 +16,13 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DB_NAME = os.getenv("DB_NAME", "digitalnexusai_emc_db")
 
 # SMTP / Email Configuration
-SMTP_SERVER = os.getenv("SMTP_SERVER", "mail.digitalnexusai.com")
+SMTP_SERVER = os.getenv("SMTP_SERVER", "localhost")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-MAIL_USERNAME = os.getenv("MAIL_USERNAME", "admissions@digitalnexusai.com")
+MAIL_USERNAME = os.getenv("MAIL_USERNAME", "test@localhost")
 MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "Nanite12#")
 
 # Frontend URL
-FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 # Clustering Thresholds
 CLUSTERING_THRESHOLD = 0.55

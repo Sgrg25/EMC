@@ -12,12 +12,9 @@ from dotenv import load_dotenv
 from typing import Optional, List, Dict, Any
 import logging
 
-# Load environment variables from db/.env
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-env_path = os.path.join(project_root, 'db', '.env')
+GENERAL_API_DIR = os.path.dirname(os.path.abspath(__file__))
+env_path = os.path.join(GENERAL_API_DIR, '.env')
 load_dotenv(env_path)
-# Also load from project root .env
-load_dotenv(os.path.join(project_root, '.env'))
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +23,7 @@ DB_CONFIG = {
     'host': os.getenv('DB_HOST', 'localhost'),
     'port': int(os.getenv('DB_PORT', 5432)),
     'user': os.getenv('DB_USER', 'postgres'),
-    'password': os.getenv('DB_PASSWORD', 'postgres'),
+    'password': os.getenv('DB_PASSWORD', 'Nanite'),
     'dbname': os.getenv('DB_NAME', 'digitalnexusai_emc_db'),
 }
 

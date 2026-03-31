@@ -9,11 +9,11 @@ import uuid
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import BASE_DIR, FRONTEND_URL
-from database import execute_query, execute_insert, execute_update
+from general_api.config import BASE_DIR, FRONTEND_URL
+from general_api.database import execute_query, execute_insert, execute_update
 import numpy as np
 import cv2
-from services.face_service import face_service
+from general_api.services.face_service import face_service
 
 logger = logging.getLogger("attendees_router")
 
@@ -230,7 +230,7 @@ async def upload_attendee_photos(
         
         logger.info(photo_data_batch)
         if photo_data_batch:
-            from ..database import execute_many
+            from general_api.database import execute_many
             execute_many(
                 "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date, attendee_id) VALUES (%s, NULL, %s, 's3', %s, %s, %s, %s, %s)",
                 photo_data_batch

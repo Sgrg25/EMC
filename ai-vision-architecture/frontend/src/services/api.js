@@ -5,8 +5,8 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const API_BASE = 'https://api.digitalnexusai.com';
-const AI_API_BASE = 'https://aiapi.digitalnexusai.com';
+const API_BASE = '/api';
+const AI_API_BASE = '/ai-api';
 
 // Helper function for API calls
 async function apiCall(endpoint, options = {}, base = API_BASE) {

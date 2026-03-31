@@ -8,8 +8,8 @@ import uuid
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from database import execute_query, execute_insert, execute_update
-from config import BASE_DIR
+from general_api.database import execute_query, execute_insert, execute_update
+from general_api.config import BASE_DIR
 
 logger = logging.getLogger("clustering_router")
 
@@ -95,30 +95,30 @@ async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
             logger.error(f"Failed to insert training job into database: {e}")
             raise HTTPException(status_code=500, detail="Database error queuing job")
         
-        # 3. Publish message to SQS
+        # 3. Trigger AI API directly via HTTP (instead of SQS)
         try:
-            sqs_client = boto3.client(
-                'sqs',
-                region_name=region,
-                aws_access_key_id=aws_access_key_id,
-                aws_secret_access_key=aws_secret_access_key
-            )
+            import urllib.request
+            import urllib.parse
             
-            queue_url = os.getenv("AWS_SQS_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/104363824017/photo-clustering")
+            # Determine AI API URL based on environment
+            ai_api_host = "localhost"
+            in_docker = os.path.exists('/.dockerenv')
+            if in_docker:
+                ai_api_host = "ai-api"  # Docker Compose service name
+                
+            ai_api_url = os.getenv("AI_API_URL", f"http://{ai_api_host}:5001/processing/start")
             
-            sqs_client.send_message(
-                QueueUrl=queue_url,
-                MessageBody=json.dumps({
-                    "training_job_id": training_job_id,
-                    "event_id": event_id,
-                    "admin_id": admin_id
-                })
-            )
-            logger.info(f"Successfully published SQS message for job {training_job_id} on event {event_id}")
+            # Send Form data parameters to the AI API
+            data = urllib.parse.urlencode({"event_id": event_id, "admin_id": admin_id}).encode("utf-8")
+            req = urllib.request.Request(ai_api_url, data=data, method="POST")
+            
+            with urllib.request.urlopen(req) as response:
+                resp_body = response.read()
+                logger.info(f"Successfully triggered AI API for job {training_job_id}: {resp_body}")
             
         except Exception as e:
-            logger.error(f"Failed to publish to SQS: {e}")
-            raise HTTPException(status_code=500, detail="Failed to queue processing job")
+            logger.error(f"Failed to trigger AI API via HTTP: {e}")
+            raise HTTPException(status_code=500, detail="Failed to trigger AI clustering service")
             
         return {"status": "success", "message": "Clustering job queued successfully"}
         

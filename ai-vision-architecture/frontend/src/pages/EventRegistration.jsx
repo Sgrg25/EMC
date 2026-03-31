@@ -133,16 +133,17 @@ function EventRegistration() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (activeTab < 2) {
+            setActiveTab(activeTab + 1);
+            return;
+        }
+
+        // At final tab, validate before payment!
         if (!validateEmail(formData.ownerEmail)) {
             addToast("Please enter a complete and valid email address for the event owner.", "error");
             return;
         }
 
-        if (activeTab < 2) {
-
-            setActiveTab(activeTab + 1);
-            return;
-        }
         setShowPayment(true);
     };
 
@@ -180,14 +181,14 @@ function EventRegistration() {
             localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
 
             if (result?.qr_code_path) {
-                const apiUrl = 'https://api.digitalnexusai.com';
+                const apiUrl = '/api';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = 'https://api.digitalnexusai.com';
+                const apiUrl = '/api';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
@@ -404,7 +405,7 @@ function EventRegistration() {
                                                 return;
                                             }
                                             setIsSendingInvites(true);
-                                            
+
                                             const { isValid, invalidEmails } = validateEmailList(inviteEmails);
                                             if (!isValid) {
                                                 addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');
@@ -721,7 +722,13 @@ function EventRegistration() {
                                         )}
                                         <button
                                             type={activeTab === tabs.length - 1 ? "button" : "submit"}
-                                            onClick={activeTab === tabs.length - 1 ? () => setShowPayment(true) : undefined}
+                                            onClick={activeTab === tabs.length - 1 ? () => {
+                                                if (!validateEmail(formData.ownerEmail)) {
+                                                    addToast("Please enter a complete and valid email address for the event owner.", "error");
+                                                    return;
+                                                }
+                                                setShowPayment(true);
+                                            } : undefined}
                                             disabled={isSubmitting}
                                             style={{ flex: '2 1 200px', padding: '0.75rem 1.5rem', borderRadius: '10px', fontWeight: '700', background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', border: 'none', color: 'white', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.2)' }}
                                         >

@@ -12,12 +12,10 @@ from dotenv import load_dotenv
 from typing import Optional, List, Dict, Any
 import logging
 
-# Load environment variables from db/.env
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-env_path = os.path.join(project_root, 'db', '.env')
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+GENERAL_API_DIR = os.path.join(BASE_DIR, "general_api")
+env_path = os.path.join(GENERAL_API_DIR, '.env')
 load_dotenv(env_path)
-# Also load from project root .env
-load_dotenv(os.path.join(project_root, '.env'))
 
 logger = logging.getLogger(__name__)
 

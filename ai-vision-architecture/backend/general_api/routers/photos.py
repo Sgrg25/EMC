@@ -53,7 +53,7 @@ async def upload_folder(
             content = await file.read()
             size = len(content)
             
-            from services.s3_service import upload_file_to_s3
+            from general_api.services.s3_service import upload_file_to_s3
             import io
             file_obj = io.BytesIO(content)
             bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
@@ -80,7 +80,7 @@ async def upload_folder(
 
             # Process batch if full
             if len(photo_data_batch) >= batch_size:
-                from database import execute_many
+                from general_api.database import execute_many
                 execute_many(
                     "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
                     photo_data_batch
@@ -100,7 +100,7 @@ async def upload_folder(
 
     # Process remaining items in batch
     if photo_data_batch:
-        from database import execute_many
+        from general_api.database import execute_many
         execute_many(
             "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
             photo_data_batch
@@ -130,7 +130,7 @@ async def upload_folder(
                 event_data[0]['organizer_email'],
                 event_data[0]['name'],
                 event_data[0]['photographer_name'] or "Photographer",
-                "https://events.digitalnexusai.com/organizer/dashboard"
+                "http://localhost:5173/organizer/dashboard"
             )
     except Exception as e:
         logger.error(f"Failed to trigger organizer notification: {e}")
@@ -202,7 +202,7 @@ async def delete_folder(folder_name: str, event_id: int):
         rel_path = photo['file_path']
         if rel_path.startswith('uploads/'):
             if not s3_folder_deleted:
-                from services.s3_service import delete_folder_from_s3
+                from general_api.services.s3_service import delete_folder_from_s3
                 prefix = f"uploads/{event_id}/{folder_name}/"
                 delete_folder_from_s3(bucket_name, prefix)
                 s3_folder_deleted = True

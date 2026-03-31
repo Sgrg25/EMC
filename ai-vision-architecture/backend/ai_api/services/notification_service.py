@@ -1,7 +1,7 @@
 import os
 import subprocess
 import logging
-from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
+from ai_api.config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
 
 logger = logging.getLogger("notification_service")
 
@@ -50,7 +50,7 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "invitation_service.js")
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly
-            # registration_url_base is https://events.digitalnexusai.com
+            # registration_url_base is http://localhost:5173
             registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}&email={email}"
             
             logger.info(f"Generated Invitation URL: {registration_url}")

@@ -1,17 +1,8 @@
-# ============================================
-# Docker Compose for Event Photography System
-# ============================================
-# Services:
-#   - db:          PostgreSQL 17 + pgvector
-#   - general-api: General API on port 3001
-#   - ai-api:      AI Processing API on port 5001
-# ============================================
+version: '3.8'
 
 services:
-  # ---- PostgreSQL with pgvector ----
   db:
     image: pgvector/pgvector:pg17
-    container_name: photo-clustering-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -23,17 +14,17 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./backend/commons/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - app-network
 
-  # ---- General API (Port 3001) ----
   general-api:
     build:
       context: ./backend
       dockerfile: general_api/Dockerfile
-    container_name: photo-clustering-general-api
     restart: unless-stopped
     environment:
       DB_HOST: db
@@ -51,13 +42,13 @@ services:
       db:
         condition: service_healthy
     command: python -m uvicorn general_api.main:app --host 0.0.0.0 --port 3001
+    networks:
+      - app-network
 
-  # ---- AI Processing API (Port 5001) ----
   ai-api:
     build:
       context: ./backend
       dockerfile: ai_api/Dockerfile
-    container_name: photo-clustering-ai-api
     restart: unless-stopped
     environment:
       DB_HOST: db
@@ -74,9 +65,16 @@ services:
       db:
         condition: service_healthy
     command: python -m uvicorn ai_api.main:app --host 0.0.0.0 --port 5001
+    networks:
+      - app-network
 
 volumes:
   pgdata:
   uploads:
   downloads:
   banners:
+
+# ✅ ONLY ONE networks block here
+networks:
+  app-network:
+    driver: bridge

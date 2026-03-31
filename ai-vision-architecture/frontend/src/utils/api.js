@@ -1,5 +1,5 @@
 // API configuration
-export const API_BASE_URL = 'https://api.digitalnexusai.com';
+export const API_BASE_URL = '/api';
 
 /**
  * Checks if the API is running by pinging the root endpoint

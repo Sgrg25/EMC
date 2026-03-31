@@ -18,7 +18,7 @@ os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 from general_api.routers import auth, events, photos, organizer, photographer
 from general_api.routers import attendees as general_attendees
 from general_api.routers import clustering as general_clustering
-from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
+from general_api.config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
 
 # Configure logging
 logging.basicConfig(

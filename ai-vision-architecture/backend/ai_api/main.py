@@ -19,8 +19,8 @@ if backend_dir not in sys.path:
 # Disable albumentations version check
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 
-from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL
-from database import execute_query, execute_insert
+from ai_api.config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL
+from ai_api.database import execute_query, execute_insert
 from ai_api.services.face_service import face_service
 from ai_api.services.training_service import training_service
 
@@ -46,17 +46,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from ai_api.services.sqs_worker import sqs_worker
-
-@app.on_event("startup")
-async def startup_event():
-    logger.info("Initializing background SQS worker thread...")
-    sqs_worker.start()
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    logger.info("Shutting down SQS worker...")
-    sqs_worker.stop()
+# No background SQS worker anymore, API triggered directly
 
 
 # ==========================================
