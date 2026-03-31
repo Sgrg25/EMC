@@ -56,6 +56,7 @@ const AttendeeDashboard = () => {
     const [viewMode, setViewMode] = useState('all'); // 'all', 'highlight', 'with'
     const [selectedCoAttendee, setSelectedCoAttendee] = useState('');
     const [displayedFaces, setDisplayedFaces] = useState([]);
+    const [eventsExpanded, setEventsExpanded] = useState(false);
 
     const facesPerPage = 50;
     const apiUrl = API_BASE;
@@ -396,11 +397,13 @@ const AttendeeDashboard = () => {
         );
     }
 
+    const hasPhotosLoaded = faces.length > 0;
+
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
             {/* Ambient Background Elements */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
                 <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.4 }} />
                 <div style={{
                     position: 'absolute', top: '-10%', left: '-5%', width: '600px', height: '600px',
@@ -409,233 +412,319 @@ const AttendeeDashboard = () => {
                 }} />
             </div>
 
-            {/* Internal header removed — global navbar handles navigation */}
+            {/* Scrollable content area */}
+            <div style={{ flex: 1, overflowY: 'auto', position: 'relative', zIndex: 10 }}>
+                <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1.5rem 2rem', position: 'relative' }}>
 
-            <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem', position: 'relative', zIndex: 10 }}>
-
-                {clusterId?.startsWith('attendee-') && allEvents.length > 0 && (
-                    <StandardCard style={{ marginBottom: '2rem', padding: '1.25rem' }}>
-                        <h3 style={{ margin: '0 0 0.75rem', color: '#1E293B', fontSize: '1rem', fontWeight: 700 }}>All Events</h3>
-                        <div style={{ display: 'grid', gap: '0.75rem' }}>
-                            {allEvents.map((event) => {
-                                const isRegistered = !!event.is_registered;
-                                return (
-                                    <div key={event.event_id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                                        <div>
-                                            <div style={{ color: '#1E293B', fontWeight: 700 }}>{event.event_name}</div>
-                                            <div style={{ color: '#64748B', fontSize: '0.85rem', marginTop: '0.2rem' }}>
-                                                {isRegistered
-                                                    ? `${event.total_event_photos || 0} event photos available`
-                                                    : `Status: ${event.event_status || 'active'}`}
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={() => {
-                                                if (isRegistered && event.attendee_id) {
-                                                    openEventGallery(event);
-                                                    return;
-                                                }
-                                                registerForEvent(event.event_id);
-                                            }}
-                                            style={{
-                                                border: 'none',
-                                                borderRadius: '8px',
-                                                padding: '0.45rem 0.75rem',
-                                                fontWeight: 700,
-                                                cursor: 'pointer',
-                                                background: isRegistered ? '#4F46E5' : '#0F766E',
-                                                color: '#FFF'
-                                            }}
-                                        >
-                                            {isRegistered ? 'Open Event Photos' : 'Register'}
-                                        </button>
+                    {/* Event Switcher — compact horizontal bar when photos are loaded */}
+                    {clusterId?.startsWith('attendee-') && allEvents.length > 0 && (
+                        <>
+                            {hasPhotosLoaded && !eventsExpanded ? (
+                                /* Compact event switcher bar */
+                                <div style={{
+                                    display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                    marginBottom: '1.25rem', padding: '0.6rem 1rem',
+                                    background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px',
+                                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                                    overflowX: 'auto', flexWrap: 'nowrap'
+                                }}>
+                                    <span style={{ fontSize: '0.8rem', color: '#94A3B8', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>Events:</span>
+                                    <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', flex: 1 }}>
+                                        {allEvents.map((event) => {
+                                            const isRegistered = !!event.is_registered;
+                                            const isActive = String(event.event_id) === String(eventId);
+                                            return (
+                                                <button
+                                                    key={event.event_id}
+                                                    onClick={() => {
+                                                        if (isRegistered && event.attendee_id) {
+                                                            openEventGallery(event);
+                                                        } else {
+                                                            registerForEvent(event.event_id);
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        border: isActive ? '2px solid #4F46E5' : '1px solid #E2E8F0',
+                                                        borderRadius: '20px',
+                                                        padding: '0.35rem 0.85rem',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        background: isActive ? '#EEF2FF' : (isRegistered ? '#F8FAFC' : '#F0FDF4'),
+                                                        color: isActive ? '#4F46E5' : (isRegistered ? '#1E293B' : '#0F766E'),
+                                                        fontSize: '0.8rem',
+                                                        whiteSpace: 'nowrap',
+                                                        flexShrink: 0,
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                >
+                                                    {event.event_name}
+                                                    {!isRegistered && <span style={{ marginLeft: '4px', fontSize: '0.7rem' }}>↗</span>}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                );
-                            })}
-                        </div>
-                    </StandardCard>
-                )}
-
-                {/* Profile Section */}
-                <div style={{ marginBottom: '3rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
-                        <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#6366F1', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
-                                <ImageIcon size={16} /> PERSONAL COLLECTION
-                            </div>
-                            {isEditing ? (
-                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <input
-                                        type="text"
-                                        value={newName}
-                                        onChange={(e) => setNewName(e.target.value)}
-                                        autoFocus
-                                        style={{ fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #6366F1', outline: 'none' }}
-                                    />
-                                    <button type="submit" style={{ background: '#ECFDF5', border: 'none', color: '#059669', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={20} /></button>
-                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><X size={20} /></button>
-                                </form>
-                            ) : (
-                                <h1 style={{ fontSize: '2.5rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '1rem', margin: 0 }}>
-                                    Welcome, {cluster?.cluster_name || 'Guest'}
-                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}><Edit2 size={20} /></button>
-                                </h1>
-                            )}
-                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
-                            
-                            {/* Filter Section */}
-                            <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                                <button
-                                    onClick={() => setViewMode('all')}
-                                    style={{
-                                        padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                        background: viewMode === 'all' ? '#1E293B' : 'white',
-                                        color: viewMode === 'all' ? 'white' : '#64748B',
-                                        border: '1px solid #E2E8F0', fontSize: '0.9rem', transition: 'all 0.2s'
-                                    }}
-                                >
-                                    All Photos
-                                </button>
-                                
-                                <button
-                                    onClick={() => setViewMode('highlight')}
-                                    style={{
-                                        padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                        background: viewMode === 'highlight' ? '#1E293B' : 'white',
-                                        color: viewMode === 'highlight' ? 'white' : '#64748B',
-                                        border: '1px solid #E2E8F0', fontSize: '0.9rem', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px'
-                                    }}
-                                >
-                                    <Sparkles size={14} color={viewMode === 'highlight' ? '#FBBF24' : '#64748B'} /> Highlight Reel
-                                </button>
-
-                                {coAttendees.length > 0 && (
-                                    <select
-                                        value={viewMode === 'with' ? selectedCoAttendee : ''}
-                                        onChange={(e) => {
-                                            if (e.target.value) {
-                                                setSelectedCoAttendee(e.target.value);
-                                                setViewMode('with');
-                                            } else {
-                                                setViewMode('all');
-                                                setSelectedCoAttendee('');
-                                            }
-                                        }}
+                                    <button
+                                        onClick={() => setEventsExpanded(true)}
                                         style={{
-                                            padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                            background: viewMode === 'with' ? '#1E293B' : 'white',
-                                            color: viewMode === 'with' ? 'white' : '#64748B',
-                                            border: '1px solid #E2E8F0', fontSize: '0.9rem', outline: 'none', transition: 'all 0.2s'
+                                            border: 'none', background: 'none', color: '#94A3B8', cursor: 'pointer',
+                                            padding: '0.25rem', display: 'flex', alignItems: 'center', flexShrink: 0,
+                                            fontSize: '0.75rem', fontWeight: 600, gap: '2px'
                                         }}
+                                        title="Expand events view"
                                     >
-                                        <option value="">Find Me With...</option>
-                                        {coAttendees.map(co => (
-                                            <option key={co.cluster_id} value={co.cluster_id}>{co.name}</option>
-                                        ))}
-                                    </select>
+                                        <ChevronRight size={14} /> Expand
+                                    </button>
+                                </div>
+                            ) : (
+                                /* Full events card view */
+                                <StandardCard style={{ marginBottom: '1.25rem', padding: '1rem 1.25rem' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                        <h3 style={{ margin: 0, color: '#1E293B', fontSize: '1rem', fontWeight: 700 }}>All Events</h3>
+                                        {hasPhotosLoaded && (
+                                            <button
+                                                onClick={() => setEventsExpanded(false)}
+                                                style={{
+                                                    border: 'none', background: '#F1F5F9', color: '#64748B', cursor: 'pointer',
+                                                    padding: '0.3rem 0.7rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600,
+                                                    display: 'flex', alignItems: 'center', gap: '4px'
+                                                }}
+                                            >
+                                                <X size={12} /> Collapse
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div style={{ display: 'grid', gap: '0.5rem' }}>
+                                        {allEvents.map((event) => {
+                                            const isRegistered = !!event.is_registered;
+                                            const isActive = String(event.event_id) === String(eventId);
+                                            return (
+                                                <div key={event.event_id} style={{
+                                                    border: isActive ? '2px solid #4F46E5' : '1px solid #E2E8F0',
+                                                    borderRadius: '10px', padding: '0.65rem 0.75rem',
+                                                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem',
+                                                    background: isActive ? '#FAFAFE' : 'white',
+                                                    transition: 'all 0.2s'
+                                                }}>
+                                                    <div style={{ minWidth: 0 }}>
+                                                        <div style={{ color: '#1E293B', fontWeight: 700, fontSize: '0.9rem' }}>{event.event_name}</div>
+                                                        <div style={{ color: '#64748B', fontSize: '0.8rem', marginTop: '0.15rem' }}>
+                                                            {isRegistered
+                                                                ? `${event.total_event_photos || 0} photos available`
+                                                                : `Status: ${event.event_status || 'active'}`}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (isRegistered && event.attendee_id) {
+                                                                openEventGallery(event);
+                                                                if (hasPhotosLoaded) setEventsExpanded(false);
+                                                                return;
+                                                            }
+                                                            registerForEvent(event.event_id);
+                                                        }}
+                                                        style={{
+                                                            border: 'none', borderRadius: '8px',
+                                                            padding: '0.4rem 0.75rem', fontWeight: 700,
+                                                            cursor: 'pointer', fontSize: '0.8rem', flexShrink: 0,
+                                                            background: isActive ? '#E2E8F0' : (isRegistered ? '#4F46E5' : '#0F766E'),
+                                                            color: isActive ? '#64748B' : '#FFF'
+                                                        }}
+                                                        disabled={isActive}
+                                                    >
+                                                        {isActive ? 'Viewing' : (isRegistered ? 'Open Photos' : 'Register')}
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </StandardCard>
+                            )}
+                        </>
+                    )}
+
+                    {/* Compact Profile + Actions Bar */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                        {/* Title row */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                            <div style={{ flex: 1, minWidth: '280px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#6366F1', fontWeight: '700', fontSize: '0.75rem', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
+                                    <ImageIcon size={14} /> PERSONAL COLLECTION
+                                </div>
+                                {isEditing ? (
+                                    <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                        <input
+                                            type="text"
+                                            value={newName}
+                                            onChange={(e) => setNewName(e.target.value)}
+                                            autoFocus
+                                            style={{ fontSize: '1.75rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #6366F1', outline: 'none', maxWidth: '400px' }}
+                                        />
+                                        <button type="submit" style={{ background: '#ECFDF5', border: 'none', color: '#059669', padding: '0.4rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={18} /></button>
+                                        <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.4rem', borderRadius: '50%', cursor: 'pointer' }}><X size={18} /></button>
+                                    </form>
+                                ) : (
+                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                                        Welcome, {cluster?.cluster_name || 'Guest'}
+                                        <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '2px' }}><Edit2 size={16} /></button>
+                                    </h1>
                                 )}
+                                <p style={{ color: '#64748B', marginTop: '0.25rem', fontSize: '0.9rem', margin: '0.25rem 0 0' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
+                            </div>
+
+                            {/* Action buttons — compact row */}
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                                <button
+                                    onClick={() => openPremiumView('flipbook')}
+                                    disabled={isOpeningPremiumView || faces.length === 0}
+                                    style={{
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
+                                        padding: '0.55rem 0.85rem', background: '#F8FAFC', color: '#1E293B',
+                                        border: '1px solid #E2E8F0', borderRadius: '10px', fontWeight: '600',
+                                        cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.85rem',
+                                        transition: 'all 0.2s',
+                                        opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
+                                    }}
+                                    onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
+                                    onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
+                                >
+                                    {isOpeningPremiumView ? <Loader2 size={16} className="animate-spin" color="#6366F1" /> : <BookOpen size={16} color="#10B981" />}
+                                    <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
+                                </button>
+                                <button
+                                    onClick={() => setShowMemories(true)}
+                                    style={{
+                                        padding: '0.55rem 0.85rem', borderRadius: '10px', border: 'none',
+                                        background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
+                                        fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                        boxShadow: '0 2px 8px rgba(30, 41, 59, 0.15)', fontSize: '0.85rem'
+                                    }}
+                                >
+                                    <Sparkles size={16} /> <span className="hide-on-mobile">Cinematic</span>
+                                </button>
+                                <button
+                                    onClick={() => setShowCollage(true)}
+                                    style={{
+                                        padding: '0.55rem 0.85rem', borderRadius: '10px', border: '1px solid #E2E8F0',
+                                        background: 'white', color: '#475569',
+                                        fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem'
+                                    }}
+                                >
+                                    <Layout size={16} /> <span className="hide-on-mobile">Collage</span>
+                                </button>
+                                <button
+                                    onClick={handleDownloadAll}
+                                    disabled={isDownloading || faces.length === 0}
+                                    style={{
+                                        padding: '0.55rem 0.85rem', borderRadius: '10px', border: '1px solid #E2E8F0',
+                                        background: 'white', color: '#475569',
+                                        fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem'
+                                    }}
+                                >
+                                    {isDownloading ? <Loader2 size={16} className="spin-slow" /> : <Download size={16} />}
+                                    <span className="hide-on-mobile">Download</span>
+                                </button>
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        {/* Filter tabs — inline below the title */}
+                        <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <button
+                                onClick={() => setViewMode('all')}
+                                style={{
+                                    padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                    background: viewMode === 'all' ? '#1E293B' : 'white',
+                                    color: viewMode === 'all' ? 'white' : '#64748B',
+                                    border: '1px solid #E2E8F0', fontSize: '0.85rem', transition: 'all 0.2s'
+                                }}
+                            >
+                                All Photos
+                            </button>
 
                             <button
-                                onClick={() => openPremiumView('flipbook')}
-                                disabled={isOpeningPremiumView || faces.length === 0}
+                                onClick={() => setViewMode('highlight')}
                                 style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                    padding: '0.75rem 1rem', background: '#F8FAFC', color: '#1E293B',
-                                    border: '1px solid #E2E8F0', borderRadius: '12px', fontWeight: '600',
-                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.95rem',
-                                    transition: 'all 0.2s',
-                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
-                                }}
-                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
-                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
-                            >
-                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#6366F1" /> : <BookOpen size={18} color="#10B981" />} 
-                                <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
-                            </button>
-                            <button
-                                onClick={() => setShowMemories(true)}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: 'none',
-                                    background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    boxShadow: '0 4px 10px rgba(30, 41, 59, 0.2)'
+                                    padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                    background: viewMode === 'highlight' ? '#1E293B' : 'white',
+                                    color: viewMode === 'highlight' ? 'white' : '#64748B',
+                                    border: '1px solid #E2E8F0', fontSize: '0.85rem', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px'
                                 }}
                             >
-                                <Sparkles size={18} /> Cinematic Memories
+                                <Sparkles size={13} color={viewMode === 'highlight' ? '#FBBF24' : '#64748B'} /> Highlights
                             </button>
-                            <button
-                                onClick={() => setShowCollage(true)}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
-                                }}
-                            >
-                                <Layout size={18} /> Create Collage
-                            </button>
-                            <button
-                                onClick={handleDownloadAll}
-                                disabled={isDownloading || faces.length === 0}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
-                                }}
-                            >
-                                {isDownloading ? <Loader2 size={18} className="spin-slow" /> : <Download size={18} />}
-                                Download All
-                            </button>
+
+                            {coAttendees.length > 0 && (
+                                <select
+                                    value={viewMode === 'with' ? selectedCoAttendee : ''}
+                                    onChange={(e) => {
+                                        if (e.target.value) {
+                                            setSelectedCoAttendee(e.target.value);
+                                            setViewMode('with');
+                                        } else {
+                                            setViewMode('all');
+                                            setSelectedCoAttendee('');
+                                        }
+                                    }}
+                                    style={{
+                                        padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
+                                        background: viewMode === 'with' ? '#1E293B' : 'white',
+                                        color: viewMode === 'with' ? 'white' : '#64748B',
+                                        border: '1px solid #E2E8F0', fontSize: '0.85rem', outline: 'none', transition: 'all 0.2s'
+                                    }}
+                                >
+                                    <option value="">Find Me With...</option>
+                                    {coAttendees.map(co => (
+                                        <option key={co.cluster_id} value={co.cluster_id}>{co.name}</option>
+                                    ))}
+                                </select>
+                            )}
                         </div>
                     </div>
-                </div>
 
-                {/* Grid */}
-                {displayedFaces.length === 0 ? (
-                    <StandardCard style={{ padding: '4rem', textAlign: 'center' }}>
-                        <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: '#94A3B8' }}>
-                            <ImageIcon size={32} />
-                        </div>
-                        <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>No Photos Found</h3>
-                        <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>
-                            {viewMode === 'highlight' ? "We couldn't generate a highlight reel yet." : 
-                             viewMode === 'with' ? "No photos found with this person." :
-                             "Your photos will automatically appear here as they are processed by our AI system."}
-                        </p>
-                    </StandardCard>
-                ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1.5rem' }}>
-                        {displayedFaces.map((face, idx) => (
-                            <motion.div
-                                key={`${face.id || idx}-${face.photo_url}`}
-                                whileHover={{ y: -5 }}
-                                style={{ cursor: 'pointer' }}
-                                onClick={() => setSelectedFace(face)}
-                            >
-                                <StandardCard style={{ height: '320px', position: 'relative' }}>
-                                    <img
-                                        src={face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
-                                        alt="Memory"
-                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                    />
-                                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent 50%)', opacity: 0.8 }} />
-                                    <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', color: 'white' }}>
-                                        <Play size={16} style={{ opacity: 0.6 }} />
-                                    </div>
-                                    {viewMode === 'highlight' && face.quality_score && (
-                                        <div style={{ position: 'absolute', top: '1rem', left: '1rem', background: 'rgba(0,0,0,0.6)', color: '#FBBF24', padding: '0.2rem 0.5rem', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 'bold' }}>
-                                            {(face.quality_score * 100).toFixed(0)}% Score
+                    {/* Photo Grid */}
+                    {displayedFaces.length === 0 ? (
+                        <StandardCard style={{ padding: '3rem', textAlign: 'center' }}>
+                            <div style={{ width: '56px', height: '56px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#94A3B8' }}>
+                                <ImageIcon size={28} />
+                            </div>
+                            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>No Photos Found</h3>
+                            <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>
+                                {viewMode === 'highlight' ? "We couldn't generate a highlight reel yet." :
+                                 viewMode === 'with' ? "No photos found with this person." :
+                                 "Your photos will automatically appear here as they are processed by our AI system."}
+                            </p>
+                        </StandardCard>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1rem' }}>
+                            {displayedFaces.map((face, idx) => (
+                                <motion.div
+                                    key={`${face.id || idx}-${face.photo_url}`}
+                                    whileHover={{ y: -4 }}
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => setSelectedFace(face)}
+                                >
+                                    <StandardCard style={{ height: '280px', position: 'relative' }}>
+                                        <img
+                                            src={face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
+                                            alt="Memory"
+                                            loading="lazy"
+                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        />
+                                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.35), transparent 45%)', opacity: 0.8 }} />
+                                        <div style={{ position: 'absolute', bottom: '0.75rem', right: '0.75rem', color: 'white' }}>
+                                            <Play size={14} style={{ opacity: 0.6 }} />
                                         </div>
-                                    )}
-                                </StandardCard>
-                            </motion.div>
-                        ))}
-                    </div>
-                )}
-            </main>
+                                        {viewMode === 'highlight' && face.quality_score && (
+                                            <div style={{ position: 'absolute', top: '0.75rem', left: '0.75rem', background: 'rgba(0,0,0,0.6)', color: '#FBBF24', padding: '0.15rem 0.45rem', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 'bold' }}>
+                                                {(face.quality_score * 100).toFixed(0)}% Score
+                                            </div>
+                                        )}
+                                    </StandardCard>
+                                </motion.div>
+                            ))}
+                        </div>
+                    )}
+                </main>
+            </div>
 
             {/* Lightbox */}
             <AnimatePresence>
@@ -757,6 +846,9 @@ const AttendeeDashboard = () => {
             <style>{`
                  @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
                  .spin-slow { animation: spin-slow 2s linear infinite; }
+                 @media (max-width: 640px) {
+                     .hide-on-mobile { display: none !important; }
+                 }
             `}</style>
         </div>
     );
