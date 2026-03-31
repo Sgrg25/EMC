@@ -144,7 +144,7 @@ class NotificationService:
             separator = "&" if "?" in dashboard_url else "?"
             dashboard_url = f"{dashboard_url}{separator}email={email}"
             
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "event_creation_notification.js")
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "event_creation_notification.js")
             result = subprocess.run(
                 ["node", script_path, email, event_name, date, time, location, dashboard_url],
                 capture_output=True, text=True, encoding='utf-8'

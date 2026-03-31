@@ -119,8 +119,8 @@ class TrainingService:
                 norm = np.linalg.norm(embeddings_array, axis=1, keepdims=True)
                 embeddings_array = embeddings_array / (norm + 1e-10)
 
-                # Compute Cosine Similarity Matrix
-                similarity_matrix = np.dot(embeddings_array, embeddings_array.T)
+                # Compute Cosine Similarity Matrix (GPU-accelerated on T4)
+                similarity_matrix = clustering_service.compute_similarity_matrix(embeddings_array)
                 
                 # Step 1: Chinese Whispers clustering
                 labels = clustering_service.chinese_whispers(similarity_matrix, threshold=0.40, iterations=30)

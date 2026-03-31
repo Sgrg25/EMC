@@ -216,20 +216,25 @@ function EventRegistration() {
         }
     }, []);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selectedDate = formData.eventDate ? new Date(formData.eventDate) : null;
-    const isPastDate = selectedDate ? selectedDate < today : false;
-    
-    const isToday = selectedDate ? selectedDate.getTime() === today.getTime() : false;
-    let isPastTime = false;
-    if (isToday && formData.eventTime) {
+    const validateEventTime = () => {
+        if (!formData.eventDate || !formData.eventTime) return { isPastDate: false, isPastTime: false };
+        
         const now = new Date();
+        const [year, month, day] = formData.eventDate.split('-').map(Number);
         const [hours, minutes] = formData.eventTime.split(':').map(Number);
-        const selectedDateTime = new Date();
-        selectedDateTime.setHours(hours, minutes, 0, 0);
-        isPastTime = selectedDateTime < now;
-    }
+        
+        // Create date objects for comparison in local time
+        const selectedDateTime = new Date(year, month - 1, day, hours, minutes);
+        const todayAtMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const selectedDateAtMidnight = new Date(year, month - 1, day);
+        
+        return {
+            isPastDate: selectedDateAtMidnight < todayAtMidnight,
+            isPastTime: selectedDateTime < now
+        };
+    };
+
+    const { isPastDate, isPastTime } = validateEventTime();
 
     const nameHasError = submitAttempted && !formData.eventName;
     const dateHasError = (submitAttempted && !formData.eventDate) || isPastDate;
@@ -246,16 +251,6 @@ function EventRegistration() {
         }
     }, [showSuccess, submitted]);
 
-    useEffect(() => {
-        let timer;
-        if (showError || submitAttempted) {
-            timer = setTimeout(() => {
-                setShowError(false);
-                setSubmitAttempted(false);
-            }, 3000);
-        }
-        return () => clearTimeout(timer);
-    }, [showError, submitAttempted]);
 
     const locations = [
         "Hotel Grand",
