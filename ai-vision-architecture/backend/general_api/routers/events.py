@@ -50,7 +50,14 @@ async def create_event(
     registration_url_base: Optional[str] = Form(None),
     event_type: str = Form('corporate'),
     owner_email: Optional[str] = Form(None),
-    event_size: Optional[str] = Form('1-300')
+    event_size: Optional[str] = Form('1-300'),
+    billing_email: Optional[str] = Form(None),
+    billing_name: Optional[str] = Form(None),
+    street_address: Optional[str] = Form(None),
+    city: Optional[str] = Form(None),
+    state: Optional[str] = Form(None),
+    pincode: Optional[str] = Form(None),
+    amount: Optional[str] = Form(None)
 ):
     logger.info(f"Creating event: {name} by admin {admin_id}")
     try:
@@ -97,11 +104,21 @@ async def create_event(
         params = (name, date, location, description, time, photography_service, data_retention, event_size, owner_email, primary_p_id, admin_id_int, banner_path, event_uuid)
         event_id = execute_insert(query, params)
 
+        # Insert Transaction
+        if amount and billing_email:
+            txn_query = """
+                INSERT INTO transactions 
+                (event_id, amount, billing_email, billing_name, street_address, city, state, pincode)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            txn_params = (event_id, amount, billing_email, billing_name, street_address, city, state, pincode)
+            execute_insert(txn_query, txn_params)
+
         # Link Users
-        execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (admin_id_int, event_id, 'organizer'))
+        execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (admin_id_int, event_id, 'organizer'))
         for pid in p_ids_int:
-            execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, pid))
-            execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (pid, event_id, 'photographer'))
+            execute_update("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, pid))
+            execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (pid, event_id, 'photographer'))
 
         # QR Code
         qr_dir = os.path.join(BASE_DIR, "uploads", "qrcodes")

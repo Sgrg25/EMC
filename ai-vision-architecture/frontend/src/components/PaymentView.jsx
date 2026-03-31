@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, ChevronDown, UploadCloud } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const PaymentView = ({ onBack, onSuccess, formData }) => {
     const navigate = useNavigate();
+    const receiptRef = useRef(null);
     const [currentStep, setCurrentStep] = useState(0); // 0: Billing, 1: Success/Receipt
     const [isUploaded, setIsUploaded] = useState(false);
     const [billingData, setBillingData] = useState({
@@ -75,14 +76,53 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
     const [submitAttempted, setSubmitAttempted] = useState(false);
 
-    const handleRecordTransaction = (e) => {
+    const [isProcessing, setIsProcessing] = useState(false);
+
+    const handleRecordTransaction = async (e) => {
         e.preventDefault();
         setSubmitAttempted(true);
-        const { email, fullName, streetAddress, city, pincode, state } = billingData;
+        const { email, fullName, streetAddress, city, pincode, state, amount, dataRetention, eventSize } = billingData;
+        
         if (!email || !fullName || !streetAddress || !city || !pincode || !state) {
             return;
         }
-        setCurrentStep(1);
+
+        setIsProcessing(true);
+
+        try {
+            // Trigger parent event creation and DB insertion
+            if (onSuccess) {
+                await onSuccess(billingData);
+            }
+
+            // Generate and download a receipt image
+            const htmlToImage = await import('html-to-image');
+            
+            // Wait for any potential layout shifts
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            if (receiptRef.current) {
+                const dataUrl = await htmlToImage.toPng(receiptRef.current, {
+                    cacheBust: true,
+                    pixelRatio: 2.0,
+                    style: {
+                        transform: 'none',
+                    }
+                });
+
+                const link = document.createElement('a');
+                link.download = `receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.png`;
+                link.href = dataUrl;
+                link.click();
+            }
+            
+            // Transition to the success view if still mounted
+            setCurrentStep(1);
+        } catch (error) {
+            console.error("Recording transaction failed", error);
+        } finally {
+            setIsProcessing(false);
+        }
     };
 
     const handleFileUpload = () => {
@@ -91,7 +131,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
     const handleFinalSuccess = () => {
         if (onSuccess) {
-            onSuccess();
+            onSuccess(billingData);
         } else {
             navigate('/organizer/events');
         }
@@ -400,22 +440,23 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                 </div>
                                 <button
                                     onClick={handleRecordTransaction}
+                                    disabled={isProcessing}
                                     style={{
                                         padding: '1rem 3rem',
                                         borderRadius: '100px',
-                                        backgroundColor: '#F97316',
+                                        backgroundColor: isProcessing ? '#FED7AA' : '#F97316',
                                         color: 'white',
                                         border: 'none',
                                         fontWeight: '800',
                                         fontSize: '1.2rem',
-                                        cursor: 'pointer',
-                                        boxShadow: '0 10px 20px -5px rgba(249, 115, 22, 0.4)',
+                                        cursor: isProcessing ? 'not-allowed' : 'pointer',
+                                        boxShadow: isProcessing ? 'none' : '0 10px 20px -5px rgba(249, 115, 22, 0.4)',
                                         transition: 'all 0.2s'
                                     }}
-                                    onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                                    onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                                    onMouseOver={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(-2px)' }}
+                                    onMouseOut={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(0)' }}
                                 >
-                                    Record Transaction
+                                    {isProcessing ? 'Processing...' : 'Record Transaction'}
                                 </button>
                             </div>
                         </div>
@@ -586,6 +627,91 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                     </div>
                 )}
             </main>
+
+            {/* Hidden Receipt Template for Image Generation */}
+            <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+                <div 
+                    ref={receiptRef}
+                    style={{
+                        width: '600px',
+                        padding: '60px',
+                        backgroundColor: '#FFFFFF',
+                        color: '#1E293B',
+                        fontFamily: '"Outfit", "Inter", sans-serif',
+                        position: 'relative',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '24px',
+                        overflow: 'hidden'
+                    }}
+                >
+                    {/* Decorative Header Gradient */}
+                    <div style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: '8px',
+                        background: 'linear-gradient(90deg, #F97316 0%, #FB923C 100%)'
+                    }} />
+
+                    {/* Logo & Header */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div>
+                            <div style={{ fontSize: '32px', fontWeight: '900', color: '#000', letterSpacing: '-0.02em' }}>DIGITAL NEXUS</div>
+                            <div style={{ fontSize: '14px', color: '#64748B', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Event Photography Suite</div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '16px', fontWeight: '700', color: '#F97316' }}>RECEIPT</div>
+                            <div style={{ fontSize: '12px', color: '#94A3B8' }}>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</div>
+                        </div>
+                    </div>
+
+                    <div style={{ height: '1px', backgroundColor: '#F1F5F9', margin: '12px 0' }} />
+
+                    {/* Billing Details */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px' }}>
+                        <div>
+                            <div style={{ fontSize: '12px', fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '12px' }}>Billed To</div>
+                            <div style={{ fontSize: '18px', fontWeight: '700', color: '#1E293B' }}>{billingData.fullName}</div>
+                            <div style={{ fontSize: '14px', color: '#64748B', marginTop: '4px' }}>{billingData.email}</div>
+                            <div style={{ fontSize: '14px', color: '#64748B', marginTop: '4px', lineHeight: '1.5' }}>
+                                {billingData.streetAddress}<br />
+                                {billingData.city}, {billingData.state} - {billingData.pincode}
+                            </div>
+                        </div>
+                        <div>
+                            <div style={{ fontSize: '12px', fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '12px' }}>Event Details</div>
+                            <div style={{ fontSize: '14px', color: '#1E293B' }}><span style={{ fontWeight: '600' }}>Capacity:</span> {billingData.eventSize} Attendees</div>
+                            <div style={{ fontSize: '14px', color: '#1E293B', marginTop: '8px' }}><span style={{ fontWeight: '600' }}>Retention:</span> {billingData.dataRetention}</div>
+                        </div>
+                    </div>
+
+                    <div style={{ margin: '32px 0', padding: '24px', backgroundColor: '#F8FAFC', borderRadius: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ fontSize: '16px', fontWeight: '600', color: '#64748B' }}>Total Amount Paid</div>
+                            <div style={{ fontSize: '32px', fontWeight: '800', color: '#F97316' }}>${billingData.amount}.00</div>
+                        </div>
+                    </div>
+
+                    <div style={{ marginTop: 'auto', textAlign: 'center' }}>
+                        <div style={{ fontSize: '14px', color: '#94A3B8' }}>Thank you for choosing Digital Nexus to capture your memories.</div>
+                        <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '8px' }}>This is an electronically generated receipt.</div>
+                    </div>
+                    
+                    {/* Decorative Corner Accent */}
+                    <div style={{
+                        position: 'absolute',
+                        bottom: '-200px',
+                        right: '-200px',
+                        width: '400px',
+                        height: '400px',
+                        background: 'radial-gradient(circle, #FED7AA 0%, transparent 70%)',
+                        opacity: '0.2',
+                        borderRadius: '50%'
+                    }} />
+                </div>
+            </div>
         </motion.div>
     );
 };

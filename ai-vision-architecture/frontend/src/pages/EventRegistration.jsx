@@ -354,29 +354,9 @@ function EventRegistration() {
         setShowPayment(true);
     };
 
-    const handlePaymentSuccess = async () => {
+    const handlePaymentSuccess = async (billingData) => {
         setIsSubmitting(true);
         setError(null);
-
-        // [TEMP] UI DESIGN BYPASS (Remove for Production)
-        if (true) {
-            setTimeout(() => {
-                const tempEventId = 'EVT-' + Date.now().toString(36).toUpperCase();
-
-                // Establish a dummy session for the UI demo to bypass ProtectedRoute
-                const dummyUser = { id: 1, name: formData.ownerName || "Organizer", email: formData.ownerEmail || "organizer@example.com" };
-                localStorage.setItem('organizer_user', JSON.stringify(dummyUser));
-
-                setEventId(tempEventId);
-                generateQRCode(tempEventId);
-
-                addToast('Payment successful! Event created.', 'success');
-                setSubmitted(true);
-                setShowSuccess(true);
-                setIsSubmitting(false);
-            }, 800);
-            return;
-        }
 
         try {
             const { eventAPI } = await import('../services/api.js');
@@ -392,7 +372,15 @@ function EventRegistration() {
                 data_retention: formData.dataRetention,
                 eventSize: formData.eventSize,
                 photographer_id: formData.photographerIds[0] || '',
-                photographer_ids: JSON.stringify(formData.photographerIds)
+                photographer_ids: JSON.stringify(formData.photographerIds),
+                // Transaction/Billing details
+                billing_email: billingData?.email || '',
+                billing_name: billingData?.fullName || '',
+                street_address: billingData?.streetAddress || '',
+                city: billingData?.city || '',
+                state: billingData?.state || '',
+                pincode: billingData?.pincode || '',
+                amount: billingData?.amount || '0'
             });
 
             const newEventId = result?.event_uuid || result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();
