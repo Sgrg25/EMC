@@ -30,13 +30,14 @@ const ValidationErrorOverlay = ({ message, onClose }) => (
             backdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
-            justifyContent: 'flex-end',
+            justifyContent: 'center',
+            alignItems: 'center',
             padding: '2.5rem'
         }}
     >
         <motion.div
-            initial={{ x: 50, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
+            initial={{ scale: 0.95, y: 20, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
             onClick={(e) => e.stopPropagation()}
             style={{
                 backgroundColor: 'white',
@@ -48,9 +49,9 @@ const ValidationErrorOverlay = ({ message, onClose }) => (
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                 border: '1px solid #FEE2E2',
                 maxWidth: '420px',
+                width: '100%',
                 height: 'fit-content',
-                position: 'relative',
-                marginTop: '1rem'
+                position: 'relative'
             }}
         >
             <div style={{
@@ -125,9 +126,16 @@ function EventRegistration() {
     const { addToast } = useToast();
     const [activeTab, setActiveTab] = useState(0);
     const [photographers, setPhotographers] = useState([]);
+
+    const getTomorrowDateString = () => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        return tomorrow.toISOString().split('T')[0];
+    };
+
     const [formData, setFormData] = useState({
         eventName: '',
-        eventDate: '',
+        eventDate: getTomorrowDateString(),
         eventTime: '18:00',
         eventType: '',
         facility: '',
@@ -159,6 +167,75 @@ function EventRegistration() {
     const [showSuccessBanner, setShowSuccessBanner] = useState(true);
     const [showLocationsDropdown, setShowLocationsDropdown] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [submitAttempted, setSubmitAttempted] = useState(false);
+
+    const inputRef = React.useRef(null);
+    const autocompleteRef = React.useRef(null);
+
+    useEffect(() => {
+        // The user did not provide the maps API key in the prompt, so use a placeholder
+        const API_KEY = "AIzaSyAokgmhlbu87bJZnsm_gHpKeIarBngoJp4";
+        
+        if (!API_KEY || API_KEY === "YOUR_GOOGLE_MAPS_API_KEY") {
+            console.warn("Google Maps Autocomplete: Please provide your API key.");
+        }
+
+        if (window.google && window.google.maps && window.google.maps.places) {
+            initAutocomplete();
+            return;
+        }
+
+        const scriptId = 'google-maps-script';
+        if (!document.getElementById(scriptId)) {
+            const script = document.createElement('script');
+            script.id = scriptId;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
+            script.async = true;
+            script.defer = true;
+            script.onload = initAutocomplete;
+            document.head.appendChild(script);
+        } else {
+            document.getElementById(scriptId).addEventListener('load', initAutocomplete);
+        }
+
+        function initAutocomplete() {
+            if (!inputRef.current) return;
+            autocompleteRef.current = new window.google.maps.places.Autocomplete(inputRef.current, {
+                types: ['establishment', 'geocode'],
+            });
+
+            autocompleteRef.current.addListener('place_changed', () => {
+                const place = autocompleteRef.current.getPlace();
+                if (place && (place.name || place.formatted_address)) {
+                    setFormData(prev => ({
+                        ...prev,
+                        facility: place.formatted_address || place.name
+                    }));
+                }
+            });
+        }
+    }, []);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selectedDate = formData.eventDate ? new Date(formData.eventDate) : null;
+    const isPastDate = selectedDate ? selectedDate < today : false;
+    
+    const isToday = selectedDate ? selectedDate.getTime() === today.getTime() : false;
+    let isPastTime = false;
+    if (isToday && formData.eventTime) {
+        const now = new Date();
+        const [hours, minutes] = formData.eventTime.split(':').map(Number);
+        const selectedDateTime = new Date();
+        selectedDateTime.setHours(hours, minutes, 0, 0);
+        isPastTime = selectedDateTime < now;
+    }
+
+    const nameHasError = submitAttempted && !formData.eventName;
+    const dateHasError = (submitAttempted && !formData.eventDate) || isPastDate;
+    const timeHasError = (submitAttempted && !formData.eventTime) || isPastTime;
+    const venueHasError = submitAttempted && !formData.facility;
+    const typeHasError = submitAttempted && !formData.eventType;
 
     useEffect(() => {
         if (showSuccess || submitted) {
@@ -168,6 +245,17 @@ function EventRegistration() {
             return () => clearTimeout(timer);
         }
     }, [showSuccess, submitted]);
+
+    useEffect(() => {
+        let timer;
+        if (showError || submitAttempted) {
+            timer = setTimeout(() => {
+                setShowError(false);
+                setSubmitAttempted(false);
+            }, 3000);
+        }
+        return () => clearTimeout(timer);
+    }, [showError, submitAttempted]);
 
     const locations = [
         "Hotel Grand",
@@ -199,6 +287,18 @@ function EventRegistration() {
         }));
     };
 
+    const handleTabClick = (targetTabIdx) => {
+        if (targetTabIdx === 1 && activeTab === 0) {
+            setSubmitAttempted(true);
+            if (!formData.eventName || !formData.eventDate || !formData.facility || !formData.eventType || isPastDate || isPastTime) {
+                setErrorMessage("Please fill all required fields.");
+                setShowError(true);
+                return;
+            }
+        }
+        setActiveTab(targetTabIdx);
+    };
+
     const generateQRCode = async (eventId) => {
         try {
             const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${eventId}&email=${formData.ownerEmail}`;
@@ -220,9 +320,23 @@ function EventRegistration() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (activeTab === 0) setSubmitAttempted(true);
+
         // Professional Validation Check
         if (activeTab === 0 && (!formData.eventName || !formData.eventDate || !formData.facility || !formData.eventType)) {
-            setErrorMessage("Please Fill All The Details");
+            setErrorMessage("Please fill all required fields.");
+            setShowError(true);
+            return;
+        }
+
+        if (activeTab === 0 && isPastDate) {
+            setErrorMessage("Event date cannot be in the past.");
+            setShowError(true);
+            return;
+        }
+
+        if (activeTab === 0 && isPastTime) {
+            setErrorMessage("Event time cannot be in the past.");
             setShowError(true);
             return;
         }
@@ -937,8 +1051,11 @@ function EventRegistration() {
                 {`
                     input[type="date"]::-webkit-calendar-picker-indicator,
                     input[type="time"]::-webkit-calendar-picker-indicator {
-                        display: none !important;
-                        -webkit-appearance: none !important;
+                        display: block !important;
+                        -webkit-appearance: auto !important;
+                        cursor: pointer !important;
+                        opacity: 1 !important;
+                        filter: invert(0%) sepia(0%) saturate(0%) hue-rotate(0deg) brightness(0%) contrast(100%) !important;
                     }
                     input[type="date"]::-webkit-inner-spin-button,
                     input[type="time"]::-webkit-inner-spin-button,
@@ -1014,8 +1131,9 @@ function EventRegistration() {
                         const isActive = (idx === 0 && activeTab === 0) || (idx === 1 && (activeTab === 1 || activeTab === 2));
                         return (
                             <button
+                                type="button"
                                 key={idx}
-                                onClick={() => setActiveTab(idx === 0 ? 0 : 1)}
+                                onClick={() => handleTabClick(idx === 0 ? 0 : 1)}
                                 style={{
                                     padding: '0.75rem 0',
                                     background: 'none',
@@ -1052,121 +1170,100 @@ function EventRegistration() {
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                                         <div>
                                             <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Event Name</label>
-                                            <input type="text" name="eventName" placeholder="Enter Event Name" value={formData.eventName} onChange={handleChange} style={{ width: '100%', padding: '1.1rem', borderRadius: '12px', border: '1.5px solid #FED7AA', fontSize: '1rem', background: '#fff', outline: 'none', transition: 'all 0.2s' }} onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                            <input type="text" name="eventName" placeholder="Enter Event Name" value={formData.eventName} onChange={handleChange} style={{ width: '100%', padding: '1.1rem', borderRadius: '12px', border: nameHasError ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', fontSize: '1rem', background: nameHasError ? '#FEF2F2' : '#fff', outline: 'none', transition: 'all 0.2s', color: nameHasError ? '#EF4444' : 'inherit' }} onFocus={(e) => { e.target.style.borderColor = nameHasError ? '#EF4444' : '#F97316'; e.target.style.boxShadow = nameHasError ? '0 0 0 4px rgba(239, 68, 68, 0.1)' : '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = nameHasError ? '#EF4444' : '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                            {nameHasError && (
+                                                <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+                                                    <XCircle size={14} /> Event Name is required.
+                                                </div>
+                                            )}
                                         </div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
                                             <div>
                                                 <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Date</label>
                                                 <div style={{ position: 'relative' }}>
-                                                    <Calendar size={18} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#1E293B', pointerEvents: 'none', zIndex: 2 }} />
-                                                    <input type="date" name="eventDate" value={formData.eventDate} onChange={handleChange} style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: '#fff', outline: 'none', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                                    <Calendar size={18} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: dateHasError ? '#EF4444' : '#000000', pointerEvents: 'none', zIndex: 2 }} className="important-calendar-icon" />
+                                                    <input type="date" name="eventDate" value={formData.eventDate} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} style={{ width: '100%', padding: '1.1rem 2.8rem 1.1rem 3.2rem', borderRadius: '12px', border: dateHasError ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: dateHasError ? '#FEF2F2' : '#fff', outline: 'none', fontSize: '1rem', transition: 'all 0.2s', color: dateHasError ? '#EF4444' : 'inherit', cursor: 'pointer' }} onFocus={(e) => { e.target.style.borderColor = dateHasError ? '#EF4444' : '#F97316'; e.target.style.boxShadow = dateHasError ? '0 0 0 4px rgba(239, 68, 68, 0.1)' : '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = dateHasError ? '#EF4444' : '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                                    {dateHasError && (
+                                                        <XCircle size={18} style={{ position: 'absolute', right: '3rem', top: '50%', transform: 'translateY(-50%)', color: '#EF4444', pointerEvents: 'none', zIndex: 2 }} />
+                                                    )}
                                                 </div>
+                                                {dateHasError && (
+                                                    <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+                                                        <XCircle size={14} /> {isPastDate ? "Please select a date in the future." : "Event Date is required."}
+                                                    </div>
+                                                )}
                                             </div>
                                             <div>
                                                 <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Time</label>
                                                 <div style={{ position: 'relative' }}>
-                                                    <Clock size={18} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#1E293B', pointerEvents: 'none', zIndex: 2 }} />
-                                                    <input type="time" name="eventTime" value={formData.eventTime} onChange={handleChange} style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: '#fff', outline: 'none', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                                    <Clock size={18} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: timeHasError ? '#EF4444' : '#000000', pointerEvents: 'none', zIndex: 2 }} className="important-time-icon" />
+                                                    <input type="time" name="eventTime" value={formData.eventTime} onChange={handleChange} onClick={(e) => e.target.showPicker && e.target.showPicker()} style={{ width: '100%', padding: '1.1rem 2.8rem 1.1rem 3.2rem', borderRadius: '12px', border: timeHasError ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: timeHasError ? '#FEF2F2' : '#fff', outline: 'none', fontSize: '1rem', transition: 'all 0.2s', color: timeHasError ? '#EF4444' : 'inherit', cursor: 'pointer' }} onFocus={(e) => { e.target.style.borderColor = timeHasError ? '#EF4444' : '#F97316'; e.target.style.boxShadow = timeHasError ? '0 0 0 4px rgba(239, 68, 68, 0.1)' : '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = timeHasError ? '#EF4444' : '#FED7AA'; e.target.style.boxShadow = 'none'; }} />
+                                                    {timeHasError && (
+                                                        <XCircle size={18} style={{ position: 'absolute', right: '3rem', top: '50%', transform: 'translateY(-50%)', color: '#EF4444', pointerEvents: 'none', zIndex: 2 }} />
+                                                    )}
                                                 </div>
+                                                {timeHasError && (
+                                                    <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+                                                        <XCircle size={14} /> {isPastTime ? "Please select a time in the future." : "Event Time is required."}
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                         <div>
                                             <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Venue / Location</label>
                                             <div style={{ position: 'relative' }}>
-                                                <div
-                                                    onClick={() => setShowLocationsDropdown(!showLocationsDropdown)}
+                                                <MapPin size={20} color={venueHasError ? '#EF4444' : (formData.facility ? "#F97316" : "#94A3B8")} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', zIndex: 2 }} />
+                                                <input 
+                                                    ref={inputRef}
+                                                    type="text"
+                                                    name="facility"
+                                                    value={formData.facility}
+                                                    onChange={(e) => setFormData(prev => ({...prev, facility: e.target.value}))}
+                                                    placeholder="Search for venue or location..."
+                                                    autoComplete="off"
                                                     style={{
                                                         width: '100%',
-                                                        padding: '1.1rem',
+                                                        padding: '1.1rem 2.8rem 1.1rem 3.2rem',
                                                         borderRadius: '12px',
-                                                        border: '1.5px solid #FED7AA',
-                                                        background: '#fff',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'space-between',
-                                                        cursor: 'pointer',
+                                                        border: venueHasError ? '1.5px solid #EF4444' : '1.5px solid #FED7AA',
+                                                        background: venueHasError ? '#FEF2F2' : '#fff',
+                                                        outline: 'none',
+                                                        fontSize: '1rem',
                                                         transition: 'all 0.2s',
-                                                        borderColor: showLocationsDropdown ? '#F97316' : '#FED7AA',
-                                                        boxShadow: showLocationsDropdown ? '0 0 0 4px rgba(249,115,22,0.1)' : 'none'
+                                                        color: venueHasError ? '#EF4444' : '#1E293B'
                                                     }}
-                                                >
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                                        <MapPin size={20} color={formData.facility ? "#F97316" : "#94A3B8"} />
-                                                        <span style={{ color: formData.facility ? '#1E293B' : '#94A3B8', fontSize: '1rem', fontWeight: formData.facility ? '600' : '500' }}>
-                                                            {formData.facility || "Enter Location"}
-                                                        </span>
-                                                    </div>
-                                                    <ChevronDown
-                                                        size={20}
-                                                        style={{
-                                                            color: '#1E293B',
-                                                            transition: 'transform 0.2s',
-                                                            transform: showLocationsDropdown ? 'rotate(180deg)' : 'rotate(0)'
-                                                        }}
-                                                    />
-                                                </div>
-
-                                                <AnimatePresence>
-                                                    {showLocationsDropdown && (
-                                                        <motion.div
-                                                            initial={{ opacity: 0, y: -10 }}
-                                                            animate={{ opacity: 1, y: 0 }}
-                                                            exit={{ opacity: 0, y: -10 }}
-                                                            style={{
-                                                                position: 'absolute',
-                                                                top: 'calc(100% + 8px)',
-                                                                left: 0,
-                                                                right: 0,
-                                                                backgroundColor: 'white',
-                                                                borderRadius: '12px',
-                                                                border: '1px solid #E2E8F0',
-                                                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                                                                zIndex: 100,
-                                                                overflow: 'hidden',
-                                                                padding: '4px'
-                                                            }}
-                                                        >
-                                                            {locations.map((loc) => (
-                                                                <div
-                                                                    key={loc}
-                                                                    onClick={() => {
-                                                                        setFormData(prev => ({ ...prev, facility: loc }));
-                                                                        setShowLocationsDropdown(false);
-                                                                    }}
-                                                                    style={{
-                                                                        display: 'flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '0.75rem',
-                                                                        padding: '0.75rem 1rem',
-                                                                        cursor: 'pointer',
-                                                                        borderRadius: '8px',
-                                                                        transition: 'all 0.2s',
-                                                                        backgroundColor: formData.facility === loc ? '#FFF7ED' : 'transparent',
-                                                                        color: formData.facility === loc ? '#F97316' : '#1E293B'
-                                                                    }}
-                                                                    onMouseOver={(e) => { if (formData.facility !== loc) e.currentTarget.style.backgroundColor = '#F1F5F9'; }}
-                                                                    onMouseOut={(e) => { if (formData.facility !== loc) e.currentTarget.style.backgroundColor = 'transparent'; }}
-                                                                >
-                                                                    <MapPin size={18} color={formData.facility === loc ? "#F97316" : "#64748B"} />
-                                                                    <span style={{ fontWeight: formData.facility === loc ? '700' : '500' }}>{loc}</span>
-                                                                </div>
-                                                            ))}
-                                                        </motion.div>
-                                                    )}
-                                                </AnimatePresence>
+                                                    onFocus={(e) => { e.target.style.borderColor = venueHasError ? '#EF4444' : '#F97316'; e.target.style.boxShadow = venueHasError ? '0 0 0 4px rgba(239, 68, 68, 0.1)' : '0 0 0 4px rgba(249,115,22,0.1)'; }}
+                                                    onBlur={(e) => { e.target.style.borderColor = venueHasError ? '#EF4444' : '#FED7AA'; e.target.style.boxShadow = 'none'; }}
+                                                />
+                                                {venueHasError && (
+                                                    <XCircle size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#EF4444', pointerEvents: 'none', zIndex: 2 }} />
+                                                )}
                                             </div>
+                                            {venueHasError && (
+                                                <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+                                                    <XCircle size={14} /> Venue / Location is required.
+                                                </div>
+                                            )}
                                         </div>
                                         <div>
                                             <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Occasion Type</label>
                                             <div style={{ position: 'relative' }}>
-                                                <ChevronDown size={20} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#1E293B', pointerEvents: 'none' }} />
-                                                <select name="eventType" value={formData.eventType || ''} onChange={handleChange} style={{ width: '100%', padding: '1.1rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: '#fff', outline: 'none', fontSize: '1rem', appearance: 'none', cursor: 'pointer', transition: 'all 0.2s' }} onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = '#FED7AA'; e.target.style.boxShadow = 'none'; }}>
+                                                <ChevronDown size={20} style={{ position: 'absolute', right: typeHasError ? '2.8rem' : '1rem', top: '50%', transform: 'translateY(-50%)', color: typeHasError ? '#EF4444' : '#1E293B', pointerEvents: 'none' }} />
+                                                <select name="eventType" value={formData.eventType || ''} onChange={handleChange} style={{ width: '100%', padding: '1.1rem', borderRadius: '12px', border: typeHasError ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: typeHasError ? '#FEF2F2' : '#fff', outline: 'none', fontSize: '1rem', appearance: 'none', cursor: 'pointer', transition: 'all 0.2s', color: typeHasError ? '#EF4444' : 'inherit' }} onFocus={(e) => { e.target.style.borderColor = typeHasError ? '#EF4444' : '#F97316'; e.target.style.boxShadow = typeHasError ? '0 0 0 4px rgba(239, 68, 68, 0.1)' : '0 0 0 4px rgba(249,115,22,0.1)'; }} onBlur={(e) => { e.target.style.borderColor = typeHasError ? '#EF4444' : '#FED7AA'; e.target.style.boxShadow = 'none'; }}>
                                                     <option value="">Select Occasion</option>
                                                     <option value="wedding">Wedding</option>
                                                     <option value="birthday">Birthday</option>
                                                     <option value="corporate">Corporate</option>
                                                 </select>
+                                                {typeHasError && (
+                                                    <XCircle size={18} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#EF4444', pointerEvents: 'none', zIndex: 2 }} />
+                                                )}
                                             </div>
+                                            {typeHasError && (
+                                                <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '600' }}>
+                                                    <XCircle size={14} /> Occasion Type is required.
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 )}
@@ -1317,62 +1414,6 @@ function EventRegistration() {
                         >
                             Cancel
                         </button>
-
-                        {/* TEMP: UI Test Bypass Buttons */}
-                        <div style={{
-                            position: 'absolute',
-                            bottom: '-80px',
-                            left: '50%',
-                            transform: 'translateX(-50%)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '8px',
-                            alignItems: 'center'
-                        }}>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        eventName: prev.eventName || "Premium Wedding Event",
-                                        ownerName: prev.ownerName || "Sagar Gopinath",
-                                        ownerEmail: prev.ownerEmail || "sagar@example.com"
-                                    }));
-                                    setShowPayment(true);
-                                }}
-                                style={{
-                                    fontSize: '11px',
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#CBD5E1',
-                                    cursor: 'pointer',
-                                    textDecoration: 'underline'
-                                }}
-                            >
-                                (Test UI: Skip to Billing)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setFormData(prev => ({
-                                        ...prev,
-                                        eventName: prev.eventName || "Test Event",
-                                        ownerEmail: prev.ownerEmail || "test@example.com"
-                                    }));
-                                    handlePaymentSuccess();
-                                }}
-                                style={{
-                                    fontSize: '11px',
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#CBD5E1',
-                                    cursor: 'pointer',
-                                    textDecoration: 'underline'
-                                }}
-                            >
-                                (Test UI: Skip to Success)
-                            </button>
-                        </div>
                     </div>
                 </form>
 

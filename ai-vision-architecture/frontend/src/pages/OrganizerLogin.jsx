@@ -29,23 +29,6 @@ const OrganizerLogin = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // TEMP: Allow any credentials for UI testing
-        // REMOVE before production
-        const tempBypass = true;
-
-        if (tempBypass) {
-            localStorage.setItem('organizer_user', JSON.stringify({
-                id: 'temp-id',
-                email: formData.email,
-                name: 'Test Organizer'
-            }));
-            localStorage.setItem('token', 'test-token');
-            addToast("TEMP LOGIN ACTIVE. Access Granted.", "success");
-            const redirectUrl = new URLSearchParams(location.search).get('redirect') || '/organizer/events';
-            setTimeout(() => navigate(redirectUrl), 500);
-            return;
-        }
-
         if (!validateEmail(formData.email)) {
             addToast("Please enter a complete and valid email address.", "error");
             return;

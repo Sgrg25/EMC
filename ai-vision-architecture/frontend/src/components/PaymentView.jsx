@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, ChevronDown, UploadCloud } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -13,20 +13,15 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         streetAddress: '',
         city: '',
         pincode: '',
-        state: 'Select State',
+        state: '',
         dataRetention: formData?.dataRetention === '3' ? '3 Days' : (formData?.dataRetention || '3 Days'),
         eventSize: formData?.eventSize || '1-300',
         amount: '100',
         phone: formData?.ownerPhone || ''
     });
 
-    const [showStateDropdown, setShowStateDropdown] = useState(false);
     const [showRetentionDropdown, setShowRetentionDropdown] = useState(false);
     const [showEventSizeDropdown, setShowEventSizeDropdown] = useState(false);
-
-    const states = [
-        "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Telangana"
-    ];
 
     const retentionOptions = [
         "3 Days", "5 Days", "7 Days", "9 Days", "11 Days"
@@ -47,10 +42,46 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         setBillingData(prev => ({ ...prev, [name]: value }));
     };
 
+    // Calculate dynamic pricing based on data retention and event size
+    useEffect(() => {
+        const retentionBasePrices = {
+            "3 Days": 50,
+            "5 Days": 75,
+            "7 Days": 100,
+            "9 Days": 125,
+            "11 Days": 150
+        };
+
+        const sizeMultipliers = {
+            "1-50": 1.0,
+            "51-100": 1.5,
+            "101-200": 2.0,
+            "201-300": 2.5,
+            "1-300": 2.5, // Default range from parent
+            "300+": 3.5
+        };
+
+        const basePrice = retentionBasePrices[billingData.dataRetention] || 50;
+        const multiplier = sizeMultipliers[billingData.eventSize] || 1.0;
+        const total = Math.floor(basePrice * multiplier);
+
+        setBillingData(prev => {
+            if (prev.amount === total.toString()) return prev;
+            return { ...prev, amount: total.toString() };
+        });
+    }, [billingData.dataRetention, billingData.eventSize]);
+
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+    const [submitAttempted, setSubmitAttempted] = useState(false);
 
     const handleRecordTransaction = (e) => {
         e.preventDefault();
+        setSubmitAttempted(true);
+        const { email, fullName, streetAddress, city, pincode, state } = billingData;
+        if (!email || !fullName || !streetAddress || !city || !pincode || !state) {
+            return;
+        }
         setCurrentStep(1);
     };
 
@@ -230,7 +261,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         name="email"
                                         value={billingData.email}
                                         onChange={handleChange}
-                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.email ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.email ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                     />
                                 </div>
                                 <div>
@@ -239,7 +270,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         name="fullName"
                                         value={billingData.fullName}
                                         onChange={handleChange}
-                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.fullName ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.fullName ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                     />
                                 </div>
                             </div>
@@ -251,7 +282,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     name="streetAddress"
                                     value={billingData.streetAddress}
                                     onChange={handleChange}
-                                    style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                    style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.streetAddress ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.streetAddress ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                 />
                             </div>
 
@@ -263,7 +294,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         name="city"
                                         value={billingData.city}
                                         onChange={handleChange}
-                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.city ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.city ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                     />
                                 </div>
                                 <div>
@@ -272,35 +303,17 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         name="pincode"
                                         value={billingData.pincode}
                                         onChange={handleChange}
-                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.pincode ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.pincode ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                     />
                                 </div>
                                 <div>
                                     <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>State</label>
-                                    <div style={{ position: 'relative' }}>
-                                        <div
-                                            onClick={() => setShowStateDropdown(!showStateDropdown)}
-                                            style={{
-                                                width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', background: 'white'
-                                            }}
-                                        >
-                                            <span>{billingData.state}</span>
-                                            <ChevronDown size={20} style={{ transform: showStateDropdown ? 'rotate(180deg)' : 'rotate(0)', transition: '0.2s' }} />
-                                        </div>
-                                        <AnimatePresence>
-                                            {showStateDropdown && (
-                                                <motion.div
-                                                    initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-                                                    style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', marginTop: '4px', zIndex: 100, overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                                                >
-                                                    {states.map(s => (
-                                                        <div key={s} onClick={() => { setBillingData(prev => ({ ...prev, state: s })); setShowStateDropdown(false); }} style={{ padding: '0.75rem 1rem', cursor: 'pointer' }} onMouseOver={(e) => e.currentTarget.style.background = '#FFF7ED'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>{s}</div>
-                                                    ))}
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
-                                    </div>
+                                    <input
+                                        name="state"
+                                        value={billingData.state}
+                                        onChange={handleChange}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.state ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.state ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
+                                    />
                                 </div>
                             </div>
 
