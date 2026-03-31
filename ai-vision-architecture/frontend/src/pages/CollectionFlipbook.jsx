@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Home, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import './CollectionFlibbook.css';
+import './CollectionFlipbook.css';
 
 const flipbookPhotos = [
   '/images/collectionPhoto1.jpeg',
@@ -18,7 +18,7 @@ const speedMsMap = {
   fast: 900
 };
 
-const CollectionFlibbook = () => {
+const CollectionFlipbook = () => {
   const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(3);
   const [speed, setSpeed] = useState('normal');
@@ -86,7 +86,7 @@ const CollectionFlibbook = () => {
       <div className="flibbook-shell">
         <header className="flibbook-top-row">
           <img src="/images/logo.png" alt="Logo" className="flibbook-logo" />
-          <button className="flibbook-home-pill" type="button" onClick={() => navigate('/home')}>
+          <button className="flibbook-home-pill" type="button" onClick={() => navigate('/collection')}>
             <Home size={12} />
             Home
           </button>
@@ -113,7 +113,7 @@ const CollectionFlibbook = () => {
               <button
                 type="button"
                 className="flibbook-big-card"
-                onClick={() => navigate('/collection/flibbook/view')}
+                onClick={() => navigate('/collection/flipbook/view')}
                 style={{ backgroundImage: `url(${flipbookPhotos[currentIndex]})` }}
               >
                 <div className="flibbook-big-card-overlay">
@@ -217,4 +217,4 @@ const CollectionFlibbook = () => {
   );
 };
 
-export default CollectionFlibbook;
+export default CollectionFlipbook;

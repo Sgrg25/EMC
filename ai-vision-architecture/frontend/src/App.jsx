@@ -35,8 +35,9 @@ import PhotographerEventPage from './pages/PhotographerEventPage';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 import CollectionPage from './pages/CollectionPage';
 import CollectionCinematicPage from './pages/CollectionCinematicPage';
-import CollectionFlibbook from './pages/CollectionFlibbook';
-import CollectionFlibbookCoverPage from './pages/CollectionFlibbookCoverPage';
+import CollagePage from './pages/CollagePage';
+import CollectionFlipbook from './pages/CollectionFlipbook';
+import CollectionFlipbookCoverPage from './pages/CollectionFlipbookCoverPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   // Navbar is always visible unless showNavbar is false.
@@ -114,10 +115,9 @@ function App() {
         <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
         <Route path="/collection" element={<CollectionPage />} />
         <Route path="/collection/cinematic" element={<CollectionCinematicPage />} />
-        <Route path="/collection/flibbook" element={<CollectionFlibbook />} />
-        <Route path="/collection/flibbook/view" element={<CollectionFlibbookCoverPage />} />
-        <Route path="/collection/flipbook" element={<CollectionFlibbook />} />
-        <Route path="/collection/flipbook/view" element={<CollectionFlibbookCoverPage />} />
+        <Route path="/collection/collage" element={<CollagePage />} />
+        <Route path="/collection/flipbook" element={<CollectionFlipbook />} />
+        <Route path="/collection/flipbook/view" element={<CollectionFlipbookCoverPage />} />
 
         {/* Organizer Routes */}
         {/* Organizer Routes */}

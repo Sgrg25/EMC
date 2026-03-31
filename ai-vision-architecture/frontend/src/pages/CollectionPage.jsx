@@ -79,7 +79,7 @@ const CollectionPage = () => {
       <div className="collection-shell">
         <header className="collection-top-row">
           <img src="/images/logo.png" alt="Logo" className="collection-logo" />
-          <button className="home-pill" type="button">
+          <button className="home-pill" type="button" onClick={() => navigate('/collection')}>
             <Home size={12} />
             Home
           </button>
@@ -102,7 +102,7 @@ const CollectionPage = () => {
                 Cinematic Memories
               </button>
 
-              <button className="action-btn" type="button">
+              <button className="action-btn" type="button" onClick={() => navigate('/collection/collage')}>
                 <LayoutGrid size={16} />
                 Create Collage
               </button>

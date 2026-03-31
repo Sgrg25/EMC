@@ -1,0 +1,759 @@
+@import url('https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --collage-orange: #f8811e;
+  --collage-light-orange: #ffbf87;
+  --collage-white: #ffffff;
+  --collage-black: #000000;
+  --collage-bg: #ffffff;
+  --collage-shadow: -4px 4px 15px 0 #00000066;
+}
+
+.collage-page-root {
+  min-height: 100vh;
+  background: var(--collage-bg);
+  color: var(--collage-black);
+  font-family: 'Reddit Sans', sans-serif;
+}
+
+.collage-shell {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 8px 40px 34px;
+}
+
+.collage-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.collage-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.collage-home-pill {
+  width: 99px;
+  height: 32px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--collage-orange);
+  color: var(--collage-white);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.collage-content-area {
+  margin-top: 14px;
+  position: relative;
+}
+
+.collage-hero {
+  position: relative;
+}
+
+.collage-event-pill {
+  width: 240px;
+  height: 38px;
+  border-radius: 50px;
+  border: 2px solid var(--collage-orange);
+  background: var(--collage-white);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 30px;
+}
+
+.collage-avatar-pill {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid var(--collage-white);
+  background: #939393;
+  color: var(--collage-black);
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 8px;
+  right: 4px;
+}
+
+.collage-filter-tools-btn {
+  min-width: 72px;
+  height: 36px;
+  border-radius: 0;
+  border: 0;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: 'Reddit Sans', sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1;
+  text-transform: capitalize;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.collage-filter-tools-group {
+  width: max-content;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--collage-light-orange);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.collage-filter-tools-group .collage-filter-tools-btn + .collage-filter-tools-btn {
+  border-left: 1px solid var(--collage-light-orange);
+}
+
+.collage-menu-bar {
+  margin-top: 24px;
+  width: 100%;
+  max-width: 1280px;
+  height: 107px;
+  border-radius: 20px;
+  border: 1px solid var(--collage-light-orange);
+  background: var(--collage-white);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+
+.collage-layout-options {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.collage-layout-btn {
+  width: 74px;
+  height: 70px;
+  border-radius: 50px;
+  border: 0;
+  background: transparent;
+  color: #181818;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.collage-layout-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collage-layout-btn-active {
+  color: #181818;
+}
+
+.collage-layout-btn-active .collage-layout-icon-wrap {
+  background: var(--collage-orange);
+}
+
+.collage-layout-btn-4-column .collage-layout-icon-wrap {
+  width: 42px;
+  height: 42px;
+}
+
+.collage-layout-btn-4-column.collage-layout-btn-active .collage-layout-icon-wrap {
+  width: 46px;
+  height: 46px;
+}
+
+.collage-layout-label {
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.collage-layout-icon-shape {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collage-layout-icon-columns {
+  gap: 2px;
+}
+
+.collage-layout-icon-columns span {
+  width: 4px;
+  height: 20px;
+  border-radius: 1px;
+  border: 1.5px solid #222222;
+  background: transparent;
+}
+
+.collage-layout-btn-active .collage-layout-icon-columns span {
+  border-color: #ffffff;
+}
+
+.collage-layout-icon-masonry {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+
+.collage-layout-icon-masonry span {
+  width: 8px;
+  border: 1.5px solid #222222;
+  background: transparent;
+}
+
+.collage-layout-icon-masonry span:nth-child(1),
+.collage-layout-icon-masonry span:nth-child(4) {
+  height: 10px;
+}
+
+.collage-layout-icon-masonry span:nth-child(2),
+.collage-layout-icon-masonry span:nth-child(3) {
+  height: 7px;
+}
+
+.collage-layout-btn-active .collage-layout-icon-masonry span {
+  border-color: #ffffff;
+}
+
+.collage-layout-icon-featured {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #222222;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.collage-layout-icon-featured span:first-child {
+  flex: 1;
+  border: 1.5px solid #222222;
+}
+
+.collage-layout-icon-featured span:last-child {
+  height: 5px;
+  border: 1.5px solid #222222;
+}
+
+.collage-layout-btn-active .collage-layout-icon-featured,
+.collage-layout-btn-active .collage-layout-icon-featured span {
+  border-color: #ffffff;
+}
+
+.collage-separator {
+  width: 1px;
+  height: 56px;
+  border-left: 1px solid #00000073;
+  flex: 0 0 auto;
+}
+
+.collage-gap-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.collage-gap-title {
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.collage-gap-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: #000000cc;
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.collage-gap-value {
+  width: 70px;
+  text-align: center;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 700;
+  color: #000000;
+}
+
+.collage-pill-btn {
+  width: 165px;
+  height: 47px;
+  border-radius: 50px;
+  border: 2px solid #ffffff;
+  background: #f8811e;
+  color: var(--collage-white);
+  font-size: 20px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--collage-shadow);
+}
+
+.collage-success-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  border-radius: 10px;
+  background: #0f0f0f;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 10px 14px;
+  box-shadow: 0 10px 24px #00000052;
+  z-index: 45;
+}
+
+.collage-download-success-popup {
+  width: 384px;
+  min-height: 96px;
+  border-radius: 10px;
+  border: 1px solid #0b9f0b;
+  background: #ffffff;
+  position: absolute;
+  top: 20px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  box-sizing: border-box;
+  z-index: 80;
+}
+
+.collage-download-check-icon {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #0b9f0b;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.collage-download-success-title {
+  margin: 0;
+  color: #0b9f0b;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.collage-download-success-message {
+  margin: 6px 0 0;
+  color: #0b9f0b;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.collage-grid {
+  margin-top: 28px;
+  display: grid;
+  gap: var(--collage-gap);
+  justify-content: center;
+}
+
+.collage-grid-2-column {
+  grid-template-columns: repeat(2, 628px);
+}
+
+.collage-grid-3-column {
+  grid-template-columns: repeat(3, 412px);
+}
+
+.collage-grid-4-column {
+  grid-template-columns: repeat(4, 303px);
+}
+
+.collage-grid-featured {
+  grid-template-columns: repeat(3, 412px);
+  grid-auto-rows: 260px;
+}
+
+.collage-grid-featured .collage-photo-card {
+  width: 412px;
+  height: 260px;
+}
+
+.collage-grid-featured .collage-photo-card:first-child {
+  width: 836px;
+  height: 540px;
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.collage-photo-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #d9d9d9;
+}
+
+.collage-grid-2-column .collage-photo-card {
+  width: 628px;
+  height: 442px;
+}
+
+.collage-grid-3-column .collage-photo-card {
+  width: 412px;
+  height: 545px;
+}
+
+.collage-grid-4-column .collage-photo-card {
+  width: 303px;
+  height: 554px;
+}
+
+.collage-photo-card-selected {
+  outline: 4px solid var(--collage-orange);
+  outline-offset: -4px;
+}
+
+.collage-photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collage-photo-toggle {
+  width: 41.6875px;
+  height: 41.6875px;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  border-radius: 4px;
+  border: 4px solid #000000;
+  background: transparent;
+  color: #ffffff;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px #00000066;
+}
+
+.collage-photo-toggle-active {
+  background: #000000;
+}
+
+.collage-masonry-canvas {
+  margin: 28px auto 0;
+  width: 1276px;
+  height: 1199px;
+  position: relative;
+}
+
+.collage-masonry-canvas .collage-photo-card {
+  position: absolute;
+}
+
+.collage-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000000ba;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px 34px;
+  box-sizing: border-box;
+}
+
+.collage-preview-modal {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+
+.collage-preview-stage {
+  border-radius: 14px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 10px 34px #00000066;
+}
+
+.collage-preview-inner {
+  position: relative;
+  transform-origin: top left;
+  background: transparent;
+}
+
+.collage-preview-frame {
+  position: absolute;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.collage-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collage-preview-actions-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.collage-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.collage-preview-action-btn {
+  width: 197px;
+  height: 47px;
+  border-radius: 50px;
+  border: 2px solid #f8811e;
+  background: #ffffff;
+  color: #f8811e;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: -4px 4px 15px 0 #00000066;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.collage-preview-action-btn:hover,
+.collage-preview-action-btn-active {
+  background: #f8811e;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.collage-share-popup {
+  width: min(651px, 100%);
+  min-height: 95px;
+  border-radius: 8px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.collage-share-option {
+  width: 129px;
+  height: 75px;
+  border-radius: 6px;
+  border: 3px solid #f8811e;
+  background: #ffffff;
+  color: #f8811e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.collage-share-facebook {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f8811e;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(3px);
+}
+
+@media (max-width: 1360px) {
+  .collage-shell {
+    padding: 8px 18px 28px;
+  }
+
+  .collage-menu-bar {
+    height: auto;
+    min-height: 107px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 12px 14px;
+  }
+
+  .collage-grid-2-column,
+  .collage-grid-3-column,
+  .collage-grid-4-column,
+  .collage-grid-featured {
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+    width: 100%;
+  }
+
+  .collage-grid .collage-photo-card,
+  .collage-grid-featured .collage-photo-card,
+  .collage-grid-featured .collage-photo-card:first-child {
+    width: 100%;
+    height: 300px;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .collage-masonry-canvas {
+    width: 100%;
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+    gap: var(--collage-gap);
+    position: static;
+  }
+
+  .collage-masonry-canvas .collage-photo-card {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    height: 320px !important;
+  }
+
+  .collage-preview-action-btn {
+    width: 180px;
+    font-size: 20px;
+  }
+
+  .collage-share-option {
+    width: calc((100% - 48px) / 5);
+  }
+}
+
+@media (max-width: 820px) {
+  .collage-shell {
+    padding: 8px 14px 22px;
+  }
+
+  .collage-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .collage-home-pill {
+    width: 86px;
+    font-size: 11px;
+  }
+
+  .collage-event-pill {
+    width: 200px;
+  }
+
+  .collage-avatar-pill {
+    width: 44px;
+    height: 44px;
+    top: 0;
+  }
+
+  .collage-filter-tools-btn {
+    min-width: 64px;
+    font-size: 18px;
+  }
+
+  .collage-layout-options {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .collage-separator {
+    display: none;
+  }
+
+  .collage-gap-block {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .collage-pill-btn {
+    width: 148px;
+    font-size: 18px;
+  }
+
+  .collage-download-success-popup {
+    width: calc(100% - 20px);
+    right: 10px;
+    left: 10px;
+  }
+
+  .collage-preview-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .collage-preview-action-btn {
+    width: min(280px, 100%);
+  }
+
+  .collage-share-popup {
+    min-height: 122px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .collage-share-option {
+    width: 96px;
+  }
+
+  .collage-grid-2-column,
+  .collage-grid-3-column,
+  .collage-grid-4-column,
+  .collage-grid-featured,
+  .collage-masonry-canvas {
+    grid-template-columns: 1fr;
+  }
+}

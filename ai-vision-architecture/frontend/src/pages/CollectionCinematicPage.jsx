@@ -79,7 +79,7 @@ const CollectionCinematicPage = () => {
       <div className="cinematic-shell">
         <header className="cinematic-top-row">
           <img src="/images/logo.png" alt="Logo" className="cinematic-logo" />
-          <button className="cinematic-home-pill" type="button" onClick={() => navigate('/home')}>
+          <button className="cinematic-home-pill" type="button" onClick={() => navigate('/collection')}>
             <Home size={12} />
             Home
           </button>
@@ -103,7 +103,7 @@ const CollectionCinematicPage = () => {
               const isFlipbookCard = card.id === 2;
 
               const openFlipbook = () => {
-                navigate('/collection/flibbook');
+                navigate('/collection/flipbook');
               };
 
               const handleTemplateKeyDown = (event) => {

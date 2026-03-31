@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronRight, Home } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import './CollectionFlibbookCoverPage.css';
+import './CollectionFlipbookCoverPage.css';
 
 const photos = [
   '/images/collectionPhoto1.jpeg',
@@ -12,7 +12,7 @@ const photos = [
   '/images/collectionPhoto6.jpeg'
 ];
 
-const CollectionFlibbookCoverPage = () => {
+const CollectionFlipbookCoverPage = () => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(-1);
 
@@ -22,7 +22,7 @@ const CollectionFlibbookCoverPage = () => {
         return prev + 1;
       }
       // After final image, send to flipbook page
-      navigate('/collection/flibbook');
+      navigate('/collection/flipbook');
       return prev;
     });
   };
@@ -42,7 +42,7 @@ const CollectionFlibbookCoverPage = () => {
       <div className="flibbook-cover-shell">
         <header className="flibbook-cover-top-row">
           <img src="/images/logo.png" alt="Logo" className="flibbook-cover-logo" />
-          <button className="flibbook-cover-home-pill" type="button" onClick={() => navigate('/home')}>
+          <button className="flibbook-cover-home-pill" type="button" onClick={() => navigate('/collection')}>
             <Home size={12} />
             Home
           </button>
@@ -102,4 +102,4 @@ const CollectionFlibbookCoverPage = () => {
   );
 };
 
-export default CollectionFlibbookCoverPage;
+export default CollectionFlipbookCoverPage;
