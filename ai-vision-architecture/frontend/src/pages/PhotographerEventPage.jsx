@@ -399,9 +399,6 @@ const PhotographerEventPage = () => {
 
                 {/* Header Section */}
                 <div style={{ marginBottom: '2.5rem' }}>
-                    <Link to="/photographer/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#64748B', textDecoration: 'none', marginBottom: '1rem', fontWeight: '500' }}>
-                        <ArrowLeft size={16} /> Back to Dashboard
-                    </Link>
 
                     <div className="photographer-event-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>

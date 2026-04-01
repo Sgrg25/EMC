@@ -1,6 +1,7 @@
 import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft } from 'lucide-react';
 
 // Layout
 import Navbar from './components/layout/NavbarNew';
@@ -37,13 +38,50 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
-  // Navbar is always visible unless showNavbar is false.
-  // We use isLanding ONLY to adjust the main container's padding/width constrains.
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Show global back button on all pages except the absolute landing page.
+  const showBackButton = location.pathname !== '/';
+
   return (
     <div className="app">
+      {/* Global Floating Back Button */}
+      {showBackButton && (
+        <motion.button
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
+          onClick={() => navigate(-1)}
+          style={{
+            position: 'fixed',
+            top: '18px',
+            left: '95px',
+            zIndex: 1001,
+            padding: '0.3rem 0.85rem',
+            borderRadius: '100px',
+            backgroundColor: 'rgba(249, 115, 22, 0.95)', // Solid orange for text readability
+            color: 'white',
+            border: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 2px 8px rgba(249, 115, 22, 0.25)',
+            cursor: 'pointer',
+            backdropFilter: 'blur(8px)',
+            fontSize: '0.82rem',
+            fontWeight: '700',
+          }}
+          title="Go Back"
+        >
+          Back
+        </motion.button>
+      )}
+
       {/* {showNavbar && <Navbar />} */}
       <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: showNavbar ? '70px' : '0' }}>
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {children}
         </AnimatePresence>
       </main>

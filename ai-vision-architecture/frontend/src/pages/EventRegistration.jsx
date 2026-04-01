@@ -175,7 +175,7 @@ function EventRegistration() {
     useEffect(() => {
         // The user did not provide the maps API key in the prompt, so use a placeholder
         const API_KEY = "AIzaSyAokgmhlbu87bJZnsm_gHpKeIarBngoJp4";
-        
+
         if (!API_KEY || API_KEY === "YOUR_GOOGLE_MAPS_API_KEY") {
             console.warn("Google Maps Autocomplete: Please provide your API key.");
         }
@@ -220,7 +220,7 @@ function EventRegistration() {
     today.setHours(0, 0, 0, 0);
     const selectedDate = formData.eventDate ? new Date(formData.eventDate) : null;
     const isPastDate = selectedDate ? selectedDate < today : false;
-    
+
     const isToday = selectedDate ? selectedDate.getTime() === today.getTime() : false;
     let isPastTime = false;
     if (isToday && formData.eventTime) {
@@ -506,7 +506,7 @@ function EventRegistration() {
                 position: 'relative'
             }}>
                 {/* Header with Logo and Home */}
-                <header style={{
+                <header className="success-header" style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -542,15 +542,27 @@ function EventRegistration() {
                 </header>
                 <style>
                     {`
-                        @media (max-width: 960px) {
-                            .success-flex { flex-direction: column !important; }
+                        @media (max-width: 768px) {
+                            .success-outer-pad { padding: 1.5rem 1rem !important; }
+                            .success-flex { flex-direction: column !important; gap: 2rem !important; }
+                            .success-right-col { padding-top: 0 !important; }
+                            .success-qr-card { min-height: 320px !important; }
+                            .success-event-title { font-size: 1.8rem !important; }
+                            .success-actions { max-width: 100% !important; }
+                            .success-header { padding: 1rem 1.25rem !important; }
+                            .success-banner { min-width: 100px !important; }
+                        }
+                        @media (max-width: 480px) {
+                            .success-event-title { font-size: 1.5rem !important; }
+                            .success-actions-row { flex-direction: column !important; }
                         }
                     `}
                 </style>
 
-                <div style={{
+                <div className="success-outer-pad" style={{
                     flex: 1,
                     display: 'flex',
+                    flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     padding: '2rem 4rem',
@@ -591,7 +603,7 @@ function EventRegistration() {
                         )}
                     </AnimatePresence>
 
-                    <div style={{ display: 'flex', gap: '4rem', width: '100%', alignItems: 'stretch' }}>
+                    <div className="success-flex" style={{ display: 'flex', gap: '4rem', width: '100%', alignItems: 'stretch' }}>
                         {/* Left Column: Event Media & Summary */}
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
                             <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', marginBottom: '1.5rem' }}>Event Created</h2>
@@ -617,16 +629,41 @@ function EventRegistration() {
                                 )}
                             </motion.div>
 
-                            <h1 style={{ fontSize: '2.5rem', fontWeight: '800', color: '#000', marginBottom: '0.5rem' }}>
+                            <h1 className="success-event-title" style={{ fontSize: '2.5rem', fontWeight: '800', color: '#000', marginBottom: '0.5rem' }}>
                                 {formData.eventName}
                             </h1>
-                            <p style={{ fontSize: '1.2rem', fontWeight: '700', color: '#1E293B', marginBottom: '3rem' }}>
+                            <p style={{ fontSize: '1.2rem', fontWeight: '700', color: '#1E293B', marginBottom: formData.facility ? '1rem' : '3rem' }}>
                                 {formData.eventDate ? new Date(formData.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ""}, {formData.eventTime}
                             </p>
 
+                            {formData.facility && (
+                                <a
+                                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formData.facility)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '8px',
+                                        color: '#F97316',
+                                        fontWeight: '700',
+                                        textDecoration: 'none',
+                                        fontSize: '1.1rem',
+                                        marginBottom: '3rem',
+                                        transition: 'opacity 0.2s'
+                                    }}
+                                    onMouseOver={(e) => e.currentTarget.style.opacity = '0.8'}
+                                    onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
+                                >
+                                    <MapPin size={20} strokeWidth={2.5} />
+                                    {formData.facility}
+                                </a>
+                            )}
+
                             {/* Redesigned Actions Section (Matching the Image) */}
-                            <div style={{ width: '100%', maxWidth: '380px', marginTop: '1rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
+                            <div className="success-actions" style={{ width: '100%', maxWidth: '380px', marginTop: '1rem' }}>
+                                <div className="success-actions-row" style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
                                     <button
                                         onClick={handleShare}
                                         style={{ flex: 1, padding: '0.85rem', borderRadius: '100px', backgroundColor: '#F97316', color: 'white', border: 'none', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2)', transition: 'all 0.2s' }}
@@ -657,8 +694,8 @@ function EventRegistration() {
                         </div>
 
                         {/* Right Column: QR Code Card */}
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                            <div style={{
+                        <div className="success-right-col" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: 'calc(1.5rem + 1.5rem + 4px)' }}>
+                            <div className="success-qr-card" style={{
                                 backgroundColor: 'white',
                                 borderRadius: '24px',
                                 border: '1.5px solid #FED7AA',
@@ -1201,12 +1238,12 @@ function EventRegistration() {
                                             <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Venue / Location</label>
                                             <div style={{ position: 'relative' }}>
                                                 <MapPin size={20} color={venueHasError ? '#EF4444' : (formData.facility ? "#F97316" : "#94A3B8")} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', zIndex: 2 }} />
-                                                <input 
+                                                <input
                                                     ref={inputRef}
                                                     type="text"
                                                     name="facility"
                                                     value={formData.facility}
-                                                    onChange={(e) => setFormData(prev => ({...prev, facility: e.target.value}))}
+                                                    onChange={(e) => setFormData(prev => ({ ...prev, facility: e.target.value }))}
                                                     placeholder="Search for venue or location..."
                                                     autoComplete="off"
                                                     style={{

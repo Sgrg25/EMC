@@ -121,8 +121,22 @@ const OrganizerEventsPage = () => {
             fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
             position: 'relative'
         }}>
+            <style>{`
+                @media (max-width: 768px) {
+                    .oe-top-header { padding: 1rem 1.25rem !important; }
+                    .oe-content-pad { padding: 1rem 1rem 1.5rem !important; }
+                    .oe-filter-header { flex-direction: column !important; align-items: flex-start !important; gap: 1rem !important; margin-bottom: 1.5rem !important; padding: 1rem !important; }
+                    .oe-filter-left { flex-direction: column !important; align-items: flex-start !important; gap: 0.75rem !important; }
+                    .oe-action-btns { width: 100% !important; justify-content: flex-start !important; flex-wrap: wrap !important; }
+                    .oe-stats-bar { flex-wrap: wrap !important; gap: 1.5rem !important; padding: 1rem !important; margin-bottom: 1.5rem !important; }
+                    .oe-grid { grid-template-columns: 1fr !important; }
+                }
+                @media (max-width: 480px) {
+                    .oe-action-btns button { flex: 1 !important; justify-content: center !important; }
+                }
+            `}</style>
             {/* Top Most Header with Logo and Home */}
-            <header style={{
+            <header className="oe-top-header" style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -141,8 +155,10 @@ const OrganizerEventsPage = () => {
                         }}
                     />
                 </div>
-                <button
+                <motion.button
                     onClick={() => navigate('/')}
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.04 }}
                     style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -159,9 +175,9 @@ const OrganizerEventsPage = () => {
                     }}
                 >
                     <Home size={18} /> Home
-                </button>
+                </motion.button>
             </header>
-            <div style={{
+            <div className="oe-content-pad" style={{
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
@@ -173,7 +189,7 @@ const OrganizerEventsPage = () => {
             }}>
 
                 {/* 1. Filter bar Header Card */}
-                <header style={{
+                <header className="oe-filter-header" style={{
                     display: 'flex',
                     flexWrap: 'wrap',
                     justifyContent: 'space-between',
@@ -183,10 +199,10 @@ const OrganizerEventsPage = () => {
                     backgroundColor: 'white',
                     padding: '1.25rem 2rem',
                     borderRadius: '16px',
-                    border: '1px solid #FED7AA', // Light orange border
+                    border: '1px solid #FED7AA',
                     boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.04)'
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
+                    <div className="oe-filter-left" style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
                         <div>
                             <h1 style={{
                                 fontSize: '1.5rem',
@@ -211,9 +227,10 @@ const OrganizerEventsPage = () => {
                             gap: '2px'
                         }}>
                             {['all', 'active', 'completed'].map((status) => (
-                                <button
+                                <motion.button
                                     key={status}
                                     onClick={() => setFilterStatus(status)}
+                                    whileTap={{ scale: 0.88 }}
                                     style={{
                                         padding: '6px 18px',
                                         borderRadius: '7px',
@@ -228,14 +245,15 @@ const OrganizerEventsPage = () => {
                                     }}
                                 >
                                     {status}
-                                </button>
+                                </motion.button>
                             ))}
                         </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                        <button
+                    <div className="oe-action-btns" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                        <motion.button
                             onClick={() => navigate('/organizer/add-photographer')}
+                            whileTap={{ scale: 0.92 }}
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '0.5rem',
                                 padding: '0.75rem 1.75rem',
@@ -253,9 +271,10 @@ const OrganizerEventsPage = () => {
                         >
                             <UserPlus size={18} />
                             <span>Add Photographer</span>
-                        </button>
-                        <button
+                        </motion.button>
+                        <motion.button
                             onClick={() => navigate('/create')}
+                            whileTap={{ scale: 0.92 }}
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '0.5rem',
                                 padding: '0.75rem 1.75rem',
@@ -274,13 +293,13 @@ const OrganizerEventsPage = () => {
                         >
                             <Plus size={20} />
                             <span>New Event</span>
-                        </button>
+                        </motion.button>
                     </div>
                 </header>
 
                 {/* Conditional Stats Bar for Active Tab */}
                 {filterStatus === 'active' && (
-                    <div style={{
+                    <div className="oe-stats-bar" style={{
                         display: 'flex',
                         backgroundColor: 'white',
                         padding: '1.25rem 2rem',
@@ -329,18 +348,22 @@ const OrganizerEventsPage = () => {
                 )}
 
                 {/* 2. Responsive Grid */}
-                <div style={{
+                <div className="oe-grid" style={{
                     display: 'grid',
-                    /* Auto-fit with a slightly adjusted min-width for perfect filling */
                     gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
                     gap: '1.25rem',
                     paddingBottom: '2rem'
                 }}>
                     {/* Create New Card */}
-                    <div
+                    <motion.div
                         onClick={() => navigate('/create')}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, ease: 'easeOut' }}
+                        whileHover={{ y: -4, boxShadow: '0 12px 20px -5px rgba(249, 115, 22, 0.1)' }}
+                        whileTap={{ scale: 0.96 }}
                         style={{
-                            border: '1.5px solid #FED7AA', // Solid Light Orange
+                            border: '1.5px solid #FED7AA',
                             borderRadius: '16px',
                             display: 'flex',
                             flexDirection: 'column',
@@ -348,19 +371,9 @@ const OrganizerEventsPage = () => {
                             justifyContent: 'center',
                             cursor: 'pointer',
                             minHeight: '280px',
-                            transition: 'all 0.3s ease',
+                            transition: 'border-color 0.3s ease',
                             backgroundColor: 'white',
                             position: 'relative'
-                        }}
-                        onMouseOver={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-4px)';
-                            e.currentTarget.style.borderColor = '#F97316';
-                            e.currentTarget.style.boxShadow = '0 12px 20px -5px rgba(249, 115, 22, 0.1)';
-                        }}
-                        onMouseOut={(e) => {
-                            e.currentTarget.style.transform = 'translateY(0)';
-                            e.currentTarget.style.borderColor = '#FED7AA';
-                            e.currentTarget.style.boxShadow = 'none';
                         }}
                     >
                         <div style={{
@@ -376,16 +389,18 @@ const OrganizerEventsPage = () => {
                         </div>
                         <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '1.05rem' }}>Create Event</span>
                         <span style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.4rem' }}>Start A New Collection</span>
-                    </div>
+                    </motion.div>
 
                     <AnimatePresence>
                         {filteredEvents.map((event) => (
                             <motion.div
                                 key={event.id}
                                 layout
-                                initial={{ opacity: 0, scale: 0.98 }}
-                                animate={{ opacity: 1, scale: 1 }}
+                                initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{ duration: 0.35, ease: 'easeOut' }}
                                 whileHover={{ y: -4 }}
+                                whileTap={{ scale: 0.97 }}
                                 onClick={() => navigate(`/organizer/event/${event.id}/dashboard`)}
                                 style={{
                                     backgroundColor: 'white',
@@ -394,8 +409,8 @@ const OrganizerEventsPage = () => {
                                     cursor: 'pointer',
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    border: '1px solid #FED7AA', // Light Orange Border
-                                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                    border: '1px solid #FED7AA',
+                                    transition: 'border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s',
                                     height: '100%',
                                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
                                 }}

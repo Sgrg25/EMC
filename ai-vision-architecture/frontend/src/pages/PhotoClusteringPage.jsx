@@ -386,9 +386,6 @@ const PhotoClusteringPage = () => {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <Link to="/organizer/dashboard" style={{ padding: '0.5rem', borderRadius: '8px', color: '#64748B', display: 'flex' }}>
-            <ArrowLeft size={20} />
-          </Link>
           <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Processing & Clustering</h1>
         </div>
         <div style={{ fontSize: '0.9rem', color: '#64748B' }}>
@@ -418,7 +415,7 @@ const PhotoClusteringPage = () => {
           {/* Selected Event Display */}
           {selectedEvent && (
             <div style={{ marginBottom: '2.5rem', padding: '1.25rem', background: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0', color: '#1E293B', fontWeight: '700', fontSize: '1.1rem', textAlign: 'center', boxShadow: '0 2px 4px -1px rgba(0,0,0,0.02)' }}>
-               {selectedEvent.name}
+              {selectedEvent.name}
             </div>
           )}
 
