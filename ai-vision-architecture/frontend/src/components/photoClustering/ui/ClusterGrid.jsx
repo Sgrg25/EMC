@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getClusterList, getTrainingMetrics } from '../../../utils/photoClusteringApi';
 import ClusterCard from './ClusterCard';
 import './ClusterGrid.css';
@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
  * @param {number} props.eventId - Optional event ID override (defaults to URL param)
  */
 const ClusterGrid = ({ eventId: eventIdProp }) => {
+  const navigate = useNavigate();
   const { eventId: eventIdParam } = useParams();
   const [derivedEventId, setDerivedEventId] = useState(eventIdProp || eventIdParam);
 
@@ -170,112 +171,157 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
     <div style={{
       minHeight: '100dvh',
       width: '100%',
-      backgroundColor: '#F8FAFC',
-      backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
-      backgroundSize: '24px 24px',
+      backgroundColor: '#FFFFFF',
+      backgroundImage: 'radial-gradient(#FED7AA 1px, transparent 1px)',
+      backgroundSize: '32px 32px',
       color: '#1E293B',
       fontFamily: '"Inter", -apple-system, sans-serif',
       display: 'flex',
-      flexDirection: 'column'
+      flexDirection: 'column',
+      position: 'relative'
     }}>
       {/* Ambient Background Glow */}
-      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(244, 63, 94, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
-      {/* Sidebar is provided by AppLayout - assuming user context uses layout wrapper, but we keep container clean */}
+      <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'flex', flexDirection: 'column' }}>
 
         {/* Header */}
         <header style={{
-          padding: '1rem 2rem',
-          borderBottom: '1px solid #E2E8F0',
-          backgroundColor: 'rgba(255, 255, 255, 0.8)',
+          padding: '1.5rem 2.5rem',
+          borderBottom: '1.5px solid #FED7AA',
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
           backdropFilter: 'blur(12px)',
           position: 'sticky', top: 0, zIndex: 50,
           display: 'flex', alignItems: 'center', justifyContent: 'space-between'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <Link to="/photo-clustering" style={{ padding: '0.5rem', borderRadius: '8px', color: '#64748B', display: 'flex', transition: 'background 0.2s', hover: { background: '#F1F5F9' } }}>
-              <ArrowLeft size={20} />
-            </Link>
-            <div>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Identified Clusters</h1>
-              <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Event ID: {eventId}</div>
+            <img
+              src="/images/logo.png"
+              alt="Logo"
+              style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
+            />
+            <button
+              onClick={() => navigate(-1)}
+              style={{
+                padding: '0.35rem 0.8rem',
+                borderRadius: '100px',
+                backgroundColor: '#F97316',
+                color: 'white',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
+                cursor: 'pointer',
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                marginLeft: '0.5rem'
+              }}
+              title="Go Back"
+            >
+              <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
+            </button>
+            <div style={{ marginLeft: '1rem', borderLeft: '1.2px solid #FED7AA', paddingLeft: '1.5rem' }}>
+              <h1 style={{ fontSize: '1.1rem', fontWeight: '900', color: '#1E293B', margin: 0, textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: '"Outfit", sans-serif' }}>Identified Clusters</h1>
+              <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.05em' }}>Event Ref: {eventId}</div>
             </div>
           </div>
 
-          <div style={{ fontSize: '0.9rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Users size={16} />
-            <span>{clusters.length} Groups Found</span>
+          <div style={{
+            fontSize: '0.8rem',
+            color: '#EA580C',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            background: '#FFF7ED',
+            padding: '0.6rem 1.25rem',
+            borderRadius: '100px',
+            border: '1.2px solid #FED7AA',
+            fontWeight: '800',
+            boxShadow: '0 2px 8px rgba(249, 115, 22, 0.05)'
+          }}>
+            <Users size={18} strokeWidth={2.5} />
+            <span>{clusters.length} GROUPS DISCOVERED</span>
           </div>
         </header>
 
-        <div className="container" style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+        <div className="container" style={{ padding: '3rem 2rem', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
 
           {/* Error State */}
           {error && (
             <div style={{
               padding: '1.5rem',
-              border: '1px solid #FECACA',
-              background: '#FEF2F2',
-              borderRadius: '12px',
-              color: '#B91C1C',
-              marginBottom: '2rem',
+              border: '1.5px solid #FED7AA',
+              background: '#FFF7ED',
+              borderRadius: '16px',
+              color: '#EA580C',
+              marginBottom: '2.5rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '1rem'
+              gap: '1.25rem',
+              boxShadow: '0 10px 20px -5px rgba(249, 115, 22, 0.1)'
             }}>
-              <AlertCircle size={24} />
+              <AlertCircle size={28} strokeWidth={2.5} />
               <div>
-                <div style={{ fontWeight: '600' }}>Error Loading Clusters</div>
-                <div style={{ fontSize: '0.9rem' }}>{error}</div>
+                <div style={{ fontWeight: '800', fontSize: '1.1rem' }}>Processing Anomaly Detected</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: '500' }}>{error}</div>
               </div>
             </div>
           )}
 
           {/* Loading / Training State */}
           {loading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '6rem' }}>
-              <div className="loading-spinner" style={{ borderTopColor: '#F43F5E', borderLeftColor: '#FEE2E2' }}></div>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '10rem 0' }}>
+              <div className="loading-spinner" style={{ borderTopColor: '#F97316', borderLeftColor: '#FED7AA', width: '50px', height: '50px', borderWidth: '4px' }}></div>
             </div>
           ) : trainingState.inProgress ? (
             <div style={{
-              padding: '4rem',
-              border: '1px solid #E2E8F0',
-              borderRadius: '16px',
+              padding: '5rem 3rem',
+              border: '1.5px solid #FED7AA',
+              borderRadius: '32px',
               background: 'white',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-              maxWidth: '600px',
-              margin: '3rem auto'
+              boxShadow: '0 25px 50px -12px rgba(249, 115, 22, 0.1)',
+              maxWidth: '700px',
+              margin: '2rem auto'
             }}>
-              <div style={{ position: 'relative', marginBottom: '2rem' }}>
-                <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '4px solid #FEE2E2' }}></div>
-                <Loader2 className="animate-spin" size={64} color="#F43F5E" style={{ position: 'relative' }} />
+              <div style={{ position: 'relative', marginBottom: '2.5rem' }}>
+                <div style={{ position: 'absolute', inset: '-15px', borderRadius: '50%', border: '2px dashed #FED7AA', animation: 'spin 10s linear infinite' }}></div>
+                <div style={{
+                  position: 'relative',
+                  width: '100px', height: '100px',
+                  background: '#FFF7ED',
+                  borderRadius: '50%',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: '2px solid #FED7AA'
+                }}>
+                  <Loader2 className="animate-spin" size={48} color="#F97316" strokeWidth={2.5} />
+                </div>
               </div>
 
-              <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.75rem', color: '#1E293B' }}>
-                AI Model Training in Progress
+              <h3 style={{ fontSize: '2rem', fontWeight: '900', marginBottom: '1rem', color: '#1E293B', fontFamily: '"Outfit", sans-serif' }}>
+                Neural Training Active
               </h3>
-              <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px' }}>
-                The neural network is currently analyzing photos and grouping identities.
+              <p style={{ color: '#64748B', marginBottom: '3rem', maxWidth: '450px', fontSize: '1.1rem', fontWeight: '500', lineHeight: 1.6 }}>
+                Our vision models are precision-mapping facial identities across your event photography.
               </p>
 
               {/* Progress Bar */}
-              <div style={{ width: '100%', maxWidth: '350px', height: '8px', background: '#F1F5F9', borderRadius: '10px', overflow: 'hidden', marginBottom: '1rem' }}>
+              <div style={{ width: '100%', maxWidth: '450px', height: '12px', background: '#FFF7ED', borderRadius: '100px', overflow: 'hidden', marginBottom: '1.5rem', border: '1.2px solid #FFEDD5', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.05)' }}>
                 <div style={{
                   width: `${trainingState.progress}%`,
                   height: '100%',
-                  background: 'linear-gradient(90deg, #F43F5E, #E11D48)',
-                  transition: 'width 0.5s ease-out',
-                  borderRadius: '10px'
+                  background: 'linear-gradient(90deg, #F97316, #EA580C)',
+                  transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+                  borderRadius: '100px'
                 }} />
               </div>
-              <div style={{ fontWeight: '700', color: '#F43F5E', fontSize: '0.9rem' }}>
-                {trainingState.progress}% Complete
+              <div style={{ fontWeight: '900', color: '#F97316', fontSize: '1.1rem', letterSpacing: '0.05em' }}>
+                {trainingState.progress}% OPTIMIZED
               </div>
             </div>
           ) : (
@@ -286,107 +332,133 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                gap: '1.5rem',
-                marginBottom: '2rem',
+                gap: '2rem',
+                marginBottom: '3rem',
                 background: 'white',
-                border: '1px solid #E2E8F0',
-                padding: '1rem',
-                borderRadius: '12px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                border: '1.5px solid #FED7AA',
+                padding: '1.25rem',
+                borderRadius: '20px',
+                boxShadow: '0 10px 25px -5px rgba(249, 115, 22, 0.05)'
               }}>
-                <div style={{ flex: 1, minWidth: '300px', position: 'relative' }}>
-                  <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                <div style={{ flex: 1, minWidth: '320px', position: 'relative' }}>
+                  <Search size={22} style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: '#F97316', opacity: 0.7 }} />
                   <input
                     type="text"
-                    placeholder="Search identities..."
+                    placeholder="Search identified guests..."
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
                     style={{
                       width: '100%',
-                      padding: '0.65rem 1rem 0.65rem 2.75rem',
-                      border: '1px solid #E2E8F0',
+                      padding: '0.85rem 1.25rem 0.85rem 3.5rem',
+                      border: '1.5px solid #FFF7ED',
                       fontFamily: 'inherit',
-                      background: '#F8FAFC',
+                      background: '#FFF7ED',
                       color: '#1E293B',
-                      borderRadius: '8px',
+                      borderRadius: '14px',
                       outline: 'none',
-                      fontSize: '0.9rem',
-                      transition: 'border-color 0.2s',
+                      fontSize: '1rem',
+                      fontWeight: '600',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     }}
-                    onFocus={(e) => e.target.style.borderColor = '#F43F5E'}
-                    onBlur={(e) => e.target.style.borderColor = '#E2E8F0'}
+                    onFocus={(e) => {
+                      e.target.style.borderColor = '#F97316';
+                      e.target.style.background = 'white';
+                      e.target.style.boxShadow = '0 0 0 4px rgba(249, 115, 22, 0.1)';
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.borderColor = '#FFF7ED';
+                      e.target.style.background = '#FFF7ED';
+                      e.target.style.boxShadow = 'none';
+                    }}
                   />
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500' }}>Sort by:</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                  <span style={{ fontSize: '0.9rem', color: '#EA580C', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sort Sequence:</span>
                   <div style={{ position: 'relative' }}>
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
                       style={{
                         appearance: 'none',
-                        padding: '0.65rem 2.5rem 0.65rem 1rem',
-                        border: '1px solid #E2E8F0',
-                        background: 'white',
-                        color: '#1E293B',
-                        borderRadius: '8px',
+                        padding: '0.85rem 3.5rem 0.85rem 1.5rem',
+                        border: '1.5px solid #FFF7ED',
+                        background: '#FFF7ED',
+                        color: '#EA580C',
+                        borderRadius: '14px',
                         cursor: 'pointer',
-                        fontSize: '0.9rem',
-                        fontWeight: '500',
-                        minWidth: '160px',
-                        outline: 'none'
+                        fontSize: '0.95rem',
+                        fontWeight: '800',
+                        minWidth: '200px',
+                        outline: 'none',
+                        transition: 'all 0.2s'
                       }}
+                      onMouseOver={(e) => e.target.style.borderColor = '#F97316'}
+                      onMouseOut={(e) => e.target.style.borderColor = '#FFF7ED'}
                     >
-                      <option value="faces">Most Photos</option>
-                      <option value="name">Name (A-Z)</option>
+                      <option value="faces">Highest Density</option>
+                      <option value="name">Alpha Sequence (A-Z)</option>
                     </select>
-                    <ChevronDown size={14} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#94A3B8' }} />
+                    <ChevronDown size={18} style={{ position: 'absolute', right: '1.25rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#F97316' }} />
                   </div>
                 </div>
               </div>
 
               {clusters.length === 0 ? (
                 <div style={{
-                  padding: '5rem',
+                  padding: '8rem 2rem',
                   textAlign: 'center',
-                  border: '1px dashed #E2E8F0',
-                  borderRadius: '16px',
-                  background: 'white'
+                  border: '2px dashed #FED7AA',
+                  borderRadius: '32px',
+                  background: 'white',
+                  boxShadow: '0 15px 35px -10px rgba(249, 115, 22, 0.05)'
                 }}>
-                  <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem' }}>
-                    <Users size={32} color="#94A3B8" />
+                  <div style={{ width: '96px', height: '96px', background: '#FFF7ED', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 2rem', border: '1.5px solid #FED7AA' }}>
+                    <Users size={40} color="#F97316" strokeWidth={2.5} />
                   </div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '0.5rem', color: '#1E293B' }}>No Clusters Found</h3>
-                  <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '400px', margin: '0 auto 2rem' }}>No identity clusters have been generated for this event yet.</p>
+                  <h3 style={{ fontSize: '1.75rem', fontWeight: '900', marginBottom: '1rem', color: '#1E293B', fontFamily: '"Outfit", sans-serif' }}>Zero Clusters Detected</h3>
+                  <p style={{ color: '#64748B', marginBottom: '3rem', maxWidth: '450px', margin: '0 auto 3rem', fontSize: '1.1rem', fontWeight: '500', lineHeight: 1.6 }}>No neural groups have been synthesized for this event yet. Initiate processing to begin discovery.</p>
                   <Link to="/photo-clustering" style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.75rem 1.5rem',
-                    background: 'linear-gradient(135deg, #E11D48 0%, #F43F5E 100%)',
-                    color: 'white',
+                    gap: '0.75rem',
+                    padding: '1.25rem 3rem',
+                    background: 'white',
+                    color: '#F97316',
                     textDecoration: 'none',
-                    fontWeight: '600',
-                    borderRadius: '8px',
-                    fontSize: '0.9rem',
-                    boxShadow: '0 4px 12px rgba(225, 29, 72, 0.2)'
-                  }}>
-                    Start Processing
+                    fontWeight: '900',
+                    borderRadius: '100px',
+                    fontSize: '1.1rem',
+                    border: '2.5px solid #F97316',
+                    boxShadow: '0 6px 15px rgba(249, 115, 22, 0.12)',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em'
+                  }}
+                    onMouseOver={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-3px)';
+                      e.currentTarget.style.backgroundColor = 'rgba(249, 115, 22, 0.05)';
+                    }}
+                    onMouseOut={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.backgroundColor = 'white';
+                    }}
+                  >
+                    Synthesize Clusters
                   </Link>
                 </div>
               ) : (
                 <>
-                  <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500' }}>
-                      Displaying {sortedClusters.length} identities
+                  <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.95rem', color: '#F97316', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Mapping {sortedClusters.length} synthesized identities
                     </span>
                   </div>
 
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                    gap: '1rem',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '1.5rem',
                     width: '100%'
                   }}>
                     {sortedClusters.map(cluster => (
