@@ -8,6 +8,7 @@ import {
     FolderOpen, AlertCircle, Home, Bell
 } from 'lucide-react';
 import '../landing.css';
+import '../styles/dashboard-theme.css';
 import AILoader from '../components/ui/AILoader';
 import { clearStoredAuth, photographerAPI } from '../services/api';
 
@@ -15,8 +16,8 @@ import { clearStoredAuth, photographerAPI } from '../services/api';
 
 const StatCard = ({ label, value, icon: Icon, color = 'blue' }) => {
     const colorMap = {
-        blue: { bg: '#EFF6FF', text: '#1D4ED8', border: '#BFDBFE' },
-        indigo: { bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE' },
+        blue: { bg: '#FFF5EB', text: '#d86d13', border: '#FDDCB5' },
+        indigo: { bg: '#FFF5EB', text: '#d86d13', border: '#FDDCB5' },
         emerald: { bg: '#ECFDF5', text: '#047857', border: '#6EE7B7' },
         amber: { bg: '#FFFBEB', text: '#B45309', border: '#FDE68A' },
     };
@@ -24,22 +25,22 @@ const StatCard = ({ label, value, icon: Icon, color = 'blue' }) => {
 
     return (
         <div style={{
-            background: 'white',
-            border: '1px solid #E2E8F0',
-            borderRadius: '12px',
+            background: 'rgba(255, 255, 255, 0.88)',
+            border: '1px solid rgba(37, 30, 24, 0.08)',
+            borderRadius: '1.25rem',
             padding: '1.25rem',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.75rem',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+            boxShadow: '0 4px 12px -6px rgba(66, 35, 5, 0.18)'
         }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748B' }}>{label}</span>
+                <span style={{ fontSize: '0.875rem', fontWeight: '700', color: '#666666', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
                 <div style={{ padding: '0.4rem', borderRadius: '8px', background: theme.bg, color: theme.text }}>
                     <Icon size={16} />
                 </div>
             </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#1E293B', letterSpacing: '-0.02em' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1f1f1f', letterSpacing: '-0.02em', fontFamily: "'Sora', 'Segoe UI', sans-serif" }}>
                 {value}
             </div>
         </div>
@@ -51,14 +52,14 @@ const AssignmentItem = ({ event, onSelect }) => (
         layout
         initial={{ opacity: 0, y: 5 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={{ y: -1, backgroundColor: '#F8FAFC' }}
+        whileHover={{ y: -1, backgroundColor: '#FFF8F2' }}
         onClick={() => onSelect(event)}
         style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '1rem 1.5rem',
-            borderBottom: '1px solid #F1F5F9',
+            borderBottom: '1px solid rgba(37, 30, 24, 0.06)',
             cursor: 'pointer',
             transition: 'background-color 0.2s',
             background: 'white'
@@ -68,8 +69,8 @@ const AssignmentItem = ({ event, onSelect }) => (
             <div style={{
                 width: '40px', height: '40px',
                 borderRadius: '8px',
-                background: '#EEF2FF',
-                color: '#4F46E5',
+                background: 'linear-gradient(180deg, rgba(245,130,31,0.16), rgba(245,130,31,0.06))',
+                color: '#f5821f',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: '700',
                 fontSize: '0.9rem'
@@ -77,13 +78,13 @@ const AssignmentItem = ({ event, onSelect }) => (
                 {event.name.charAt(0)}
             </div>
             <div>
-                <h4 style={{ fontSize: '0.95rem', fontWeight: '600', color: '#1E293B', margin: 0 }}>
+                <h4 style={{ fontSize: '0.95rem', fontWeight: '700', color: '#1f1f1f', margin: 0 }}>
                     {event.name}
                 </h4>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#64748B' }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#666666' }}>
                     {event.event_id}
                 </div>
-                <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#64748B', marginTop: '0.1rem' }}>
+                <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#666666', marginTop: '0.1rem' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><MapPin size={12} /> {event.location || 'Remote'}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Calendar size={12} /> {event.date || 'Scheduled'}</span>
                 </div>
@@ -92,8 +93,8 @@ const AssignmentItem = ({ event, onSelect }) => (
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
             <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.75rem', color: '#94A3B8', fontWeight: '500' }}>Count</div>
-                <div style={{ fontSize: '0.9rem', color: '#1E293B', fontWeight: '600' }}>{event.photo_count || 0}</div>
+                <div style={{ fontSize: '0.75rem', color: '#999999', fontWeight: '500' }}>Count</div>
+                <div style={{ fontSize: '0.9rem', color: '#1f1f1f', fontWeight: '600' }}>{event.photo_count || 0}</div>
             </div>
             <div style={{
                 padding: '0.25rem 0.75rem',
@@ -106,7 +107,7 @@ const AssignmentItem = ({ event, onSelect }) => (
             }}>
                 {(event.status || 'Active').toUpperCase()}
             </div>
-            <ChevronRight size={16} color="#CBD5E1" />
+            <ChevronRight size={16} color="#999999" />
         </div>
     </motion.div>
 );
@@ -164,29 +165,30 @@ const PhotographerDashboard = () => {
     if (loading) return <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}><AILoader active={true} text="LOADING" /></div>;
 
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', fontFamily: '"Inter", -apple-system, sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
+        <div className="dashboard-themed" style={{ position: 'fixed', inset: 0, zIndex: 40, paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
 
             {/* Top Navigation Header */}
             <header style={{
-                background: 'white',
-                borderBottom: '1px solid #E2E8F0',
+                background: 'rgba(255, 255, 255, 0.88)',
+                borderBottom: '1px solid rgba(37, 30, 24, 0.08)',
                 padding: '0.75rem 2rem',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                position: 'sticky', top: 0, zIndex: 50
+                position: 'sticky', top: 0, zIndex: 50,
+                backdropFilter: 'blur(12px)'
             }}>
                 {/* <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                    <div style={{ width: '32px', height: '32px', background: 'linear-gradient(135deg, #d86d13 0%, #f5821f 100%)', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
                         <Camera size={18} />
                     </div>
-                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B' }}>EventLens</span>
+                    <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1f1f1f' }}>EventLens</span>
                 </div> */}
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginLeft: 'auto' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: '#F8FAFC', border: '1px solid #F1F5F9' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: '600' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.4rem 0.5rem 0.4rem 0.4rem', borderRadius: '24px', background: '#FFF8F2', border: '1px solid rgba(37,30,24,0.06)' }}>
+                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#FDDCB5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d86d13', fontSize: '0.75rem', fontWeight: '600' }}>
                             {user?.full_name?.charAt(0) || 'U'}
                         </div>
-                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#334155', paddingRight: '0.5rem' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1f1f1f', paddingRight: '0.5rem' }}>
                             {user?.full_name?.split(' ')[0] || 'User'}
                         </span>
                     </div>
@@ -214,10 +216,10 @@ const PhotographerDashboard = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#94A3B8', marginBottom: '0.5rem' }}>
                         <Home size={14} /> <span>/</span> <span>Photographer Portal</span>
                     </div>
-                    <h1 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1E293B', margin: 0, letterSpacing: '-0.025em' }}>
+                    <h1 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1f1f1f', margin: 0, letterSpacing: '-0.025em', fontFamily: "'Sora', 'Segoe UI', sans-serif" }}>
                         Assignments Dashboard
                     </h1>
-                    <p style={{ color: '#64748B', marginTop: '0.5rem' }}>Manage your event photography tasks and uploads.</p>
+                    <p style={{ color: '#666666', marginTop: '0.5rem' }}>Manage your event photography tasks and uploads.</p>
                 </div>
 
                 {/* Stats Row */}
@@ -228,15 +230,15 @@ const PhotographerDashboard = () => {
                 </div>
 
                 {/* Assignments List Section */}
-                <div style={{ background: 'white', borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
-                    <div style={{ padding: '1.5rem', borderBottom: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                        <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', margin: 0 }}>Current Assignments</h3>
+                <div style={{ background: 'rgba(255, 255, 255, 0.88)', borderRadius: '1.25rem', border: '1px solid rgba(37, 30, 24, 0.08)', boxShadow: '0 4px 12px -6px rgba(66, 35, 5, 0.18)', overflow: 'hidden' }}>
+                    <div style={{ padding: '1.5rem', borderBottom: '1px solid rgba(37, 30, 24, 0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#1f1f1f', margin: 0, fontFamily: "'Sora', 'Segoe UI', sans-serif" }}>Current Assignments</h3>
                         <div style={{ position: 'relative', width: '300px' }}>
                             <Search size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                             <input
                                 type="text"
                                 placeholder="Search events..."
-                                style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '0.9rem', outline: 'none' }}
+                                style={{ width: '100%', padding: '0.6rem 1rem 0.6rem 2.5rem', borderRadius: '8px', border: '1px solid rgba(245,130,31,0.18)', fontSize: '0.9rem', outline: 'none', background: '#fffdf9' }}
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -262,7 +264,7 @@ const PhotographerDashboard = () => {
                         )}
                     </div>
 
-                    <div style={{ padding: '1rem', borderTop: '1px solid #F1F5F9', background: '#F8FAFC', color: '#64748B', fontSize: '0.8rem', textAlign: 'center' }}>
+                    <div style={{ padding: '1rem', borderTop: '1px solid rgba(37, 30, 24, 0.06)', background: '#FFF8F2', color: '#666666', fontSize: '0.8rem', textAlign: 'center' }}>
                         Showing {filteredEvents.length} of {events.length} assignments
                     </div>
                 </div>

@@ -7,6 +7,7 @@ import {
     Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List, Trash2
 } from 'lucide-react';
 import '../landing.css';
+import '../styles/dashboard-theme.css';
 import { organizerAPI, eventAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { getEventCover } from '../utils/eventConstants';
@@ -106,43 +107,38 @@ const OrganizerEventsPage = () => {
     const filteredEvents = events;
 
     return (
-        <div style={{
+        <div className="dashboard-themed" style={{
             height: '100vh',
             width: '100%',
-            backgroundColor: '#F8FAFC', /* Slate 50 */
-            /* Standardized Dot Grid Pattern */
-            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
-            backgroundSize: '24px 24px',
-            color: '#1E293B',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
             position: 'relative'
         }}>
-            {/* Ambient Indigo Glow (Top Center) */}
+            {/* Ambient Orange Glow (Top Left) */}
             <div style={{
                 position: 'absolute',
                 top: '-10%',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                width: '120%',
+                left: '-5%',
+                width: '600px',
                 height: '600px',
-                background: 'radial-gradient(50% 50% at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 100%)',
+                background: 'radial-gradient(circle, rgba(245, 130, 31, 0.10) 0%, transparent 70%)',
+                filter: 'blur(80px)',
+                borderRadius: '50%',
                 pointerEvents: 'none',
                 zIndex: 0
             }} />
 
-            {/* Secondary Bottom-Right Glow (Soft Violet) */}
+            {/* Dot-pattern overlay */}
             <div style={{
                 position: 'absolute',
-                bottom: '-10%',
-                right: '-10%',
-                width: '800px',
-                height: '800px',
-                background: 'radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 100%)',
+                inset: 0,
                 pointerEvents: 'none',
-                zIndex: 0
+                zIndex: 0,
+                backgroundImage: 'linear-gradient(rgba(245,130,31,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(245,130,31,0.06) 1px, transparent 1px)',
+                backgroundSize: '34px 34px',
+                opacity: 0.35,
+                maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.8), transparent 80%)'
             }} />
             <div style={{
                 flex: 1,
@@ -166,26 +162,26 @@ const OrganizerEventsPage = () => {
                     alignItems: 'center',
                     gap: '1rem',
                     marginBottom: '1.5rem',
-                    backgroundColor: '#F8FAFC', /* Match page bg to avoid transparency issues */
-                    backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)', /* Match pattern */
-                    backgroundSize: '24px 24px',
+                    backgroundColor: 'rgba(255,255,255,0.88)',
+                    backdropFilter: 'blur(12px)',
                     padding: '0.75rem 1.25rem',
                     borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)'
+                    border: '1px solid rgba(37,30,24,0.08)',
+                    boxShadow: '0 4px 12px -6px rgba(66,35,5,0.18)'
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                         <div>
                             <h1 style={{
                                 fontSize: '1.25rem',
                                 fontWeight: '700',
-                                color: '#06bb15ff',
+                                color: '#d86d13',
                                 lineHeight: 1.2,
-                                margin: 0
+                                margin: 0,
+                                fontFamily: "'Sora', 'Segoe UI', sans-serif"
                             }}>
                                 My Events
                             </h1>
-                            <p style={{ color: '#64748B', fontSize: '0.8rem', margin: 0 }}>
+                            <p style={{ color: '#666666', fontSize: '0.8rem', margin: 0 }}>
                                 {events.length} total • {events.filter(e => e.status === 'active').length} active
                             </p>
                         </div>
@@ -220,18 +216,18 @@ const OrganizerEventsPage = () => {
                             style={{
                                 display: 'flex', alignItems: 'center', gap: '0.4rem',
                                 padding: '0.5rem 1rem',
-                                backgroundColor: '#0F172A',
+                                background: 'linear-gradient(135deg, #d86d13 0%, #f5821f 100%)',
                                 border: 'none',
                                 borderRadius: '8px',
                                 color: 'white',
-                                fontWeight: '600',
+                                fontWeight: '700',
                                 fontSize: '0.85rem',
                                 cursor: 'pointer',
-                                boxShadow: '0 2px 4px rgba(15, 23, 42, 0.15)',
+                                boxShadow: '0 4px 12px -4px rgba(217,109,19,0.4)',
                                 transition: 'all 0.2s'
                             }}
-                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#334155'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#0F172A'; e.currentTarget.style.transform = 'translateY(0)'; }}
+                            onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 8px 16px -4px rgba(217,109,19,0.5)'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 12px -4px rgba(217,109,19,0.4)'; }}
                             title="New Event"
                         >
                             <Plus size={16} />
@@ -252,7 +248,7 @@ const OrganizerEventsPage = () => {
                     <div
                         onClick={() => navigate('/event-registration')}
                         style={{
-                            border: '1px dashed #A5B4FC', /* Indigo-300 Border */
+                            border: '1px dashed rgba(245,130,31,0.4)',
                             borderRadius: '16px',
                             display: 'flex',
                             flexDirection: 'column',
@@ -261,19 +257,18 @@ const OrganizerEventsPage = () => {
                             cursor: 'pointer',
                             minHeight: '260px',
                             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            /* Professional Indigo/Slate Gradient (No Green) */
-                            background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)',
+                            background: 'linear-gradient(135deg, rgba(255,255,255,0.88) 0%, rgba(255,248,242,0.95) 100%)',
                             position: 'relative',
                             overflow: 'hidden'
                         }}
                         onMouseOver={(e) => {
                             e.currentTarget.style.transform = 'translateY(-2px)';
-                            e.currentTarget.style.borderColor = '#6366F1';
-                            e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(99, 102, 241, 0.1)';
+                            e.currentTarget.style.borderColor = '#f5821f';
+                            e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(245,130,31,0.15)';
                         }}
                         onMouseOut={(e) => {
                             e.currentTarget.style.transform = 'translateY(0)';
-                            e.currentTarget.style.borderColor = '#A5B4FC';
+                            e.currentTarget.style.borderColor = 'rgba(245,130,31,0.4)';
                             e.currentTarget.style.boxShadow = 'none';
                         }}
                     >
@@ -281,16 +276,16 @@ const OrganizerEventsPage = () => {
                             width: '40px', height: '40px',
                             borderRadius: '50%',
                             backgroundColor: 'white',
-                            border: '1px solid #E0E7FF',
+                            border: '1px solid rgba(245,130,31,0.2)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             marginBottom: '1rem',
-                            color: '#6366F1', /* Indigo-500 */
-                            boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.1)'
+                            color: '#f5821f',
+                            boxShadow: '0 4px 6px -1px rgba(245,130,31,0.15)'
                         }}>
                             <Plus size={24} strokeWidth={2} />
                         </div>
-                        <span style={{ fontWeight: '600', color: '#475569', fontSize: '1rem', letterSpacing: '-0.01em' }}>Create Event</span>
-                        <span style={{ fontSize: '0.85rem', color: '#64748B', opacity: 0.8, marginTop: '0.25rem' }}>Start a new collection</span>
+                        <span style={{ fontWeight: '700', color: '#d86d13', fontSize: '1rem', letterSpacing: '-0.01em', fontFamily: "'Sora', sans-serif" }}>Create Event</span>
+                        <span style={{ fontSize: '0.85rem', color: '#666666', opacity: 0.8, marginTop: '0.25rem' }}>Start a new collection</span>
                     </div>
 
                     <AnimatePresence>
@@ -300,17 +295,17 @@ const OrganizerEventsPage = () => {
                                 layout
                                 initial={{ opacity: 0, scale: 0.98 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                whileHover={{ y: -2, boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.1)' }}
+                                whileHover={{ y: -2, boxShadow: '0 8px 24px -6px rgba(66,35,5,0.22)' }}
                                 onClick={() => navigate(`/organizer/event/${event.id}/dashboard`)}
                                 style={{
-                                    backgroundColor: 'white',
-                                    borderRadius: '12px',
+                                    background: 'rgba(255,255,255,0.88)',
+                                    borderRadius: '1.25rem',
                                     overflow: 'hidden',
                                     cursor: 'pointer',
                                     display: 'flex',
                                     flexDirection: 'column',
-                                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                                    border: '1px solid #E2E8F0',
+                                    boxShadow: '0 4px 12px -6px rgba(66,35,5,0.18)',
+                                    border: '1px solid rgba(37,30,24,0.08)',
                                     transition: 'all 0.2s ease',
                                     height: '100%'
                                 }}
@@ -363,19 +358,20 @@ const OrganizerEventsPage = () => {
                                             margin: '0 0 0.25rem 0',
                                             fontSize: '1rem',
                                             fontWeight: '700',
-                                            color: '#0F172A',
+                                            color: '#1f1f1f',
                                             lineHeight: 1.3,
                                             overflow: 'hidden',
                                             display: '-webkit-box',
                                             WebkitLineClamp: 1,
-                                            WebkitBoxOrient: 'vertical'
+                                            WebkitBoxOrient: 'vertical',
+                                            fontFamily: "'Sora', 'Segoe UI', sans-serif"
                                         }}>
                                             {event.name}
                                         </h3>
-                                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#64748B', marginBottom: '0.25rem' }}>
+                                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: '#999999', marginBottom: '0.25rem' }}>
                                             {event.event_id}
                                         </div>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', color: '#64748B', fontSize: '0.8rem' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', color: '#666666', fontSize: '0.8rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                                 <Calendar size={12} />
                                                 <span>{event.date}</span>
@@ -390,7 +386,7 @@ const OrganizerEventsPage = () => {
                                     <div style={{
                                         marginTop: '0.75rem',
                                         paddingTop: '0.75rem',
-                                        borderTop: '1px solid #F1F5F9',
+                                        borderTop: '1px solid rgba(37,30,24,0.06)',
                                         display: 'flex',
                                         justifyContent: 'space-between',
                                         alignItems: 'center',
@@ -398,16 +394,16 @@ const OrganizerEventsPage = () => {
                                     }}>
                                         <div style={{ display: 'flex', gap: '0.8rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                                                <ImageIcon size={14} color="#64748B" />
-                                                <span style={{ fontWeight: '700', color: '#334155' }}>{event.total_photos}</span>
+                                                <ImageIcon size={14} color="#999999" />
+                                                <span style={{ fontWeight: '700', color: '#1f1f1f' }}>{event.total_photos}</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                                                <Users size={14} color="#64748B" />
-                                                <span style={{ fontWeight: '700', color: '#334155' }}>{event.attendees}</span>
+                                                <Users size={14} color="#999999" />
+                                                <span style={{ fontWeight: '700', color: '#1f1f1f' }}>{event.attendees}</span>
                                             </div>
                                         </div>
-                                        <div style={{ color: '#3B82F6', fontWeight: '600', fontSize: '0.7rem' }}>
-                                            View
+                                        <div style={{ color: '#d86d13', fontWeight: '700', fontSize: '0.7rem' }}>
+                                            View →
                                         </div>
                                     </div>
                                 </div>

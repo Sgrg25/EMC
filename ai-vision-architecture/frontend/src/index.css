@@ -5,41 +5,30 @@
   --font-serif: "New York", "Times New Roman", Times, serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Professional Theme Variables (Premium Dark - Lighter) */
-  --color-bg: #1e293b;
-  /* Slate 800 (was #09090b) */
-  --color-surface: #334155;
-  /* Slate 700 (was #18181b) */
-  --color-surface-hover: #475569;
-  /* Slate 600 */
-  --color-border: rgba(255, 255, 255, 0.15);
-  /* Brighter border */
+  /* Professional Theme Variables (Warm Orange) */
+  --color-bg: #fffdf9;
+  --color-surface: #FFF8F2;
+  --color-surface-hover: #FFF0E0;
+  --color-border: rgba(37, 30, 24, 0.08);
 
-  --color-text: #f8fafc;
-  /* Slate 50 */
-  --color-text-dim: #cbd5e1;
-  /* Slate 300 */
+  --color-text: #1f1f1f;
+  --color-text-dim: #666666;
 
-  --color-primary: #38bdf8;
-  /* Sky 400 */
-  --color-primary-dim: #0284c7;
-  /* Sky 600 */
-  --color-accent: #818cf8;
-  /* Indigo 400 */
+  --color-primary: #f5821f;
+  --color-primary-dim: #d86d13;
+  --color-accent: #f5821f;
   --color-warning: #fbbf24;
-  /* Amber 400 */
 
   /* Elegant Gradients */
-  --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-  --gradient-surface: linear-gradient(180deg, rgba(24, 24, 27, 0.8) 0%, rgba(24, 24, 27, 0.4) 100%);
+  --gradient-primary: linear-gradient(135deg, #d86d13 0%, #f5821f 100%);
+  --gradient-surface: linear-gradient(180deg, rgba(255, 248, 242, 0.8) 0%, rgba(255, 248, 242, 0.4) 100%);
   --gradient-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
 
   /* Modern Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  --shadow-glow: 0 0 20px rgba(56, 189, 248, 0.15);
-  /* Subtle primary glow */
+  --shadow-sm: 0 1px 2px 0 rgba(37, 30, 24, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(37, 30, 24, 0.08), 0 2px 4px -1px rgba(37, 30, 24, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(37, 30, 24, 0.08), 0 4px 6px -2px rgba(37, 30, 24, 0.04);
+  --shadow-glow: 0 0 20px rgba(245, 130, 31, 0.12);
 
   /* Map legacy variables to new system fonts */
   --font-display: var(--font-sans);

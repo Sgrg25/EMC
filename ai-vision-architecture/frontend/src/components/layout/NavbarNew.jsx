@@ -150,18 +150,19 @@ const Navbar = () => {
                     width: 36px;
                     height: 36px;
                     border-radius: 10px;
-                    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+                    background: linear-gradient(160deg, #ffd9b4, #f5821f);
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+                    box-shadow: 0 4px 10px rgba(217, 109, 19, 0.3);
                 }
 
                 .brand-text {
                     font-size: 1.25rem;
                     font-weight: 800;
-                    color: #1e293b;
+                    color: #1f1f1f;
                     letter-spacing: -0.025em;
+                    font-family: 'Sora', 'Segoe UI', sans-serif;
                 }
 
                 .navbar-desktop-nav {
@@ -195,8 +196,8 @@ const Navbar = () => {
                 }
 
                 .nav-link.active {
-                    color: #4f46e5;
-                    background: #eef2ff;
+                    color: #d86d13;
+                    background: #fff5eb;
                 }
 
                 .nav-link.primary-btn {
@@ -273,8 +274,8 @@ const Navbar = () => {
                 }
 
                 .mobile-nav-link.active {
-                    background: #eef2ff;
-                    color: #4f46e5;
+                    background: #fff5eb;
+                    color: #d86d13;
                 }
 
                 .mobile-nav-link.primary {

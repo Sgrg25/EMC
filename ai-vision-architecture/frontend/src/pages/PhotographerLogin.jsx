@@ -12,7 +12,7 @@ const StandardCard = ({ children, style = {} }) => (
         animate={{ opacity: 1, y: 0 }}
         style={{
             background: 'white',
-            border: '1px solid #E2E8F0',
+            border: '1px solid rgba(37,30,24,0.08)',
             borderRadius: '16px',
             padding: '2.5rem',
             boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025)',
@@ -29,11 +29,11 @@ const StandardCard = ({ children, style = {} }) => (
 
 const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeholder, name }) => (
     <div style={{ marginBottom: '1.25rem' }}>
-        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>
+        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '600', color: '#666666', marginBottom: '0.5rem' }}>
             {label}
         </label>
         <div style={{ position: 'relative' }}>
-            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', display: 'flex' }}>
+            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#999999', display: 'flex' }}>
                 <Icon size={18} />
             </div>
             <input
@@ -46,21 +46,21 @@ const InputField = ({ label, icon: Icon, type = "text", value, onChange, placeho
                     width: '100%',
                     padding: '0.75rem 1rem 0.75rem 2.75rem',
                     borderRadius: '10px',
-                    border: '1px solid #E2E8F0',
+                    border: '1px solid rgba(245,130,31,0.18)',
                     fontSize: '0.95rem',
-                    color: '#1E293B',
+                    color: '#1f1f1f',
                     outline: 'none',
                     transition: 'all 0.2s',
-                    background: '#F8FAFC'
+                    background: '#fffdf9'
                 }}
                 onFocus={(e) => {
-                    e.target.style.borderColor = '#6366F1';
+                    e.target.style.borderColor = '#f5821f';
                     e.target.style.background = 'white';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.1)';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(245, 130, 31, 0.1)';
                 }}
                 onBlur={(e) => {
-                    e.target.style.borderColor = '#E2E8F0';
-                    e.target.style.background = '#F8FAFC';
+                    e.target.style.borderColor = 'rgba(245,130,31,0.18)';
+                    e.target.style.background = '#fffdf9';
                     e.target.style.boxShadow = 'none';
                 }}
             />
@@ -136,15 +136,15 @@ const PhotographerLogin = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#F8FAFC',
+            background: '#fffdf9',
             fontFamily: '"Inter", -apple-system, sans-serif',
             position: 'relative',
             overflow: 'hidden',
             padding: '1rem'
         }}>
             {/* Ambient Background */}
-            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)', backgroundSize: '24px 24px', opacity: 0.5, pointerEvents: 'none', zIndex: 0 }}></div>
-            <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
+            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'radial-gradient(rgba(37,30,24,0.08) 1.5px, transparent 1.5px)', backgroundSize: '24px 24px', opacity: 0.5, pointerEvents: 'none', zIndex: 0 }}></div>
+            <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(245, 130, 31, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
             <StandardCard>
                 <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -156,18 +156,18 @@ const PhotographerLogin = () => {
                             width: '64px', height: '64px',
                             background: 'white',
                             borderRadius: '16px',
-                            border: '1px solid #E2E8F0',
+                            border: '1px solid rgba(37,30,24,0.08)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             margin: '0 auto 1.5rem',
                             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
                         }}
                     >
-                        <Camera size={32} color="#4F46E5" />
+                        <Camera size={32} color="#f5821f" />
                     </motion.div>
-                    <h2 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.75rem', letterSpacing: '-0.025em' }}>
+                    <h2 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#1f1f1f', marginBottom: '0.75rem', letterSpacing: '-0.025em' }}>
                         Photographer Access
                     </h2>
-                    <p style={{ color: '#64748B', fontSize: '1rem', lineHeight: 1.5 }}>
+                    <p style={{ color: '#666666', fontSize: '1rem', lineHeight: 1.5 }}>
                         Secure gateway for media professionals to upload and manage event assets.
                     </p>
                 </div>
@@ -200,7 +200,7 @@ const PhotographerLogin = () => {
                         disabled={loading}
                         style={{
                             width: '100%',
-                            background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                            background: 'linear-gradient(135deg, #d86d13 0%, #f5821f 100%)',
                             color: 'white',
                             border: 'none',
                             padding: '0.875rem',
@@ -209,7 +209,7 @@ const PhotographerLogin = () => {
                             fontWeight: '600',
                             cursor: loading ? 'wait' : 'pointer',
                             marginTop: '1rem',
-                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.2)',
+                            boxShadow: '0 4px 6px -1px rgba(217, 109, 19, 0.3)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
                             opacity: loading ? 0.7 : 1
                         }}
@@ -220,12 +220,12 @@ const PhotographerLogin = () => {
                     </motion.button>
                 </form>
 
-                <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
-                    <p style={{ color: '#64748B', fontSize: '0.9rem' }}>
+                <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid rgba(37,30,24,0.06)', paddingTop: '1.5rem' }}>
+                    <p style={{ color: '#666666', fontSize: '0.9rem' }}>
                         New to the platform?{' '}
                         <Link
                             to="/photographer/register"
-                            style={{ color: '#4F46E5', fontWeight: '600', textDecoration: 'none' }}
+                            style={{ color: '#d86d13', fontWeight: '600', textDecoration: 'none' }}
                         >
                             Register account
                         </Link>
@@ -236,7 +236,7 @@ const PhotographerLogin = () => {
             <div style={{
                 position: 'absolute', bottom: '2rem',
                 display: 'flex', gap: '2rem',
-                color: '#94A3B8', fontSize: '0.875rem'
+                color: '#999999', fontSize: '0.875rem'
             }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><BadgeCheck size={14} /> Encrypted Session</span>
                 <span>v2.4.0-stable</span>

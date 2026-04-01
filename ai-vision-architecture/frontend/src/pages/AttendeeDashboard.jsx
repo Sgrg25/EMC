@@ -9,6 +9,7 @@ import CollageManager from '../components/photoClustering/ui/collage/CollageMana
 import FlipbookManager from '../components/photoClustering/ui/flipbook/FlipbookManager';
 import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload, BookOpen } from 'lucide-react';
 import '../landing.css';
+import '../styles/dashboard-theme.css';
 import AILoader from '../components/ui/AILoader';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -18,10 +19,10 @@ import { useToast } from '../context/ToastContext';
 
 const StandardCard = ({ children, style = {} }) => (
     <div style={{
-        background: 'white',
-        border: '1px solid #E2E8F0',
-        borderRadius: '16px',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+        background: 'rgba(255, 255, 255, 0.88)',
+        border: '1px solid rgba(37, 30, 24, 0.08)',
+        borderRadius: '1.25rem',
+        boxShadow: '0 4px 12px -6px rgba(66, 35, 5, 0.18)',
         overflow: 'hidden',
         ...style
     }}>
@@ -391,7 +392,7 @@ const AttendeeDashboard = () => {
 
     if (loading && !faces.length) {
         return (
-            <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, #fff8f2 0%, #f5f1ec 42%, #f2ede7 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <AILoader active={true} text="RETRIEVING MEMORIES" />
             </div>
         );
@@ -400,14 +401,14 @@ const AttendeeDashboard = () => {
     const hasPhotosLoaded = faces.length > 0;
 
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="dashboard-themed" style={{ position: 'fixed', inset: 0, zIndex: 40, paddingTop: '70px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
             {/* Ambient Background Elements */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-                <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.4 }} />
+                <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'linear-gradient(rgba(245,130,31,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(245,130,31,0.06) 1px, transparent 1px)', backgroundSize: '34px 34px', opacity: 0.35, maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.8), transparent 80%)' }} />
                 <div style={{
                     position: 'absolute', top: '-10%', left: '-5%', width: '600px', height: '600px',
-                    background: 'radial-gradient(circle, rgba(79, 70, 229, 0.05) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(245, 130, 31, 0.10) 0%, transparent 70%)',
                     filter: 'blur(80px)', borderRadius: '50%'
                 }} />
             </div>
@@ -444,13 +445,13 @@ const AttendeeDashboard = () => {
                                                         }
                                                     }}
                                                     style={{
-                                                        border: isActive ? '2px solid #4F46E5' : '1px solid #E2E8F0',
+                                                        border: isActive ? '2px solid #f5821f' : '1px solid #E2E8F0',
                                                         borderRadius: '20px',
                                                         padding: '0.35rem 0.85rem',
                                                         fontWeight: 600,
                                                         cursor: 'pointer',
-                                                        background: isActive ? '#EEF2FF' : (isRegistered ? '#F8FAFC' : '#F0FDF4'),
-                                                        color: isActive ? '#4F46E5' : (isRegistered ? '#1E293B' : '#0F766E'),
+                                                        background: isActive ? '#FFF5EB' : (isRegistered ? '#F8FAFC' : '#F0FDF4'),
+                                                        color: isActive ? '#d86d13' : (isRegistered ? '#1f1f1f' : '#0F766E'),
                                                         fontSize: '0.8rem',
                                                         whiteSpace: 'nowrap',
                                                         flexShrink: 0,
@@ -479,12 +480,12 @@ const AttendeeDashboard = () => {
                                 /* Full events card view */
                                 <StandardCard style={{ marginBottom: '1.25rem', padding: '1rem 1.25rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                                        <h3 style={{ margin: 0, color: '#1E293B', fontSize: '1rem', fontWeight: 700 }}>All Events</h3>
+                                        <h3 style={{ margin: 0, color: '#1f1f1f', fontSize: '1rem', fontWeight: 700 }}>All Events</h3>
                                         {hasPhotosLoaded && (
                                             <button
                                                 onClick={() => setEventsExpanded(false)}
                                                 style={{
-                                                    border: 'none', background: '#F1F5F9', color: '#64748B', cursor: 'pointer',
+                                                    border: 'none', background: '#F1F5F9', color: '#666666', cursor: 'pointer',
                                                     padding: '0.3rem 0.7rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600,
                                                     display: 'flex', alignItems: 'center', gap: '4px'
                                                 }}
@@ -499,15 +500,15 @@ const AttendeeDashboard = () => {
                                             const isActive = String(event.event_id) === String(eventId);
                                             return (
                                                 <div key={event.event_id} style={{
-                                                    border: isActive ? '2px solid #4F46E5' : '1px solid #E2E8F0',
+                                                    border: isActive ? '2px solid #f5821f' : '1px solid #E2E8F0',
                                                     borderRadius: '10px', padding: '0.65rem 0.75rem',
                                                     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem',
                                                     background: isActive ? '#FAFAFE' : 'white',
                                                     transition: 'all 0.2s'
                                                 }}>
                                                     <div style={{ minWidth: 0 }}>
-                                                        <div style={{ color: '#1E293B', fontWeight: 700, fontSize: '0.9rem' }}>{event.event_name}</div>
-                                                        <div style={{ color: '#64748B', fontSize: '0.8rem', marginTop: '0.15rem' }}>
+                                                        <div style={{ color: '#1f1f1f', fontWeight: 700, fontSize: '0.9rem' }}>{event.event_name}</div>
+                                                        <div style={{ color: '#666666', fontSize: '0.8rem', marginTop: '0.15rem' }}>
                                                             {isRegistered
                                                                 ? `${event.total_event_photos || 0} photos available`
                                                                 : `Status: ${event.event_status || 'active'}`}
@@ -526,7 +527,7 @@ const AttendeeDashboard = () => {
                                                             border: 'none', borderRadius: '8px',
                                                             padding: '0.4rem 0.75rem', fontWeight: 700,
                                                             cursor: 'pointer', fontSize: '0.8rem', flexShrink: 0,
-                                                            background: isActive ? '#E2E8F0' : (isRegistered ? '#4F46E5' : '#0F766E'),
+                                                            background: isActive ? '#F5EDE4' : (isRegistered ? '#f5821f' : '#0F766E'),
                                                             color: isActive ? '#64748B' : '#FFF'
                                                         }}
                                                         disabled={isActive}
@@ -547,7 +548,7 @@ const AttendeeDashboard = () => {
                         {/* Title row */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                             <div style={{ flex: 1, minWidth: '280px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#6366F1', fontWeight: '700', fontSize: '0.75rem', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#d86d13', fontWeight: '700', fontSize: '0.75rem', letterSpacing: '0.06em', marginBottom: '0.35rem' }}>
                                     <ImageIcon size={14} /> PERSONAL COLLECTION
                                 </div>
                                 {isEditing ? (
@@ -557,18 +558,18 @@ const AttendeeDashboard = () => {
                                             value={newName}
                                             onChange={(e) => setNewName(e.target.value)}
                                             autoFocus
-                                            style={{ fontSize: '1.75rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #6366F1', outline: 'none', maxWidth: '400px' }}
+                                            style={{ fontSize: '1.75rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1f1f1f', borderBottom: '2px solid #f5821f', outline: 'none', maxWidth: '400px' }}
                                         />
                                         <button type="submit" style={{ background: '#ECFDF5', border: 'none', color: '#059669', padding: '0.4rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={18} /></button>
                                         <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.4rem', borderRadius: '50%', cursor: 'pointer' }}><X size={18} /></button>
                                     </form>
                                 ) : (
-                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                                    <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1f1f1f', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
                                         Welcome, {cluster?.cluster_name || 'Guest'}
                                         <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: '2px' }}><Edit2 size={16} /></button>
                                     </h1>
                                 )}
-                                <p style={{ color: '#64748B', marginTop: '0.25rem', fontSize: '0.9rem', margin: '0.25rem 0 0' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
+                                <p style={{ color: '#666666', marginTop: '0.25rem', fontSize: '0.9rem', margin: '0.25rem 0 0' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
                             </div>
 
                             {/* Action buttons — compact row */}
@@ -578,8 +579,8 @@ const AttendeeDashboard = () => {
                                     disabled={isOpeningPremiumView || faces.length === 0}
                                     style={{
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-                                        padding: '0.55rem 0.85rem', background: '#F8FAFC', color: '#1E293B',
-                                        border: '1px solid #E2E8F0', borderRadius: '10px', fontWeight: '600',
+                                        padding: '0.55rem 0.85rem', background: '#F8FAFC', color: '#1f1f1f',
+                                        border: '1px solid rgba(37,30,24,0.08)', borderRadius: '10px', fontWeight: '600',
                                         cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.85rem',
                                         transition: 'all 0.2s',
                                         opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
@@ -594,9 +595,9 @@ const AttendeeDashboard = () => {
                                     onClick={() => setShowMemories(true)}
                                     style={{
                                         padding: '0.55rem 0.85rem', borderRadius: '10px', border: 'none',
-                                        background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
+                                        background: 'linear-gradient(135deg, #d86d13 0%, #f5821f 100%)', color: 'white',
                                         fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem',
-                                        boxShadow: '0 2px 8px rgba(30, 41, 59, 0.15)', fontSize: '0.85rem'
+                                        boxShadow: '0 2px 8px rgba(217, 109, 19, 0.25)', fontSize: '0.85rem'
                                     }}
                                 >
                                     <Sparkles size={16} /> <span className="hide-on-mobile">Cinematic</span>
@@ -605,7 +606,7 @@ const AttendeeDashboard = () => {
                                     onClick={() => setShowCollage(true)}
                                     style={{
                                         padding: '0.55rem 0.85rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                        background: 'white', color: '#475569',
+                                        background: 'white', color: '#666666',
                                         fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem'
                                     }}
                                 >
@@ -616,7 +617,7 @@ const AttendeeDashboard = () => {
                                     disabled={isDownloading || faces.length === 0}
                                     style={{
                                         padding: '0.55rem 0.85rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                        background: 'white', color: '#475569',
+                                        background: 'white', color: '#666666',
                                         fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem'
                                     }}
                                 >
@@ -632,9 +633,9 @@ const AttendeeDashboard = () => {
                                 onClick={() => setViewMode('all')}
                                 style={{
                                     padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                    background: viewMode === 'all' ? '#1E293B' : 'white',
-                                    color: viewMode === 'all' ? 'white' : '#64748B',
-                                    border: '1px solid #E2E8F0', fontSize: '0.85rem', transition: 'all 0.2s'
+                                    background: viewMode === 'all' ? '#d86d13' : 'rgba(255,255,255,0.88)',
+                                    color: viewMode === 'all' ? 'white' : '#666666',
+                                    border: '1px solid rgba(37,30,24,0.08)', fontSize: '0.85rem', transition: 'all 0.2s'
                                 }}
                             >
                                 All Photos
@@ -644,9 +645,9 @@ const AttendeeDashboard = () => {
                                 onClick={() => setViewMode('highlight')}
                                 style={{
                                     padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                    background: viewMode === 'highlight' ? '#1E293B' : 'white',
-                                    color: viewMode === 'highlight' ? 'white' : '#64748B',
-                                    border: '1px solid #E2E8F0', fontSize: '0.85rem', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px'
+                                    background: viewMode === 'highlight' ? '#d86d13' : 'rgba(255,255,255,0.88)',
+                                    color: viewMode === 'highlight' ? 'white' : '#666666',
+                                    border: '1px solid rgba(37,30,24,0.08)', fontSize: '0.85rem', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '4px'
                                 }}
                             >
                                 <Sparkles size={13} color={viewMode === 'highlight' ? '#FBBF24' : '#64748B'} /> Highlights
@@ -666,9 +667,9 @@ const AttendeeDashboard = () => {
                                     }}
                                     style={{
                                         padding: '0.4rem 0.85rem', borderRadius: '8px', fontWeight: '600', cursor: 'pointer',
-                                        background: viewMode === 'with' ? '#1E293B' : 'white',
-                                        color: viewMode === 'with' ? 'white' : '#64748B',
-                                        border: '1px solid #E2E8F0', fontSize: '0.85rem', outline: 'none', transition: 'all 0.2s'
+                                        background: viewMode === 'with' ? '#d86d13' : 'rgba(255,255,255,0.88)',
+                                        color: viewMode === 'with' ? 'white' : '#666666',
+                                        border: '1px solid rgba(37,30,24,0.08)', fontSize: '0.85rem', outline: 'none', transition: 'all 0.2s'
                                     }}
                                 >
                                     <option value="">Find Me With...</option>
@@ -686,8 +687,8 @@ const AttendeeDashboard = () => {
                             <div style={{ width: '56px', height: '56px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#94A3B8' }}>
                                 <ImageIcon size={28} />
                             </div>
-                            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.5rem' }}>No Photos Found</h3>
-                            <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>
+                            <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: '#1f1f1f', marginBottom: '0.5rem' }}>No Photos Found</h3>
+                            <p style={{ color: '#666666', maxWidth: '400px', margin: '0 auto' }}>
                                 {viewMode === 'highlight' ? "We couldn't generate a highlight reel yet." :
                                  viewMode === 'with' ? "No photos found with this person." :
                                  "Your photos will automatically appear here as they are processed by our AI system."}
@@ -782,7 +783,7 @@ const AttendeeDashboard = () => {
                                 <a
                                     href={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
                                     download target="_blank" rel="noopener noreferrer"
-                                    style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                    style={{ background: 'white', color: '#1f1f1f', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                                 >
                                     <Download size={18} /> Download
                                 </a>

@@ -77,11 +77,10 @@ const OrganizerLogin = () => {
         <div style={{
             height: '100vh',
             width: '100%',
-            backgroundColor: '#F8FAFC', /* Slate 50 */
-            /* Standardized Dot Grid Pattern */
-            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
+            backgroundColor: '#fffdf9',
+            backgroundImage: 'radial-gradient(rgba(37,30,24,0.08) 1.5px, transparent 1.5px)',
             backgroundSize: '24px 24px',
-            color: '#1E293B',
+            color: '#1f1f1f',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -96,7 +95,7 @@ const OrganizerLogin = () => {
                 transform: 'translateX(-50%)',
                 width: '120%',
                 height: '600px',
-                background: 'radial-gradient(50% 50% at 50% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 100%)',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(245, 130, 31, 0.1) 0%, transparent 100%)',
                 pointerEvents: 'none',
                 zIndex: 0
             }} />
@@ -111,7 +110,7 @@ const OrganizerLogin = () => {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    color: '#64748B',
+                    color: '#666666',
                     background: 'transparent',
                     border: 'none',
                     fontWeight: '600',
@@ -120,8 +119,8 @@ const OrganizerLogin = () => {
                     transition: 'color 0.2s',
                     fontSize: '0.95rem'
                 }}
-                onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
-                onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
+                onMouseOver={(e) => e.currentTarget.style.color = '#1f1f1f'}
+                onMouseOut={(e) => e.currentTarget.style.color = '#666666'}
             >
                 <ArrowLeft size={18} />
                 Back to Home
@@ -134,7 +133,7 @@ const OrganizerLogin = () => {
                 right: '-10%',
                 width: '800px',
                 height: '800px',
-                background: 'radial-gradient(50% 50% at 50% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 100%)',
+                background: 'radial-gradient(50% 50% at 50% 50%, rgba(245, 130, 31, 0.08) 0%, transparent 100%)',
                 pointerEvents: 'none',
                 zIndex: 0
             }} />
@@ -148,8 +147,8 @@ const OrganizerLogin = () => {
                         width: '100%',
                         backgroundColor: 'white',
                         boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)',
-                        border: '1px solid #E2E8F0',
-                        color: '#1E293B',
+                        border: '1px solid rgba(37,30,24,0.08)',
+                        color: '#1f1f1f',
                         borderRadius: '16px',
                         padding: '2.5rem'
                     }}
@@ -163,31 +162,31 @@ const OrganizerLogin = () => {
                                 display: 'inline-flex',
                                 padding: '1rem',
                                 borderRadius: '50%',
-                                background: '#F8FAFC',
+                                background: '#FFF8F2',
                                 marginBottom: '1.5rem',
-                                border: '1px solid #E2E8F0'
+                                border: '1px solid rgba(37,30,24,0.08)'
                             }}
                         >
-                            <ShieldCheck size={32} style={{ color: '#4F46E5' }} />
+                            <ShieldCheck size={32} style={{ color: '#f5821f' }} />
                         </motion.div>
-                        <h2 className="login-header-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem', color: '#1E293B', fontWeight: '700' }}>
+                        <h2 className="login-header-title" style={{ fontSize: '1.75rem', marginBottom: '0.5rem', color: '#1f1f1f', fontWeight: '700' }}>
                             Organizer Login
                         </h2>
-                        <p className="login-header-description" style={{ fontSize: '0.9rem', color: '#475569' }}>
+                        <p className="login-header-description" style={{ fontSize: '0.9rem', color: '#666666' }}>
                             Secure portal for event and system management
                         </p>
                     </div>
 
                     <form onSubmit={handleSubmit} className="form">
                         <div className="form-group">
-                            <label className="form-label" style={{ color: '#334155', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Email Address</label>
+                            <label className="form-label" style={{ color: '#444444', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Email Address</label>
                             <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+                                <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#999999' }} />
                                 <input
                                     type="email"
                                     name="email"
                                     className="form-input"
-                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#FFFFFF', color: '#1E293B', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
+                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#fffdf9', color: '#1f1f1f', border: '1px solid rgba(245,130,31,0.18)', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
                                     placeholder="organizer@company.com"
                                     value={formData.email}
                                     onChange={handleChange}
@@ -197,14 +196,14 @@ const OrganizerLogin = () => {
                         </div>
 
                         <div className="form-group">
-                            <label className="form-label" style={{ color: '#334155', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Password</label>
+                            <label className="form-label" style={{ color: '#444444', fontWeight: '500', marginBottom: '0.5rem', display: 'block' }}>Password</label>
                             <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+                                <Lock size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#999999' }} />
                                 <input
                                     type="password"
                                     name="password"
                                     className="form-input"
-                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#FFFFFF', color: '#1E293B', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
+                                    style={{ width: '100%', padding: '0.85rem 1rem 0.85rem 3rem', backgroundColor: '#fffdf9', color: '#1f1f1f', border: '1px solid rgba(245,130,31,0.18)', borderRadius: '8px', fontSize: '0.95rem', outline: 'none' }}
                                     placeholder="••••••••"
                                     value={formData.password}
                                     onChange={handleChange}
@@ -215,7 +214,7 @@ const OrganizerLogin = () => {
 
                         <button
                             type="submit"
-                            style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '1.5rem', padding: '0.9rem', backgroundColor: '#0F172A', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '600', fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(15, 23, 42, 0.1)', transition: 'all 0.2s' }}
+                            style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: '1.5rem', padding: '0.9rem', backgroundColor: '#f5821f', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '600', fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(217, 109, 19, 0.3)', transition: 'all 0.2s' }}
                             disabled={loading}
                         >
                             {loading ? (
@@ -228,8 +227,8 @@ const OrganizerLogin = () => {
                         </button>
                     </form>
 
-                    <div style={{ marginTop: '1.75rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem' }}>
-                        <p style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: '#64748B', textAlign: 'center' }}>
+                    <div style={{ marginTop: '1.75rem', borderTop: '1px solid rgba(37,30,24,0.06)', paddingTop: '1.5rem' }}>
+                        <p style={{ margin: '0 0 0.75rem', fontSize: '0.9rem', color: '#666666', textAlign: 'center' }}>
                             New organizer?
                         </p>
                         <Link
@@ -241,10 +240,10 @@ const OrganizerLogin = () => {
                                 gap: '1rem',
                                 padding: '0.95rem 1rem',
                                 borderRadius: '12px',
-                                border: '1px solid #C7D2FE',
-                                background: '#EEF2FF',
+                                border: '1px solid rgba(245,130,31,0.2)',
+                                background: '#FFF5EB',
                                 textDecoration: 'none',
-                                color: '#312E81',
+                                color: '#1f1f1f',
                                 marginBottom: '1rem'
                             }}
                         >
@@ -253,8 +252,8 @@ const OrganizerLogin = () => {
                                     width: '2.5rem',
                                     height: '2.5rem',
                                     borderRadius: '12px',
-                                    background: '#C7D2FE',
-                                    color: '#4338CA',
+                                    background: '#FDDCB5',
+                                    color: '#d86d13',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center'
@@ -263,10 +262,10 @@ const OrganizerLogin = () => {
                                 </div>
                                 <div>
                                     <div style={{ fontWeight: '600', fontSize: '0.95rem' }}>Organizer Registration</div>
-                                    <div style={{ fontSize: '0.8rem', color: '#4338CA' }}>Create a new organizer account to manage events</div>
+                                    <div style={{ fontSize: '0.8rem', color: '#d86d13' }}>Create a new organizer account to manage events</div>
                                 </div>
                             </div>
-                            <ArrowRight size={16} style={{ color: '#4F46E5' }} />
+                            <ArrowRight size={16} style={{ color: '#f5821f' }} />
                         </Link>
 
                     </div>
