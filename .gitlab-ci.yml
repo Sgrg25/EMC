@@ -147,6 +147,9 @@ deploy_backend_ec2:
         -e DB_USER=postgres \
         -e DB_PASSWORD=postgres \
         -e DB_NAME=digitalnexusai_emc_db \
+        -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+        -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+        -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
         -v photo-clustering-uploads:/app/uploads \
         -v photo-clustering-downloads:/app/downloads \
         -v photo-clustering-banners:/app/banners \
@@ -272,6 +275,9 @@ deploy_ai_api_ec2:
         -e DB_USER=postgres \
         -e DB_PASSWORD=postgres \
         -e DB_NAME=digitalnexusai_emc_db \
+        -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+        -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+        -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
         -v photo-clustering-uploads:/app/uploads \
         -v photo-clustering-downloads:/app/downloads \
         -v photo-clustering-banners:/app/banners \
@@ -291,6 +297,9 @@ deploy_ai_api_ec2:
           -e DB_USER=postgres \
           -e DB_PASSWORD=postgres \
           -e DB_NAME=digitalnexusai_emc_db \
+          -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+          -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+          -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
           -v photo-clustering-uploads:/app/uploads \
           -v photo-clustering-downloads:/app/downloads \
           -v photo-clustering-banners:/app/banners \

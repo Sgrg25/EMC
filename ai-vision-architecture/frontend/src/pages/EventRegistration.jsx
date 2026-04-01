@@ -712,13 +712,6 @@ function EventRegistration() {
                                                 addToast(`Invalid email(s): ${invalidEmails.join(', ')}`, 'error');
                                                 return;
                                             }
-                                            // UI Design Bypass (Step 1957)
-                                            if (true) {
-                                                setShowInviteModal(false);
-                                                setInviteEmails('');
-                                                setShowInviteSuccessModal(true);
-                                                return;
-                                            }
                                             if (!eventDbId) {
                                                 addToast('Cannot send invites: API Event ID missing', 'error');
                                                 return;
@@ -804,7 +797,7 @@ function EventRegistration() {
                                             Close
                                         </button>
 
-                                        <button
+                                        {/* <button
                                             onClick={() => {
                                                 const emailHtml = `
                                                     <!DOCTYPE html>
@@ -865,7 +858,7 @@ function EventRegistration() {
                                             }}
                                         >
                                             Preview Invitation Design
-                                        </button>
+                                        </button> */}
                                     </div>
                                 </motion.div>
                             </motion.div>

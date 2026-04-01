@@ -12,7 +12,7 @@ class NotificationService:
             separator = "&" if "?" in event_link else "?"
             event_link = f"{event_link}{separator}email={email}"
             
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "photographer_notification.js")
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "photographer_notification.js")
             subject = f"Invitation: Photographer for {event_name}"
             result = subprocess.run(
                 ["node", script_path, email, subject, event_name, event_link],
@@ -31,7 +31,7 @@ class NotificationService:
             separator = "&" if "?" in dashboard_url else "?"
             dashboard_url = f"{dashboard_url}{separator}email={email}"
             
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "organizer_notification.js")
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "organizer_notification.js")
             subject = f"Upload Complete: {event_name}"
             result = subprocess.run(
                 ["node", script_path, email, subject, event_name, photographer_name, dashboard_url],
@@ -47,7 +47,7 @@ class NotificationService:
     @staticmethod
     def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
         try:
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "invitation_service.js")
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You are invited to {event_name}"
             # Construct registration URL correctly
             # registration_url_base is https://events.digitalnexusai.com
@@ -91,7 +91,7 @@ class NotificationService:
     @staticmethod
     def send_otp_email(email: str, otp: str):
         try:
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "mail_service.js")
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mail_service.js")
             subject = f"Event Access Code: {otp}"
             result = subprocess.run(
                 ["node", script_path, email, subject, otp],
