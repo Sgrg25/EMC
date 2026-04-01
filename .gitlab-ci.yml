@@ -114,9 +114,6 @@ deploy_backend_ec2:
 
       cd /home/ubuntu/general_api
 
-      echo "🌐 Creating docker network..."
-      docker network create photo-clustering-net 2>/dev/null || true
-
       # ---- Database ----
       echo "🐘 Starting database container..."
       docker stop photo-clustering-db 2>/dev/null || true
@@ -124,7 +121,7 @@ deploy_backend_ec2:
 
       docker run -d \
         --name photo-clustering-db \
-        --network photo-clustering-net \
+        --network host \
         -e POSTGRES_USER=postgres \
         -e POSTGRES_PASSWORD=postgres \
         -e POSTGRES_DB=digitalnexusai_emc_db \
@@ -144,9 +141,8 @@ deploy_backend_ec2:
       echo "🚀 Starting new API container..."
       docker run -d \
         --name photo-clustering-general-api \
-        --network photo-clustering-net \
-        -p 3001:3001 \
-        -e DB_HOST=photo-clustering-db \
+        --network host \
+        -e DB_HOST=127.0.0.1 \
         -e DB_PORT=5432 \
         -e DB_USER=postgres \
         -e DB_PASSWORD=postgres \
@@ -242,9 +238,6 @@ deploy_ai_api_ec2:
 
       cd /home/ubuntu/ai_api
 
-      echo "🌐 Ensuring docker network exists..."
-      docker network create photo-clustering-net 2>/dev/null || true
-
       # ---- Install NVIDIA Container Toolkit if missing ----
       if ! command -v nvidia-container-runtime &>/dev/null; then
         echo "📦 NVIDIA Container Toolkit not found. Installing..."
@@ -273,10 +266,9 @@ deploy_ai_api_ec2:
       echo "🚀 Starting AI API container (attempting GPU)..."
       docker run -d \
         --name photo-clustering-ai-api \
-        --network photo-clustering-net \
+        --network host \
         --gpus all \
-        -p 5001:5001 \
-        -e DB_HOST=photo-clustering-db \
+        -e DB_HOST=127.0.0.1 \
         -e DB_PORT=5432 \
         -e DB_USER=postgres \
         -e DB_PASSWORD=postgres \
@@ -296,9 +288,8 @@ deploy_ai_api_ec2:
         docker rm photo-clustering-ai-api 2>/dev/null || true
         docker run -d \
           --name photo-clustering-ai-api \
-          --network photo-clustering-net \
-          -p 5001:5001 \
-          -e DB_HOST=photo-clustering-db \
+          --network host \
+          -e DB_HOST=127.0.0.1 \
           -e DB_PORT=5432 \
           -e DB_USER=postgres \
           -e DB_PASSWORD=postgres \
