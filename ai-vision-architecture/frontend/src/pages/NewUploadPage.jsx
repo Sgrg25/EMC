@@ -303,36 +303,100 @@ const NewUploadPage = () => {
                         </div>
 
                         {uploading && (
-                            <div style={{
-                                width: '100%',
-                                marginTop: '2rem'
-                            }}>
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95 }}
+                                style={{
+                                    position: 'fixed',
+                                    bottom: '2rem',
+                                    right: '2rem',
+                                    width: '400px',
+                                    background: 'white',
+                                    borderRadius: '20px',
+                                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 12px 24px -8px rgba(249, 115, 22, 0.1)',
+                                    border: '1px solid #FED7AA',
+                                    padding: '1.75rem',
+                                    zIndex: 1000
+                                }}
+                            >
+                                {/* Header */}
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                        <div style={{
+                                            width: '40px', height: '40px', borderRadius: '12px',
+                                            background: '#FFF7ED', color: '#F97316',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            border: '1px solid #FFEDD5'
+                                        }}>
+                                            <Upload size={20} />
+                                        </div>
+                                        <div>
+                                            <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.95rem' }}>
+                                                {uploadProgress < 100 ? 'Uploading Photos...' : 'Processing...'}
+                                            </div>
+                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px' }}>
+                                                {uploadProgress < 100 ? 'Transferring to cloud storage' : 'Finalizing upload'}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style={{
+                                        fontSize: '1.25rem', fontWeight: '800', color: '#F97316',
+                                        background: '#FFF7ED', padding: '0.25rem 0.75rem',
+                                        borderRadius: '8px', border: '1px solid #FFEDD5'
+                                    }}>
+                                        {Math.round(uploadProgress)}%
+                                    </div>
+                                </div>
+
+                                {/* Progress Bar */}
                                 <div style={{
-                                    height: '6px',
-                                    backgroundColor: '#E5E7EB',
-                                    borderRadius: '10px',
-                                    overflow: 'hidden'
+                                    width: '100%', height: '10px',
+                                    background: '#FFF7ED', borderRadius: '100px',
+                                    overflow: 'hidden', marginBottom: '1.25rem'
                                 }}>
                                     <motion.div
                                         initial={{ width: 0 }}
                                         animate={{ width: `${uploadProgress}%` }}
+                                        transition={{ ease: 'easeOut', duration: 0.3 }}
                                         style={{
                                             height: '100%',
-                                            backgroundColor: '#F97316'
+                                            background: 'linear-gradient(90deg, #F97316, #FB923C, #F97316)',
+                                            backgroundSize: '200% 100%',
+                                            borderRadius: '100px',
+                                            animation: 'shimmer 1.5s ease-in-out infinite'
                                         }}
                                     />
                                 </div>
-                                <p style={{
-                                    textAlign: 'center',
-                                    marginTop: '0.75rem',
-                                    fontSize: '0.875rem',
-                                    color: '#6B7280',
-                                    fontWeight: '500'
+
+                                {/* Status Footer */}
+                                <div style={{
+                                    padding: '0.75rem 1rem',
+                                    background: '#FAFAFA',
+                                    borderRadius: '10px',
+                                    border: '1px solid #F1F5F9',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center'
                                 }}>
-                                    Uploading... {Math.round(uploadProgress)}%
-                                </p>
-                            </div>
+                                    <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '500' }}>
+                                        Status: <span style={{ color: '#F97316', fontWeight: '700' }}>
+                                            {uploadProgress < 100 ? 'Uploading' : 'Finalizing'}
+                                        </span>
+                                    </span>
+                                    <span style={{ fontSize: '0.8rem', color: '#1E293B', fontWeight: '700' }}>
+                                        {Math.round(uploadProgress)}% complete
+                                    </span>
+                                </div>
+                            </motion.div>
                         )}
+
+                        <style>{`
+                            @keyframes shimmer {
+                                0% { background-position: 200% 0; }
+                                100% { background-position: -200% 0; }
+                            }
+                        `}</style>
                     </div>
                 </div>
             </div>

@@ -836,6 +836,7 @@ function AttendeeRegistration() {
                     animation: spin-slow 2s linear infinite;
                 }
             `}</style>
+            <canvas ref={canvasRef} style={{ display: 'none' }} />
         </div>
     );
 }

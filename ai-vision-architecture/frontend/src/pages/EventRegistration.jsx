@@ -216,20 +216,25 @@ function EventRegistration() {
         }
     }, []);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const selectedDate = formData.eventDate ? new Date(formData.eventDate) : null;
-    const isPastDate = selectedDate ? selectedDate < today : false;
-
-    const isToday = selectedDate ? selectedDate.getTime() === today.getTime() : false;
-    let isPastTime = false;
-    if (isToday && formData.eventTime) {
+    const validateEventTime = () => {
+        if (!formData.eventDate || !formData.eventTime) return { isPastDate: false, isPastTime: false };
+        
         const now = new Date();
+        const [year, month, day] = formData.eventDate.split('-').map(Number);
         const [hours, minutes] = formData.eventTime.split(':').map(Number);
-        const selectedDateTime = new Date();
-        selectedDateTime.setHours(hours, minutes, 0, 0);
-        isPastTime = selectedDateTime < now;
-    }
+        
+        // Create date objects for comparison in local time
+        const selectedDateTime = new Date(year, month - 1, day, hours, minutes);
+        const todayAtMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const selectedDateAtMidnight = new Date(year, month - 1, day);
+        
+        return {
+            isPastDate: selectedDateAtMidnight < todayAtMidnight,
+            isPastTime: selectedDateTime < now
+        };
+    };
+
+    const { isPastDate, isPastTime } = validateEventTime();
 
     const nameHasError = submitAttempted && !formData.eventName;
     const dateHasError = (submitAttempted && !formData.eventDate) || isPastDate;
@@ -246,16 +251,6 @@ function EventRegistration() {
         }
     }, [showSuccess, submitted]);
 
-    useEffect(() => {
-        let timer;
-        if (showError || submitAttempted) {
-            timer = setTimeout(() => {
-                setShowError(false);
-                setSubmitAttempted(false);
-            }, 3000);
-        }
-        return () => clearTimeout(timer);
-    }, [showError, submitAttempted]);
 
     const locations = [
         "Hotel Grand",
@@ -341,13 +336,13 @@ function EventRegistration() {
             return;
         }
 
-        if (activeTab === 2 && !validateEmail(formData.ownerEmail)) {
+        if (activeTab === 1 && !validateEmail(formData.ownerEmail)) {
             setErrorMessage("Please enter a complete and valid email address.");
             setShowError(true);
             return;
         }
 
-        if (activeTab < 2) {
+        if (activeTab < 1) {
             setActiveTab(activeTab + 1);
             return;
         }
@@ -749,11 +744,9 @@ function EventRegistration() {
                                     <button
                                         disabled={isSendingInvites || !inviteEmails.trim()}
                                         onClick={async () => {
-                                            // UI Design Bypass (Step 1957)
-                                            if (true) {
-                                                setShowInviteModal(false);
-                                                setInviteEmails('');
-                                                setShowInviteSuccessModal(true);
+                                            const { isValid, invalidEmails } = validateEmailList(inviteEmails);
+                                            if (!isValid) {
+                                                addToast(`Invalid email(s): ${invalidEmails.join(', ')}`, 'error');
                                                 return;
                                             }
                                             if (!eventDbId) {
@@ -841,7 +834,7 @@ function EventRegistration() {
                                             Close
                                         </button>
 
-                                        <button
+                                        {/* <button
                                             onClick={() => {
                                                 const emailHtml = `
                                                     <!DOCTYPE html>
@@ -902,7 +895,7 @@ function EventRegistration() {
                                             }}
                                         >
                                             Preview Invitation Design
-                                        </button>
+                                        </button> */}
                                     </div>
                                 </motion.div>
                             </motion.div>
@@ -1153,7 +1146,7 @@ function EventRegistration() {
 
                 <div style={{ display: 'flex', gap: '3rem', marginBottom: '2rem', borderBottom: '1px solid #F1F5F9' }}>
                     {["Basic Info", "Additional Details"].map((tab, idx) => {
-                        const isActive = (idx === 0 && activeTab === 0) || (idx === 1 && (activeTab === 1 || activeTab === 2));
+                        const isActive = activeTab === idx;
                         return (
                             <button
                                 type="button"
@@ -1293,7 +1286,7 @@ function EventRegistration() {
                                     </div>
                                 )}
 
-                                {(activeTab === 1 || activeTab === 2) && (
+                                {activeTab === 1 && (
                                     <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem" }}>
                                         {/* Event Owner Details Section */}
                                         <div>

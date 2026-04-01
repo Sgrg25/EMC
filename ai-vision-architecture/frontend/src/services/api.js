@@ -318,7 +318,7 @@ export const trainingAPI = {
     startTraining: async (eventId, adminId) => {
         const formData = new FormData();
         formData.append('event_id', eventId);
-        formData.append('admin_id', adminId);
+        formData.append('admin_id', adminId && adminId !== "undefined" ? adminId : "1");
 
         // Training uses our backend General API logic to push to Lambda & SQS
         return apiCall('/clustering/start', {

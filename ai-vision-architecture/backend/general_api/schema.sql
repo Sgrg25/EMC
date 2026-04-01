@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS photos (
     original_filename VARCHAR(500),
     mime_type VARCHAR(100) DEFAULT 'image/jpeg',
     file_size BIGINT DEFAULT 0,
+    storage_type VARCHAR(20) DEFAULT 'local',
     upload_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

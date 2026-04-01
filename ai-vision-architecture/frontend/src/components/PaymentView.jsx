@@ -90,33 +90,54 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         setIsProcessing(true);
 
         try {
-            // Trigger parent event creation and DB insertion
+            // 1. Generate and download a receipt image FIRST
+            const htmlToImage = await import('html-to-image');
+            const { jsPDF } = await import('jspdf');
+            
+            // Wait for any potential layout shifts
+            await new Promise(resolve => setTimeout(resolve, 300));
+
+            if (receiptRef.current) {
+                try {
+                    const dataUrl = await htmlToImage.toPng(receiptRef.current, {
+                        cacheBust: true,
+                        pixelRatio: 2.0,
+                        backgroundColor: '#ffffff',
+                    });
+
+                    // Download PNG
+                    const link = document.createElement('a');
+                    link.download = `receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.png`;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    // Download PDF
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'px',
+                        format: [800, 1132] // A4-ish pixels
+                    });
+                    
+                    const imgProps = pdf.getImageProperties(dataUrl);
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    
+                    pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                    pdf.save(`receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
+
+                } catch (imgError) {
+                    console.error("Receipt generation failed", imgError);
+                }
+            }
+
+            // 2. Trigger parent event creation and DB insertion
             if (onSuccess) {
                 await onSuccess(billingData);
             }
-
-            // Generate and download a receipt image
-            const htmlToImage = await import('html-to-image');
             
-            // Wait for any potential layout shifts
-            await new Promise(resolve => setTimeout(resolve, 500));
-
-            if (receiptRef.current) {
-                const dataUrl = await htmlToImage.toPng(receiptRef.current, {
-                    cacheBust: true,
-                    pixelRatio: 2.0,
-                    style: {
-                        transform: 'none',
-                    }
-                });
-
-                const link = document.createElement('a');
-                link.download = `receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.png`;
-                link.href = dataUrl;
-                link.click();
-            }
-            
-            // Transition to the success view if still mounted
+            // Transition to the success view
             setCurrentStep(1);
         } catch (error) {
             console.error("Recording transaction failed", error);
@@ -130,11 +151,11 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
     };
 
     const handleFinalSuccess = () => {
-        if (onSuccess) {
-            onSuccess(billingData);
-        } else {
-            navigate('/organizer/events');
-        }
+        // We already called onSuccess in handleRecordTransaction,
+        // so we just let the parent handle the transition now
+        // if for some reason we missed it, we can fallback, but
+        // the parent state (showSuccess) should already be true.
+        navigate('/organizer/events');
     };
 
     const triggerPaymentSuccess = () => {
@@ -633,15 +654,16 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                 <div 
                     ref={receiptRef}
                     style={{
-                        width: '600px',
-                        padding: '60px',
+                        width: '800px',
+                        height: '1132px', // A4 Aspect Ratio (1 : 1.414)
+                        padding: '80px',
                         backgroundColor: '#FFFFFF',
                         color: '#1E293B',
                         fontFamily: '"Outfit", "Inter", sans-serif',
                         position: 'relative',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '24px',
+                        gap: '32px',
                         overflow: 'hidden'
                     }}
                 >
@@ -658,7 +680,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                     {/* Logo & Header */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
-                            <div style={{ fontSize: '32px', fontWeight: '900', color: '#000', letterSpacing: '-0.02em' }}>DIGITAL NEXUS</div>
+                            <div style={{ fontSize: '32px', fontWeight: '900', color: '#000', letterSpacing: '-0.02em', textTransform: 'uppercase' }}>EVENT MANAGEMENT COMPANY</div>
                             <div style={{ fontSize: '14px', color: '#64748B', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Event Photography Suite</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
@@ -667,7 +689,19 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         </div>
                     </div>
 
-                    <div style={{ height: '1px', backgroundColor: '#F1F5F9', margin: '12px 0' }} />
+                    {/* Event Name Banner */}
+                    <div style={{ 
+                        margin: '8px 0', 
+                        padding: '16px 20px', 
+                        backgroundColor: '#FFF7ED', 
+                        borderRadius: '8px', 
+                        borderLeft: '4px solid #F97316' 
+                    }}>
+                        <div style={{ fontSize: '12px', fontWeight: '800', color: '#C2410C', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Event Name</div>
+                        <div style={{ fontSize: '24px', fontWeight: '800', color: '#000', marginTop: '4px' }}>{formData?.eventName || 'Private Event'}</div>
+                    </div>
+
+                    <div style={{ height: '1px', backgroundColor: '#F1F5F9', margin: '4px 0' }} />
 
                     {/* Billing Details */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px' }}>
@@ -694,8 +728,8 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         </div>
                     </div>
 
-                    <div style={{ marginTop: 'auto', textAlign: 'center' }}>
-                        <div style={{ fontSize: '14px', color: '#94A3B8' }}>Thank you for choosing Digital Nexus to capture your memories.</div>
+                    <div style={{ marginTop: 'auto', textAlign: 'center', paddingBottom: '40px' }}>
+                        <div style={{ fontSize: '14px', color: '#64748B' }}>Thank you for choosing Event Management Company to capture your memories.</div>
                         <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '8px' }}>This is an electronically generated receipt.</div>
                     </div>
                     

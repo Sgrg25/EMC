@@ -17,7 +17,7 @@ const SMTP_CONFIG = {
 
 /**
  * ================================
- * INVITATION MAIL SENDER (Step 1957 Redesign)
+ * INVITATION MAIL SENDER
  * ================================
  */
 const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePath) => {
