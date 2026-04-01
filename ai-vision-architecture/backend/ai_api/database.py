@@ -14,10 +14,8 @@ import logging
 
 # Load environment variables from db/.env
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-env_path = os.path.join(project_root, 'db', '.env')
+env_path = os.path.join(project_root, '.env')
 load_dotenv(env_path)
-# Also load from project root .env
-load_dotenv(os.path.join(project_root, '.env'))
 
 logger = logging.getLogger(__name__)
 
