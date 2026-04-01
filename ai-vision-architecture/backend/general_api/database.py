@@ -80,6 +80,14 @@ for _attempt in range(1, _MAX_RETRIES + 1):
 
 def get_connection():
     """Get a connection from the pool"""
+    global connection_pool
+    if connection_pool is None:
+        try:
+            connection_pool = psycopg2.pool.ThreadedConnectionPool(minconn=2, maxconn=32, **DB_CONFIG)
+            logger.info("Lazy PostgreSQL connection pool created successfully.")
+        except psycopg2.Error as err:
+            logger.error(f"Lazy DB connection failed: {err}")
+
     if connection_pool:
         try:
             conn = connection_pool.getconn()
