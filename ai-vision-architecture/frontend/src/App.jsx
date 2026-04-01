@@ -56,8 +56,8 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           onClick={() => navigate(-1)}
           style={{
             position: 'fixed',
-            top: '18px',
-            left: '95px',
+            top: '25px',
+            left: '90px',
             zIndex: 1001,
             padding: '0.3rem 0.85rem',
             borderRadius: '100px',
