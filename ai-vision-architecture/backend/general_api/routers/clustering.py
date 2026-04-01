@@ -60,6 +60,15 @@ async def start_training(event_id: str = Form(...), admin_id: str = Form("1")):
         import boto3
         import json
         
+        # Prevent javascript "undefined" string cast
+        if admin_id == "undefined" or not admin_id:
+            admin_id = 1
+        else:
+            try:
+                admin_id = int(admin_id)
+            except ValueError:
+                admin_id = 1
+        
         region = os.getenv('AWS_REGION', 'ap-south-1')
         aws_access_key_id = os.getenv('AWS_ACCESS_KEY_ID')
         aws_secret_access_key = os.getenv('AWS_SECRET_ACCESS_KEY')
