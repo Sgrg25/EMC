@@ -98,7 +98,6 @@ function LandingPage() {
                         <img src={Logo} alt="Logo" className="brand-logo-img" />
                     </div>
                     <nav className="landing-hero-nav">
-                        <a href="#top">Key</a>
                         <a href="#how-it-works">How it works</a>
                         <a href="#features">Features</a>
                         <a href="#testimonials">Testimonials</a>
@@ -281,7 +280,7 @@ function LandingPage() {
                 </div>
             </footer>
             <div className="copyright">© 2026 Global PVT Ltd. All rights reserved worldwide.</div>
-        </div>
+        </div >
     );
 }
 

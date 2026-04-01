@@ -104,7 +104,7 @@ const OrganizerLogin = () => {
             {/* Top Left Logo */}
             <div style={{
                 position: 'absolute',
-                top: '2rem',
+                top: '20px',
                 left: '2rem',
                 zIndex: 50
             }}>
