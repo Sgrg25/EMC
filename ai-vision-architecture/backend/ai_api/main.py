@@ -11,18 +11,46 @@ from fastapi.staticfiles import StaticFiles
 from typing import Optional
 import uvicorn
 
-# Add parent directory (backend/) to sys.path for shared imports
-backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if backend_dir not in sys.path:
-    sys.path.insert(0, backend_dir)
+# -------------------------------------------------------------------
+# Path Alignment for Docker & Local Dev
+# -------------------------------------------------------------------
+current_dir = os.path.dirname(os.path.abspath(__file__))
+if current_dir not in sys.path:
+    sys.path.insert(0, current_dir)
+
+# Add parent to support "from ai_api import ..." style if folder is named ai_api
+# (Useful for local dev from backend/ directory)
+parent_dir = os.path.dirname(current_dir)
+if parent_dir not in sys.path:
+    sys.path.append(parent_dir)
+
+# Helper for robust imports
+def resolve_imports():
+    try:
+        from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
+        from database import execute_query, execute_insert, execute_update, db_manager
+        from services.face_service import face_service
+        from services.training_service import training_service
+        from services.sqs_worker import sqs_worker
+        return API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD, \
+               execute_query, execute_insert, execute_update, db_manager, \
+               face_service, training_service, sqs_worker
+    except ImportError:
+        from ai_api.config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
+        from ai_api.database import execute_query, execute_insert, execute_update, db_manager
+        from ai_api.services.face_service import face_service
+        from ai_api.services.training_service import training_service
+        from ai_api.services.sqs_worker import sqs_worker
+        return API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD, \
+               execute_query, execute_insert, execute_update, db_manager, \
+               face_service, training_service, sqs_worker
+
+(API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD,
+ execute_query, execute_insert, execute_update, db_manager,
+ face_service, training_service, sqs_worker) = resolve_imports()
 
 # Disable albumentations version check
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
-
-from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
-from database import execute_query, execute_insert, execute_update
-from ai_api.services.face_service import face_service
-from ai_api.services.training_service import training_service
 
 # Configure logging
 logging.basicConfig(
@@ -51,8 +79,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-from ai_api.services.sqs_worker import sqs_worker
 
 
 # ==========================================
@@ -84,7 +110,6 @@ async def startup_event():
     except ImportError:
         logger.warning("PyTorch not available")
 
-    from database import db_manager
     logger.info("Warming up PostgreSQL connection pool...")
     if not db_manager.init_pool(retries=15):
         logger.critical("Failed to connect to PostgreSQL. Backup SQS lazy-loading will attempt to cover.")

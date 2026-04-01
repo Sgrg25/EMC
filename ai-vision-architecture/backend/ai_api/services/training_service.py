@@ -1,4 +1,5 @@
 import os
+import sys
 import cv2
 import logging
 import numpy as np
@@ -7,32 +8,55 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-try:
-    from database import execute_query, execute_insert, execute_update, execute_many
-    from services.face_service import (
-        face_service,
-        DET_CONFIDENCE_MIN as DEFAULT_DET_CONFIDENCE_MIN,
-        FACE_SIZE_MIN_PX as DEFAULT_FACE_SIZE_MIN_PX,
-        BLUR_VARIANCE_MIN as DEFAULT_BLUR_VARIANCE_MIN,
-        FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
-        FACE_ANGLE_MAX_DEG as DEFAULT_FACE_ANGLE_MAX_DEG,
-    )
-    from services.clustering_service import clustering_service, ClusteringConfigV2
-    from services.notification_service import notification_service
-    from config import BASE_DIR, EMBEDDING_DIM
-except ImportError:
-    from ai_api.database import execute_query, execute_insert, execute_update, execute_many
-    from ai_api.services.face_service import (
-        face_service,
-        DET_CONFIDENCE_MIN as DEFAULT_DET_CONFIDENCE_MIN,
-        FACE_SIZE_MIN_PX as DEFAULT_FACE_SIZE_MIN_PX,
-        BLUR_VARIANCE_MIN as DEFAULT_BLUR_VARIANCE_MIN,
-        FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
-        FACE_ANGLE_MAX_DEG as DEFAULT_FACE_ANGLE_MAX_DEG,
-    )
-    from ai_api.services.clustering_service import clustering_service, ClusteringConfigV2
-    from ai_api.services.notification_service import notification_service
-    from ai_api.config import BASE_DIR, EMBEDDING_DIM
+# -------------------------------------------------------------------
+# Path Alignment for Docker & Local Dev
+# -------------------------------------------------------------------
+current_dir = os.path.dirname(os.path.abspath(__file__)) # services/
+root_dir = os.path.dirname(current_dir) # ai_api/ root
+if root_dir not in sys.path:
+    sys.path.insert(0, root_dir)
+
+def resolve_imports():
+    try:
+        from database import execute_query, execute_insert, execute_update, execute_many
+        from services.face_service import (
+            face_service,
+            DET_CONFIDENCE_MIN as DEFAULT_DET_CONFIDENCE_MIN,
+            FACE_SIZE_MIN_PX as DEFAULT_FACE_SIZE_MIN_PX,
+            BLUR_VARIANCE_MIN as DEFAULT_BLUR_VARIANCE_MIN,
+            FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
+            FACE_ANGLE_MAX_DEG as DEFAULT_FACE_ANGLE_MAX_DEG,
+        )
+        from services.clustering_service import clustering_service, ClusteringConfigV2
+        from services.notification_service import notification_service
+        from config import BASE_DIR, EMBEDDING_DIM
+        return (execute_query, execute_insert, execute_update, execute_many, 
+                face_service, DEFAULT_DET_CONFIDENCE_MIN, DEFAULT_FACE_SIZE_MIN_PX, 
+                DEFAULT_BLUR_VARIANCE_MIN, DEFAULT_FACE_AREA_RATIO_MIN, DEFAULT_FACE_ANGLE_MAX_DEG, 
+                clustering_service, ClusteringConfigV2, notification_service, BASE_DIR, EMBEDDING_DIM)
+    except ImportError:
+        # Fallback for local dev where ai_api is a package
+        from ai_api.database import execute_query, execute_insert, execute_update, execute_many
+        from ai_api.services.face_service import (
+            face_service,
+            DET_CONFIDENCE_MIN as DEFAULT_DET_CONFIDENCE_MIN,
+            FACE_SIZE_MIN_PX as DEFAULT_FACE_SIZE_MIN_PX,
+            BLUR_VARIANCE_MIN as DEFAULT_BLUR_VARIANCE_MIN,
+            FACE_AREA_RATIO_MIN as DEFAULT_FACE_AREA_RATIO_MIN,
+            FACE_ANGLE_MAX_DEG as DEFAULT_FACE_ANGLE_MAX_DEG,
+        )
+        from ai_api.services.clustering_service import clustering_service, ClusteringConfigV2
+        from ai_api.services.notification_service import notification_service
+        from ai_api.config import BASE_DIR, EMBEDDING_DIM
+        return (execute_query, execute_insert, execute_update, execute_many, 
+                face_service, DEFAULT_DET_CONFIDENCE_MIN, DEFAULT_FACE_SIZE_MIN_PX, 
+                DEFAULT_BLUR_VARIANCE_MIN, DEFAULT_FACE_AREA_RATIO_MIN, DEFAULT_FACE_ANGLE_MAX_DEG, 
+                clustering_service, ClusteringConfigV2, notification_service, BASE_DIR, EMBEDDING_DIM)
+
+(execute_query, execute_insert, execute_update, execute_many, 
+ face_service, DEFAULT_DET_CONFIDENCE_MIN, DEFAULT_FACE_SIZE_MIN_PX, 
+ DEFAULT_BLUR_VARIANCE_MIN, DEFAULT_FACE_AREA_RATIO_MIN, DEFAULT_FACE_ANGLE_MAX_DEG, 
+ clustering_service, ClusteringConfigV2, notification_service, BASE_DIR, EMBEDDING_DIM) = resolve_imports()
 
 
 # ---------------------------------------------------------------------------
@@ -143,10 +167,6 @@ def _classify_face_for_clustering(
       - Returns (prepared_face, "core")      — high quality, drives clustering
       - Returns (prepared_face, "borderline") — blurry/angled but valid embedding, assigned post-clustering
       - Returns (None, reason)                — truly invalid, discarded
-
-    Borderline faces have valid embeddings but are too blurry or too angled
-    to reliably form clusters. They are assigned to their nearest cluster
-    after the main clustering step.
     """
     confidence = _safe_float(face_data.get("confidence"), 0.0)
     if confidence < MIN_FACE_CONFIDENCE:
@@ -271,7 +291,6 @@ def preprocess_faces_for_clustering(
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, Any]]:
     """
     Full preprocessing pipeline. Returns (core_faces, borderline_faces, stats).
-    Core faces drive clustering. Borderline faces get assigned post-clustering.
     """
     core, borderline, rejected = classify_faces(detected_faces, image)
 
@@ -308,10 +327,6 @@ class TrainingService:
             "training_in_progress":    False,
         }
 
-    # ------------------------------------------------------------------
-    # Cleanup
-    # ------------------------------------------------------------------
-
     def _cleanup_previous_training_data(self, event_id: int):
         execute_update(
             "DELETE FROM faces WHERE photo_id IN (SELECT id FROM photos WHERE event_id = %s)",
@@ -319,10 +334,6 @@ class TrainingService:
         )
         execute_update("UPDATE attendees SET cluster_id = NULL WHERE event_id = %s", (event_id,))
         execute_update("DELETE FROM people_clusters WHERE event_id = %s", (event_id,))
-
-    # ------------------------------------------------------------------
-    # Persistence
-    # ------------------------------------------------------------------
 
     def _persist_clusters_and_faces(
         self,
@@ -335,7 +346,6 @@ class TrainingService:
 
         valid_indices = [i for i, label in enumerate(labels) if int(label) >= 0]
         if not valid_indices:
-            logger.info("No valid cluster labels to persist for event %s", event_id)
             return {}
 
         # Best-quality thumbnail per cluster
@@ -366,7 +376,7 @@ class TrainingService:
             )
             cluster_map[lbl] = cluster_id
 
-        # Bulk-insert faces with real confidence scores
+        # Bulk-insert faces
         face_insert_params = []
         for i in valid_indices:
             lbl      = int(labels[i])
@@ -397,13 +407,8 @@ class TrainingService:
                 "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 face_insert_params,
             )
-            logger.info(f"Bulk-inserted {len(face_insert_params)} face records")
 
         return cluster_map
-
-    # ------------------------------------------------------------------
-    # Borderline face assignment (Two-Tier Step 2)
-    # ------------------------------------------------------------------
 
     def _assign_borderline_faces(
         self,
@@ -411,17 +416,10 @@ class TrainingService:
         centroids: Dict[int, np.ndarray],
         cluster_map: Dict[int, int],
     ) -> int:
-        """
-        Assign borderline (blurry/angled) faces to their nearest cluster.
-        These faces were excluded from driving the clustering algorithm
-        but still get matched and persisted.
-        Returns count of successfully assigned faces.
-        """
         if not borderline_records or not centroids or not cluster_map:
             return 0
 
         from services.clustering_service import ClusteringServiceV2
-
         centroid_labels = list(centroids.keys())
         centroid_matrix = np.array([centroids[l] for l in centroid_labels], dtype=np.float32)
 
@@ -461,54 +459,24 @@ class TrainingService:
                 face_insert_params,
             )
 
-        logger.info(
-            f"Borderline assignment: {assigned_count}/{len(borderline_records)} "
-            f"blurry/angled faces assigned to existing clusters"
-        )
         return assigned_count
 
-    # ------------------------------------------------------------------
-    # Main pipeline
-    # ------------------------------------------------------------------
-
     def process_training_job(self, training_job_id: int, event_id: int):
-        """
-        Full pipeline:
-          1.  Cleanup old clustering data
-          2.  Load face models (face_service_v2 with built-in quality gate)
-          3.  Fetch photo list from DB
-          4a. Parallel I/O — load images from S3 or local disk
-          4b. Sequential face detection + two-tier quality classification
-          5.  Cluster core embeddings
-          5b. Assign borderline (blurry/angled) faces to nearest cluster
-          6.  Persist clusters & faces with real confidence scores
-          7.  Match registered attendees to clusters
-          8.  Notify organizer + attendees
-        """
         logger.info(f"Starting training job {training_job_id} for event {event_id}")
         self.metrics["training_in_progress"] = True
 
         try:
             execute_update("UPDATE events SET status = 'processing' WHERE id = %s", (event_id,))
-
-            # 1. Cleanup
             self._cleanup_previous_training_data(event_id)
 
-            # 2. Load models
             if not face_service.load_models():
                 raise Exception("Failed to load face models")
 
-            # 3. Fetch photos
             photos = execute_query(
                 "SELECT id, file_path, storage_type FROM photos WHERE event_id = %s",
                 (event_id,),
             )
             if not photos:
-                logger.info("No photos to process.")
-                execute_update(
-                    "UPDATE training_jobs SET status = 'completed', progress = 100 WHERE id = %s",
-                    (training_job_id,),
-                )
                 execute_update("UPDATE events SET status = 'completed' WHERE id = %s", (event_id,))
                 return
 
@@ -530,14 +498,13 @@ class TrainingService:
                         arr = np.frombuffer(response["Body"].read(), np.uint8)
                         img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
                     except Exception as e:
-                        logger.error(f"S3 load failed for {photo['file_path']}: {e}")
+                        logger.error(f"S3 load failed: {e}")
                 else:
                     path = os.path.join(BASE_DIR, photo["file_path"])
                     if os.path.exists(path):
                         img = cv2.imread(path)
                 return photo["id"], img
 
-            # 4a. Parallel I/O
             loaded_photos: List[Tuple[int, np.ndarray]] = []
             with ThreadPoolExecutor(max_workers=min(8, len(photos))) as executor:
                 futures = {executor.submit(_load_photo, p): p for p in photos}
@@ -546,28 +513,13 @@ class TrainingService:
                     if img is not None:
                         loaded_photos.append((photo_id, img))
 
-            logger.info(f"Loaded {len(loaded_photos)}/{len(photos)} photos from storage")
-
-            # 4b. Sequential detection + two-tier classification
             all_core_embeddings: List[np.ndarray] = []
             core_face_records:   List[Dict]        = []
             borderline_face_records: List[Dict]    = []
-            total_detected = 0
-            rejection_summary: Counter = Counter()
 
             for idx, (photo_id, img) in enumerate(loaded_photos):
                 detected_faces = face_service.get_all_faces(img)
                 core_faces, borderline_faces, stats = preprocess_faces_for_clustering(detected_faces, img)
-
-                total_detected += stats["detected"]
-                rejection_summary.update(stats["rejection_counts"])
-
-                logger.info(
-                    "Photo %s: detected=%d core=%d borderline=%d rejected=%s",
-                    photo_id,
-                    stats["detected"], stats["core_limited"],
-                    stats["borderline_deduped"], stats["rejection_counts"],
-                )
 
                 for face in core_faces:
                     all_core_embeddings.append(face["embedding"])
@@ -589,236 +541,69 @@ class TrainingService:
                     })
 
                 progress = int((idx + 1) / len(loaded_photos) * 70)
-                execute_update(
-                    "UPDATE training_jobs SET progress = %s WHERE id = %s",
-                    (progress, training_job_id),
-                )
+                execute_update("UPDATE training_jobs SET progress = %s WHERE id = %s", (progress, training_job_id))
 
-                if len(all_core_embeddings) > MAX_EMBEDDINGS_IN_MEMORY:
-                    raise Exception(
-                        f"Too many faces ({len(all_core_embeddings)} > {MAX_EMBEDDINGS_IN_MEMORY}). "
-                        "Raise MAX_EMBEDDINGS_IN_MEMORY or split the event."
-                    )
-
-            del loaded_photos  # free image RAM before O(n²) clustering
-
-            logger.info(
-                "Detection complete: detected=%d core=%d borderline=%d "
-                "rejection_summary=%s",
-                total_detected, len(all_core_embeddings),
-                len(borderline_face_records), dict(rejection_summary),
-            )
-
-            self.metrics["total_photos"] = len(photos)
-            self.metrics["total_faces"]  = len(core_face_records) + len(borderline_face_records)
-
-            # 5. Clustering (on CORE faces only)
-            unique_identities = 0
-            cluster_map: Dict[int, int]        = {}
-            centroids:   Dict[int, np.ndarray]  = {}
+            del loaded_photos
 
             if all_core_embeddings:
                 embeddings_array = np.array(all_core_embeddings, dtype=np.float32)
-
                 clustering_config = ClusteringConfigV2(
                     edge_similarity_threshold  = CLUSTERING_THRESHOLD,
                     merge_similarity_threshold = MERGE_THRESHOLD,
                     dbscan_eps                 = DBSCAN_EPS,
                     dbscan_min_samples         = DBSCAN_MIN_SAMPLES,
-                    knn_k                      = 30,
-                    cw_iterations              = 30,
                     keep_singletons            = KEEP_SINGLETON_CLUSTERS,
                     noise_assignment_threshold = NOISE_ASSIGNMENT_THRESHOLD,
                 )
-                logger.info(
-                    "Clustering config: threshold=%.2f merge=%.2f dbscan_eps=%.2f "
-                    "dbscan_min_samples=%d noise_assignment_threshold=%.2f keep_singletons=%s",
-                    CLUSTERING_THRESHOLD,
-                    MERGE_THRESHOLD,
-                    DBSCAN_EPS,
-                    DBSCAN_MIN_SAMPLES,
-                    NOISE_ASSIGNMENT_THRESHOLD,
-                    KEEP_SINGLETON_CLUSTERS,
-                )
 
-                labels, centroids = clustering_service.cluster_embeddings(
-                    embeddings_array,
-                    clustering_config,
-                )
-
+                labels, centroids = clustering_service.cluster_embeddings(embeddings_array, clustering_config)
                 valid_cluster_labels = labels[labels >= 0]
                 unique_identities = len(np.unique(valid_cluster_labels)) if len(valid_cluster_labels) > 0 else 0
-                logger.info(
-                    f"Clustering complete: {unique_identities} identities "
-                    f"from {len(all_core_embeddings)} core faces"
-                )
-                self.metrics["unique_identities"] = unique_identities
-
-                execute_update(
-                    "UPDATE training_jobs SET progress = 85 WHERE id = %s",
-                    (training_job_id,),
-                )
 
                 if unique_identities > 0 and centroids:
-                    # 6. Persist core clusters & faces
-                    cluster_map = self._persist_clusters_and_faces(
-                        event_id=event_id,
-                        labels=labels,
-                        face_records=core_face_records,
-                        centroids=centroids,
-                    )
-
-                    # 5b. Assign borderline (blurry/angled) faces to nearest cluster
-                    if borderline_face_records and cluster_map:
-                        borderline_assigned = self._assign_borderline_faces(
-                            borderline_face_records,
-                            centroids,
-                            cluster_map,
-                        )
-                        logger.info(f"Borderline faces assigned: {borderline_assigned}")
-
-                        # Update face_count on clusters to include borderline faces
-                        for lbl, db_id in cluster_map.items():
-                            total_count = execute_query(
-                                "SELECT COUNT(*) as cnt FROM faces WHERE person_cluster_id = %s",
-                                (db_id,)
-                            )
-                            if total_count:
-                                execute_update(
-                                    "UPDATE people_clusters SET face_count = %s WHERE id = %s",
-                                    (total_count[0]['cnt'], db_id)
-                                )
-
-                    # 7. Match attendees
+                    cluster_map = self._persist_clusters_and_faces(event_id, labels, core_face_records, centroids)
+                    if borderline_face_records:
+                        self._assign_borderline_faces(borderline_face_records, centroids, cluster_map)
                     self.match_attendees_to_clusters(event_id, cluster_map, centroids)
-                else:
-                    logger.info(
-                        "Clustering produced no persistable identities for event %s; "
-                        "skipping cluster persistence and attendee matching",
-                        event_id,
-                    )
 
-            # Success
-            execute_update(
-                "UPDATE training_jobs SET status = 'completed', progress = 100, "
-                "clusters_formed = %s, completed_at = %s WHERE id = %s",
-                (unique_identities, datetime.now(), training_job_id),
-            )
+            execute_update("UPDATE training_jobs SET status = 'completed', progress = 100, completed_at = %s WHERE id = %s", (datetime.now(), training_job_id))
             execute_update("UPDATE events SET status = 'completed' WHERE id = %s", (event_id,))
-
-            # 8. Notifications
             self._notify_organizer(event_id)
             self._notify_attendees(event_id)
 
         except Exception as e:
-            logger.error(f"Training job {training_job_id} failed: {e}", exc_info=True)
-            execute_update(
-                "UPDATE training_jobs SET status = 'failed', error_message = %s WHERE id = %s",
-                (str(e)[:500], training_job_id),
-            )
+            logger.error(f"Training job failed: {e}", exc_info=True)
+            execute_update("UPDATE training_jobs SET status = 'failed', error_message = %s WHERE id = %s", (str(e), training_job_id))
         finally:
-            self.metrics["training_in_progress"]    = False
-            self.metrics["last_training_timestamp"] = datetime.now().isoformat()
+            self.metrics["training_in_progress"] = False
 
-    # ------------------------------------------------------------------
-    # Attendee matching
-    # ------------------------------------------------------------------
-
-    def match_attendees_to_clusters(
-        self,
-        event_id:    int,
-        cluster_map: Dict[int, int],
-        centroids:   Dict[int, np.ndarray],
-    ):
-        if not centroids:
-            return
-        logger.info("Matching attendees to clusters...")
-
-        attendees = execute_query(
-            "SELECT id, face_embedding FROM attendees "
-            "WHERE event_id = %s AND face_embedding IS NOT NULL",
-            (event_id,),
-        ) or []
-        matched = 0
+    def match_attendees_to_clusters(self, event_id: int, cluster_map: Dict[int, int], centroids: Dict[int, np.ndarray]):
+        attendees = execute_query("SELECT id, face_embedding FROM attendees WHERE event_id = %s AND face_embedding IS NOT NULL", (event_id,)) or []
         for attendee in attendees:
-            try:
-                emb = np.array(attendee["face_embedding"], dtype=np.float32)
-                emb = emb / (np.linalg.norm(emb) + 1e-10)
-
-                best_label, best_sim = None, -1.0
-                for label, centroid in centroids.items():
-                    sim = float(np.dot(emb, centroid))
-                    if sim > best_sim:
-                        best_sim   = sim
-                        best_label = label
-
-                if best_label is not None and best_sim >= ATTENDEE_MATCH_THRESHOLD:
-                    execute_update(
-                        "UPDATE attendees SET cluster_id = %s WHERE id = %s",
-                        (cluster_map[best_label], attendee["id"]),
-                    )
-                    matched += 1
-                    logger.info(
-                        f"Attendee {attendee['id']} → cluster {cluster_map[best_label]} "
-                        f"(sim={best_sim:.4f})"
-                    )
-            except Exception as e:
-                logger.error(f"Attendee {attendee['id']} match error: {e}")
-
-        logger.info(f"Attendee matching: {matched}/{len(attendees)} matched")
-
-    # ------------------------------------------------------------------
-    # Notifications
-    # ------------------------------------------------------------------
+            emb = np.array(attendee["face_embedding"], dtype=np.float32)
+            emb = emb / (np.linalg.norm(emb) + 1e-10)
+            best_label, best_sim = None, -1.0
+            for label, centroid in centroids.items():
+                sim = float(np.dot(emb, centroid))
+                if sim > best_sim:
+                    best_sim, best_label = sim, label
+            if best_label is not None and best_sim >= ATTENDEE_MATCH_THRESHOLD:
+                execute_update("UPDATE attendees SET cluster_id = %s WHERE id = %s", (cluster_map[best_label], attendee["id"]))
 
     def _notify_organizer(self, event_id: int):
-        try:
-            rows = execute_query(
-                "SELECT e.name, u.email, e.owner_email "
-                "FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s",
-                (event_id,),
-            )
-            if not rows:
-                return
-            event_name    = rows[0]["name"]
-            creator_email = rows[0]["email"]
-            owner_email   = rows[0]["owner_email"]
-            dashboard_url = "https://events.digitalnexusai.com/organizer/dashboard"
-
-            notification_service.send_organizer_processing_complete(
-                creator_email, event_name, dashboard_url
-            )
-            if owner_email and owner_email != creator_email:
-                notification_service.send_organizer_processing_complete(
-                    owner_email, event_name, dashboard_url
-                )
-        except Exception as e:
-            logger.error(f"Organizer notification failed: {e}")
+        rows = execute_query("SELECT e.name, u.email FROM events e JOIN users u ON e.created_by = u.id WHERE e.id = %s", (event_id,))
+        if rows:
+            notification_service.send_organizer_processing_complete(rows[0]["email"], rows[0]["name"], "https://events.digitalnexusai.com/organizer/dashboard")
 
     def _notify_attendees(self, event_id: int):
-        try:
-            event_res  = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
-            event_name = event_res[0]["name"] if event_res else "Your Event"
-
-            attendees = execute_query(
-                "SELECT id, name, email, cluster_id FROM attendees WHERE event_id = %s",
-                (event_id,),
+        event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
+        event_name = event_res[0]["name"] if event_res else "Event"
+        attendees = execute_query("SELECT id, name, email, cluster_id FROM attendees WHERE event_id = %s", (event_id,))
+        for attendee in (attendees or []):
+            notification_service.send_attendee_processing_complete(
+                attendee["email"], attendee["name"], event_name,
+                f"https://events.digitalnexusai.com/attendee/dashboard/attendee-{attendee['id']}?eventId={event_id}",
+                attendee.get("cluster_id") is not None
             )
-            if not attendees:
-                return
-            logger.info(f"Sending completion notifications to {len(attendees)} attendees")
-            for attendee in attendees:
-                notification_service.send_attendee_processing_complete(
-                    attendee["email"],
-                    attendee["name"],
-                    event_name,
-                    f"https://events.digitalnexusai.com/attendee/dashboard/"
-                    f"attendee-{attendee['id']}?eventId={event_id}",
-                    attendee.get("cluster_id") is not None,
-                )
-        except Exception as e:
-            logger.error(f"Attendee notification failed: {e}")
 
-
-# Singleton instance
 training_service = TrainingService()
