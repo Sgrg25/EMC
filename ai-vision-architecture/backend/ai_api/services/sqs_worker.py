@@ -8,7 +8,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 from config import AWS_SQS_QUEUE_URL
-from database import execute_insert
+from database import db_manager, execute_insert
 from services.training_service import training_service
 
 logger = logging.getLogger("sqs_worker")
@@ -28,6 +28,11 @@ class SQSWorker:
     def start(self):
         if not self.running:
             self.running = True
+            
+            # Explicitly force DB Initialization here BEFORE thread kicks off
+            if not db_manager.init_pool(retries=5):
+                logger.error("SQS Worker failed to pre-warm database connection. Will lazy-init on first message.")
+                
             logger.info(f"Starting SQS worker polling against {self.queue_url}")
             self.thread = threading.Thread(target=self._poll_queue, daemon=True)
             self.thread.start()
@@ -40,6 +45,14 @@ class SQSWorker:
     def _poll_queue(self):
         while self.running:
             try:
+                # 🛑 Circuit Breaker: Don't poll SQS if the database is dead
+                if db_manager._pool is None:
+                    logger.warning("DB Pool is offline. Sleeping before pulling SQS messages...")
+                    db_manager.init_pool(retries=3)
+                    if db_manager._pool is None:
+                        time.sleep(10)
+                        continue
+
                 response = self.sqs.receive_message(
                     QueueUrl=self.queue_url,
                     MaxNumberOfMessages=1,
@@ -94,11 +107,20 @@ class SQSWorker:
             # This is desirable so we don't pick up multiple messages and OOM the container
             try:
                 training_service.process_training_job(training_job_id, event_id)
+                # ✅ Only delete the message if training (and database updates) SUCCESSFUL
+                self._delete_message(receipt_handle)
             except Exception as e:
                 logger.error(f"Training job {training_job_id} failed: {e}", exc_info=True)
-
-            # Delete the message after successfully processing (or failing in a handled way)
-            self._delete_message(receipt_handle)
+                
+                # Attempt to write the failure to the database (fallback)
+                try:
+                    from database import execute_update
+                    execute_update(
+                        "UPDATE training_jobs SET status = 'failed', error_message = %s WHERE id = %s", 
+                        (str(e), training_job_id)
+                    )
+                except Exception as db_err:
+                    logger.critical(f"FATAL: Could not even mark job as failed. DB is fully down: {db_err}")
 
         except json.JSONDecodeError:
             logger.error("Failed to parse SQS message JSON body. Deleting invalid message.")

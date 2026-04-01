@@ -67,6 +67,12 @@ async def startup_event():
         logger.warning("🔴 NO GPU DETECTED — running on CPU. Face detection and clustering will be slower.")
 
     logger.info(f"PyTorch version: {torch.__version__} | Device: {'cuda' if torch.cuda.is_available() else 'cpu'}")
+    
+    from database import db_manager
+    logger.info("Warming up PostgreSQL connection pool...")
+    if not db_manager.init_pool(retries=15):
+        logger.critical("Failed to connect to PostgreSQL. Backup SQS lazy-loading will attempt to cover.")
+        
     logger.info("Initializing background SQS worker thread...")
     sqs_worker.start()
 

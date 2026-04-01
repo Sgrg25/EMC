@@ -754,6 +754,32 @@ const OrganizerDashboard = () => {
                         </div>
                         {isTraining && <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '8px', padding: '0.5rem 0.8rem', marginBottom: '0.75rem', fontSize: '0.76rem', color: '#C2410C', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.45rem' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F97316', display: 'inline-block' }} />Live feed \u00b7 updates in real-time</div>}
                         <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '240px', overflowY: 'auto' }}>
+                            {/* LIVE UPLOAD STATUS */}
+                            {isUploading && (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', padding: '0.8rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '12px', marginBottom: '0.75rem' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <UploadCloud size={16} color="#F97316" />
+                                        </div>
+                                        <div style={{ flex: 1 }}>
+                                            <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#1E293B', display: 'flex', justifyContent: 'space-between' }}>
+                                                <span>Uploading Photos...</span>
+                                                <span style={{ fontSize: '0.8rem', color: '#F97316' }}>{Math.round(uploadProgress)}%</span>
+                                            </div>
+                                            <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{uploadStats.uploadedFiles} of {uploadStats.totalFiles} files</div>
+                                        </div>
+                                    </div>
+                                    <div style={{ height: '6px', background: '#FFEDD5', borderRadius: '3px', overflow: 'hidden' }}>
+                                        <motion.div
+                                            initial={{ width: 0 }}
+                                            animate={{ width: `${uploadProgress}%` }}
+                                            transition={{ ease: "easeOut", duration: 0.3 }}
+                                            style={{ height: '100%', background: '#F97316', borderRadius: '3px' }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
                             {uploadHistory.length > 0 ? uploadHistory.slice(0, 10).map((job, i) => (
                                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.65rem 0', borderBottom: '1px solid #F8FAFC' }}>
                                     <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><User size={13} color="#94A3B8" /></div>

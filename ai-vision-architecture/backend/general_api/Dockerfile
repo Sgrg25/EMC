@@ -53,6 +53,4 @@ RUN mkdir -p \
     /app/downloads \
     /app/banners
 
-EXPOSE 3001
-
 CMD ["python", "-m", "uvicorn", "general_api.main:app", "--host", "0.0.0.0", "--port", "3001"]
