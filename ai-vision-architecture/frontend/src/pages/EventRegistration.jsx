@@ -336,13 +336,13 @@ function EventRegistration() {
             return;
         }
 
-        if (activeTab === 2 && !validateEmail(formData.ownerEmail)) {
+        if (activeTab === 1 && !validateEmail(formData.ownerEmail)) {
             setErrorMessage("Please enter a complete and valid email address.");
             setShowError(true);
             return;
         }
 
-        if (activeTab < 2) {
+        if (activeTab < 1) {
             setActiveTab(activeTab + 1);
             return;
         }
@@ -1109,7 +1109,7 @@ function EventRegistration() {
 
                 <div style={{ display: 'flex', gap: '3rem', marginBottom: '2rem', borderBottom: '1px solid #F1F5F9' }}>
                     {["Basic Info", "Additional Details"].map((tab, idx) => {
-                        const isActive = (idx === 0 && activeTab === 0) || (idx === 1 && (activeTab === 1 || activeTab === 2));
+                        const isActive = activeTab === idx;
                         return (
                             <button
                                 type="button"
@@ -1249,7 +1249,7 @@ function EventRegistration() {
                                     </div>
                                 )}
 
-                                {(activeTab === 1 || activeTab === 2) && (
+                                {activeTab === 1 && (
                                     <div style={{ display: "flex", flexDirection: "column", gap: "2.5rem" }}>
                                         {/* Event Owner Details Section */}
                                         <div>
