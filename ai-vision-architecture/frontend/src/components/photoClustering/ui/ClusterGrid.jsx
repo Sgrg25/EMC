@@ -168,33 +168,15 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
   });
 
   return (
-    <div style={{
-      minHeight: '100dvh',
-      width: '100%',
-      backgroundColor: '#FFFFFF',
-      backgroundImage: 'radial-gradient(#FED7AA 1px, transparent 1px)',
-      backgroundSize: '32px 32px',
-      color: '#1E293B',
-      fontFamily: '"Inter", -apple-system, sans-serif',
-      display: 'flex',
-      flexDirection: 'column',
-      position: 'relative'
-    }}>
+    <div className="cluster-grid-page">
       {/* Ambient Background Glow */}
       <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ position: 'relative', zIndex: 10, flex: 1, display: 'flex', flexDirection: 'column' }}>
 
         {/* Header */}
-        <header style={{
-          padding: '1.5rem 2.5rem',
-          borderBottom: '1.5px solid #FED7AA',
-          backgroundColor: 'rgba(255, 255, 255, 0.9)',
-          backdropFilter: 'blur(12px)',
-          position: 'sticky', top: 0, zIndex: 50,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <header className="cluster-grid-header">
+          <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <img
               src="/images/logo.png"
               alt="Logo"
@@ -221,13 +203,13 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
             >
               <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
             </button>
-            <div style={{ marginLeft: '1rem', borderLeft: '1.2px solid #FED7AA', paddingLeft: '1.5rem' }}>
+            <div className="header-title-group" style={{ marginLeft: '1rem', borderLeft: '1.2px solid #FED7AA', paddingLeft: '1.5rem' }}>
               <h1 style={{ fontSize: '1.1rem', fontWeight: '900', color: '#1E293B', margin: 0, textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: '"Outfit", sans-serif' }}>Identified Clusters</h1>
               <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.05em' }}>Event Ref: {eventId}</div>
             </div>
           </div>
 
-          <div style={{
+          <div className="header-right-stats" style={{
             fontSize: '0.8rem',
             color: '#EA580C',
             display: 'flex',
@@ -245,7 +227,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
           </div>
         </header>
 
-        <div className="container" style={{ padding: '3rem 2rem', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+        <div className="cluster-grid-container">
 
           {/* Error State */}
           {error && (
@@ -327,20 +309,8 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
           ) : (
             <>
               {/* Controls Bar */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '2rem',
-                marginBottom: '3rem',
-                background: 'white',
-                border: '1.5px solid #FED7AA',
-                padding: '1.25rem',
-                borderRadius: '20px',
-                boxShadow: '0 10px 25px -5px rgba(249, 115, 22, 0.05)'
-              }}>
-                <div style={{ flex: 1, minWidth: '320px', position: 'relative' }}>
+              <div className="filter-controls">
+                <div className="search-input-wrapper">
                   <Search size={22} style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: '#F97316', opacity: 0.7 }} />
                   <input
                     type="text"
@@ -373,9 +343,9 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                   />
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                <div className="sort-controls">
                   <span style={{ fontSize: '0.9rem', color: '#EA580C', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sort Sequence:</span>
-                  <div style={{ position: 'relative' }}>
+                  <div className="sort-select-wrapper" style={{ position: 'relative' }}>
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value)}
@@ -455,12 +425,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                     </span>
                   </div>
 
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                    gap: '1.5rem',
-                    width: '100%'
-                  }}>
+                  <div className="clusters-grid">
                     {sortedClusters.map(cluster => (
                       <div key={cluster.id} style={{ minWidth: 0 }}>
                         <ClusterCard

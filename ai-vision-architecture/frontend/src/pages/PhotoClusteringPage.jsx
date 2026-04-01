@@ -7,6 +7,7 @@ import {
   ChevronRight, MapPin, Calendar, User, Zap, ArrowLeft, Loader2
 } from 'lucide-react';
 import '../landing.css';
+import './PhotoClusteringPage.css';
 import { trainingAPI, organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { getEventCover } from '../utils/eventConstants';
@@ -65,7 +66,7 @@ const StandardCard = ({ children, className = "", style = {}, onClick }) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
-    className={`standard-card ${className}`}
+    className={`standard-card action-card ${className}`}
     onClick={onClick}
     style={{
       background: 'white',
@@ -157,16 +158,9 @@ const SuccessModal = ({ isOpen, onClose }) => (
           initial={{ opacity: 0, scale: 0.95, y: 30 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 30 }}
+          className="modal-window"
           style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: '480px',
-            background: '#FFFFFF',
-            borderRadius: '32px',
-            padding: '3rem 2.5rem',
-            textAlign: 'center',
-            boxShadow: '0 25px 50px -12px rgba(249, 115, 22, 0.2)',
-            border: '1.5px solid #FED7AA',
+            zIndex: 10001
           }}
         >
           <div style={{
@@ -372,28 +366,14 @@ const PhotoClusteringPage = () => {
 
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      backgroundColor: '#FFFFFF',
-      color: '#1E293B',
-      fontFamily: '"Inter", -apple-system, sans-serif',
-      position: 'relative',
-      overflowX: 'hidden'
-    }}>
+    <div className="photo-clustering-page">
 
       {/* Ambient Background */}
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: 'radial-gradient(#FED7AA 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.3, pointerEvents: 'none', zIndex: 0 }}></div>
       <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
       {/* Header */}
-      <header style={{
-        padding: '1.5rem 2.5rem',
-        borderBottom: '1.5px solid #FED7AA',
-        backgroundColor: 'rgba(255, 255, 255, 0.9)',
-        backdropFilter: 'blur(12px)',
-        position: 'sticky', top: 0, zIndex: 50,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-      }}>
+      <header className="page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <img
             src="/images/logo.png"
@@ -422,21 +402,21 @@ const PhotoClusteringPage = () => {
             <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
           </button>
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#F97316', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+        <div className="header-engine-text">
           AI Vision Engine v2.0
         </div>
       </header>
 
       {/* Content Container */}
-      <div style={{ padding: '5rem 2rem', maxWidth: '900px', margin: '0 auto', width: '100%', position: 'relative', zIndex: 1 }}>
-        <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
+      <div className="content-container">
+        <div className="hero-section">
           {isClustering ? (
             <AIProcessingVisualizer />
           ) : null}
-          <h2 style={{ fontSize: '2.5rem', fontWeight: '900', color: '#1E293B', marginBottom: '1.25rem', letterSpacing: '-0.04em', fontFamily: '"Outfit", sans-serif' }}>
+          <h2 className="hero-title">
             {isClustering ? 'Analyzing Biometric Data...' : 'Identify & Group Guests'}
           </h2>
-          <p style={{ fontSize: '1.15rem', color: '#64748B', maxWidth: '550px', margin: '0 auto', lineHeight: 1.6, fontWeight: '500' }}>
+          <p className="hero-description">
             {isClustering ? 'Our neural network is currently deep-scanning facial vectors and organizing clusters for personalized delivery.' : 'Leverage state-of-the-art vision models to automatically organize event photography into private albums for every guest.'}
           </p>
         </div>
@@ -462,7 +442,7 @@ const PhotoClusteringPage = () => {
           )}
 
           {/* Stats Grid with Skeleton State */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '3rem' }}>
+          <div className="metrics-grid">
             {selectedEvent ? (
               <>
                 <MetricItem label="Total Photos" value={selectedEvent.photo_count || 0} icon={ImageIcon} color="#F97316" />
@@ -486,15 +466,7 @@ const PhotoClusteringPage = () => {
           </div>
 
           {/* Action Area */}
-          <div style={{
-            background: '#FFF7ED',
-            borderRadius: '20px',
-            padding: '3rem 2rem',
-            border: '2px dashed #FED7AA',
-            textAlign: 'center',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
+          <div className="action-area">
             {isClustering ? (
               <div style={{ maxWidth: '450px', margin: '0 auto' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', fontSize: '1rem', fontWeight: '800', color: '#EA580C', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -517,20 +489,15 @@ const PhotoClusteringPage = () => {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
                 <button
+                  className="primary-action-button"
                   onClick={startClusteringProtocol}
                   disabled={!selectedEventId || status === 'complete'}
                   style={{
                     background: (!selectedEventId || status === 'complete') ? '#E2E8F0' : '#F97316',
                     color: (!selectedEventId || status === 'complete') ? '#94A3B8' : 'white',
                     border: 'none',
-                    padding: '1.25rem 3.5rem',
-                    borderRadius: '100px',
-                    fontSize: '1.15rem',
-                    fontWeight: '800',
                     cursor: (!selectedEventId || status === 'complete') ? 'not-allowed' : 'pointer',
                     boxShadow: (selectedEventId && status !== 'complete') ? '0 4px 10px rgba(249, 115, 22, 0.3)' : 'none',
-                    display: 'flex', alignItems: 'center', gap: '1rem',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
                   }}
                   onMouseOver={(e) => {
                     if (!(!selectedEventId || status === 'complete')) {
@@ -562,20 +529,14 @@ const PhotoClusteringPage = () => {
                 style={{ marginTop: '3rem', paddingTop: '3rem', borderTop: '1.5px solid #FED7AA' }}
               >
                 <button
+                  className="secondary-action-button"
                   onClick={() => navigate(`/clusters/${selectedEventId}`)}
                   style={{
                     background: 'white',
                     border: '2.5px solid #F97316',
-                    padding: '1.5rem 4rem',
-                    borderRadius: '100px',
                     color: '#F97316',
-                    fontSize: '1.25rem',
-                    fontWeight: '900',
                     cursor: 'pointer',
-                    display: 'inline-flex', alignItems: 'center', gap: '1rem',
                     boxShadow: '0 6px 15px rgba(249, 115, 22, 0.15)',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    fontFamily: '"Outfit", sans-serif'
                   }}
                   onMouseOver={(e) => {
                     e.currentTarget.style.transform = 'translateY(-3px)';

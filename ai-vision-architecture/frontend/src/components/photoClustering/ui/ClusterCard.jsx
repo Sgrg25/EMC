@@ -4,6 +4,7 @@ import FaceThumbnail from './FaceThumbnail';
 import { updateClusterName } from '../../../utils/photoClusteringApi';
 import { motion } from 'framer-motion';
 import { Edit2, Check, X, User } from 'lucide-react';
+import './ClusterCard.css';
 
 /**
  * ClusterCard Component
@@ -81,32 +82,9 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
       className="cluster-card"
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
-      whileHover={{ y: -6 }}
-      style={{
-        background: '#fff',
-        border: '1.5px solid #FED7AA',
-        borderRadius: '20px',
-        boxShadow: isHovered ? '0 20px 25px -5px rgba(249, 115, 22, 0.15)' : '0 4px 6px -1px rgba(249, 115, 22, 0.05)',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        overflow: 'hidden'
-      }}
     >
       <Link to={`/cluster/${cluster.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <div style={{
-          aspectRatio: '1',
-          width: '100%',
-          background: '#FFF7ED',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          position: 'relative',
-          borderBottom: '1.2px solid #FED7AA'
-        }}>
+        <div className="cluster-card-image-container">
           {representativeFace ? (
             <FaceThumbnail key={representativeFace.id} face={representativeFace} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
@@ -115,26 +93,12 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
             </div>
           )}
 
-          <div style={{
-            position: 'absolute',
-            bottom: '0.75rem',
-            right: '0.75rem',
-            background: 'rgba(249, 115, 22, 0.9)',
-            color: '#fff',
-            padding: '0.3rem 0.8rem',
-            borderRadius: '100px',
-            fontSize: '0.75rem',
-            fontWeight: '800',
-            backdropFilter: 'blur(8px)',
-            boxShadow: '0 4px 6px rgba(249, 115, 22, 0.2)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em'
-          }}>
+          <div className="photo-count-badge">
             {cluster.total_faces} photos
           </div>
         </div>
 
-        <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div className="cluster-card-info">
           {isEditing ? (
             <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <input
@@ -202,20 +166,7 @@ const ClusterCard = ({ cluster, onClusterUpdated }) => {
             </div>
           ) : (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-              <h3 style={{
-                margin: 0,
-                fontSize: '1rem',
-                fontWeight: '800',
-                color: '#1E293B',
-                lineHeight: 1.3,
-                wordBreak: 'break-word',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                fontFamily: '"Outfit", sans-serif'
-              }}>
+              <h3 className="cluster-name-title">
                 {cluster.name}
               </h3>
               <button

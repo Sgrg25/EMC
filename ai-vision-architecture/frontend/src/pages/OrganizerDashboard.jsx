@@ -626,19 +626,6 @@ const OrganizerDashboard = () => {
                         {activeEvent.status === 'active' ? 'Live' : 'Closed'}
                     </span>
                 )}
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    {[
-                        { id: 'create', label: 'Create', icon: Plus },
-                        { id: 'share', label: 'Generate Access & Share', icon: LinkIcon, active: true },
-                        { id: 'upload', label: 'Upload', icon: Upload },
-                        { id: 'gallery', label: 'View Gallery', icon: BarChart2 },
-                        { id: 'settings', label: 'Settings', icon: CircleDot },
-                    ].map(tab => (
-                        <button key={tab.id} onClick={() => { if (tab.id === 'create') navigate('/create'); else if (tab.id === 'upload') navigate('/upload'); else if (tab.id === 'gallery') navigate('/gallery'); else navigate('/share'); }} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.38rem 0.85rem', borderRadius: '50px', border: tab.active ? 'none' : '1px solid #F97316', background: tab.active ? '#F97316' : 'transparent', color: tab.active ? '#fff' : '#F97316', fontWeight: '600', fontSize: '0.76rem', cursor: 'pointer' }}>
-                            <tab.icon size={13} />{tab.label}
-                        </button>
-                    ))}
-                </div>
             </div>
 
             {/* Scrollable content */}
