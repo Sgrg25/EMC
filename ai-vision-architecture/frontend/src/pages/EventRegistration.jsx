@@ -218,16 +218,16 @@ function EventRegistration() {
 
     const validateEventTime = () => {
         if (!formData.eventDate || !formData.eventTime) return { isPastDate: false, isPastTime: false };
-        
+
         const now = new Date();
         const [year, month, day] = formData.eventDate.split('-').map(Number);
         const [hours, minutes] = formData.eventTime.split(':').map(Number);
-        
+
         // Create date objects for comparison in local time
         const selectedDateTime = new Date(year, month - 1, day, hours, minutes);
         const todayAtMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const selectedDateAtMidnight = new Date(year, month - 1, day);
-        
+
         return {
             isPastDate: selectedDateAtMidnight < todayAtMidnight,
             isPastTime: selectedDateTime < now
@@ -689,18 +689,22 @@ function EventRegistration() {
                         </div>
 
                         {/* Right Column: QR Code Card */}
-                        <div className="success-right-col" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: 'calc(1.5rem + 1.5rem + 4px)' }}>
+                        <div className="success-right-col" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                            {/* Hidden spacer to match the "Event Created" header height and margin for perfect alignment */}
+                            <h2 style={{ fontSize: '1.5rem', fontWeight: '800', marginBottom: '1.5rem', visibility: 'hidden', pointerEvents: 'none' }}>Spacer</h2>
+
                             <div className="success-qr-card" style={{
                                 backgroundColor: 'white',
                                 borderRadius: '24px',
                                 border: '1.5px solid #FED7AA',
-                                padding: '1rem',
+                                padding: '0 1rem 1rem 1rem',
                                 display: 'flex',
                                 flexDirection: 'column',
                                 flex: 1,
-                                minHeight: '600px'
+                                minHeight: '600px',
+                                boxShadow: '0 10px 25px -5px rgba(249, 115, 22, 0.08)'
                             }}>
-                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+                                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 2rem 2rem 2rem' }}>
                                     {qrCodeUrl ? (
                                         <img src={qrCodeUrl} alt="QR Code" style={{ width: '100%', maxWidth: '450px', height: 'auto' }} />
                                     ) : (

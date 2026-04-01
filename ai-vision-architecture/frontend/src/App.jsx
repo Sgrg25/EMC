@@ -41,8 +41,11 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Show global back button on all pages except the absolute landing page.
-  const showBackButton = location.pathname !== '/';
+  // Show global back button on all pages except the absolute landing page and photo clustering views.
+  const showBackButton = location.pathname !== '/' &&
+    location.pathname !== '/photo-clustering' &&
+    !location.pathname.startsWith('/clusters/') &&
+    location.pathname !== '/gallery';
 
   return (
     <div className="app">
@@ -56,26 +59,25 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           onClick={() => navigate(-1)}
           style={{
             position: 'fixed',
-            top: '25px',
-            left: '90px',
-            zIndex: 1001,
-            padding: '0.3rem 0.85rem',
+            top: '20px',
+            left: '105px', // Brought even closer to the logo as requested
+            zIndex: 9999,
+            padding: '0.35rem 0.8rem',
             borderRadius: '100px',
-            backgroundColor: 'rgba(249, 115, 22, 0.95)', // Solid orange for text readability
+            backgroundColor: '#F97316',
             color: 'white',
             border: 'none',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 2px 8px rgba(249, 115, 22, 0.25)',
+            boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
             cursor: 'pointer',
-            backdropFilter: 'blur(8px)',
-            fontSize: '0.82rem',
+            fontSize: '0.75rem',
             fontWeight: '700',
           }}
           title="Go Back"
         >
-          Back
+          <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
         </motion.button>
       )}
 
@@ -131,6 +133,9 @@ function App() {
     path !== '/organizer/login' &&
     path !== '/organizer/events' &&
     path !== '/organizer/add-photographer' &&
+    path !== '/photo-clustering' &&
+    !path.startsWith('/clusters/') &&
+    path !== '/gallery' &&
     !path.startsWith('/organizer/event/') &&
     !path.startsWith('/photographer/') &&
     !(path.includes('/event/') && !path.includes('/organizer/'));
