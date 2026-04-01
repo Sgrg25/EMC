@@ -197,6 +197,7 @@ CREATE TABLE IF NOT EXISTS training_jobs (
     status VARCHAR(50) DEFAULT 'queued',
     progress INTEGER DEFAULT 0,
     total_photos INTEGER DEFAULT 0,
+    photos_processed INTEGER DEFAULT 0,
     faces_detected INTEGER DEFAULT 0,
     clusters_formed INTEGER DEFAULT 0,
     error_message TEXT,

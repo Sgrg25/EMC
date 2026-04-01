@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import time
 import threading
@@ -7,9 +8,28 @@ from datetime import datetime
 import boto3
 from botocore.exceptions import ClientError
 
-from config import AWS_SQS_QUEUE_URL
-from database import db_manager, execute_insert
-from services.training_service import training_service
+# -------------------------------------------------------------------
+# Path Alignment for Docker & Local Dev
+# -------------------------------------------------------------------
+current_dir = os.path.dirname(os.path.abspath(__file__)) # services/
+root_dir = os.path.dirname(current_dir) # ai_api/ root
+if root_dir not in sys.path:
+    sys.path.insert(0, root_dir)
+
+def resolve_imports():
+    try:
+        from config import AWS_SQS_QUEUE_URL
+        from database import db_manager, execute_insert
+        from services.training_service import training_service
+        return AWS_SQS_QUEUE_URL, db_manager, execute_insert, training_service
+    except ImportError:
+        # Fallback for local dev where ai_api is a package
+        from ai_api.config import AWS_SQS_QUEUE_URL
+        from ai_api.database import db_manager, execute_insert
+        from ai_api.services.training_service import training_service
+        return AWS_SQS_QUEUE_URL, db_manager, execute_insert, training_service
+
+AWS_SQS_QUEUE_URL, db_manager, execute_insert, training_service = resolve_imports()
 
 logger = logging.getLogger("sqs_worker")
 
@@ -28,11 +48,6 @@ class SQSWorker:
     def start(self):
         if not self.running:
             self.running = True
-            
-            # Explicitly force DB Initialization here BEFORE thread kicks off
-            if not db_manager.init_pool(retries=5):
-                logger.error("SQS Worker failed to pre-warm database connection. Will lazy-init on first message.")
-                
             logger.info(f"Starting SQS worker polling against {self.queue_url}")
             self.thread = threading.Thread(target=self._poll_queue, daemon=True)
             self.thread.start()
@@ -45,9 +60,9 @@ class SQSWorker:
     def _poll_queue(self):
         while self.running:
             try:
-                # 🛑 Circuit Breaker: Don't poll SQS if the database is dead
+                # 🛑 Circuit Breaker: Ensure DB pool is ready before pulling work
                 if db_manager._pool is None:
-                    logger.warning("DB Pool is offline. Sleeping before pulling SQS messages...")
+                    logger.warning("DB Pool is offline. Attempting to initialize...")
                     db_manager.init_pool(retries=3)
                     if db_manager._pool is None:
                         time.sleep(10)
@@ -58,7 +73,7 @@ class SQSWorker:
                     MaxNumberOfMessages=1,
                     WaitTimeSeconds=20  # Long polling
                 )
-                logger.info(f"Received SQS message: {response}")
+                logger.info(f"Received SQS response: {response.get('ResponseMetadata', {}).get('RequestId')}")
 
                 messages = response.get('Messages', [])
                 for message in messages:
@@ -66,7 +81,7 @@ class SQSWorker:
 
             except ClientError as e:
                 logger.error(f"AWS SQS ClientError: {e}")
-                time.sleep(10)  # Wait before retrying on error
+                time.sleep(10)
             except Exception as e:
                 logger.error(f"Error polling SQS: {e}", exc_info=True)
                 time.sleep(5)
@@ -76,10 +91,9 @@ class SQSWorker:
         body = message.get('Body')
         
         try:
-            logger.info(f"Received SQS message: {body[:100]}...")
+            logger.info("Processing SQS message...")
             data = json.loads(body)
             
-            # Extract event_id and admin_id from the JSON payload
             event_id = data.get('event_id') or data.get('eventId')
             admin_id = data.get('admin_id') or data.get('adminId') or 1
             training_job_id = data.get('training_job_id')
@@ -94,7 +108,6 @@ class SQSWorker:
 
             logger.info(f"Triggering clustering for event {event_id} by admin {admin_id}")
             
-            # Use provided training_job_id from general_api, or create one for backward compatibility
             if training_job_id:
                 training_job_id = int(training_job_id)
             else:
@@ -103,31 +116,30 @@ class SQSWorker:
                     (event_id, admin_id, 'queued', 0, datetime.now())
                 )
             
-            # Run the training task (This runs synchronously in this worker thread)
-            # This is desirable so we don't pick up multiple messages and OOM the container
+            # Run the training task synchronously in this worker thread.
+            # Only one training job per container to avoid OOM.
             try:
                 training_service.process_training_job(training_job_id, event_id)
-                # ✅ Only delete the message if training (and database updates) SUCCESSFUL
+                # Success -> Delete message
                 self._delete_message(receipt_handle)
             except Exception as e:
                 logger.error(f"Training job {training_job_id} failed: {e}", exc_info=True)
-                
-                # Attempt to write the failure to the database (fallback)
+                # Mark as failed in DB
                 try:
+                    # Circular import check
                     from database import execute_update
                     execute_update(
                         "UPDATE training_jobs SET status = 'failed', error_message = %s WHERE id = %s", 
                         (str(e), training_job_id)
                     )
                 except Exception as db_err:
-                    logger.critical(f"FATAL: Could not even mark job as failed. DB is fully down: {db_err}")
+                    logger.critical(f"FATAL: DB unreachable for marking job failure: {db_err}")
 
         except json.JSONDecodeError:
-            logger.error("Failed to parse SQS message JSON body. Deleting invalid message.")
+            logger.error("Invalid JSON body. Deleting message.")
             self._delete_message(receipt_handle)
         except Exception as e:
             logger.error(f"Error processing SQS message: {e}", exc_info=True)
-            # Do NOT delete message if we crashed unexpectedly, allowing it to be retried
             
     def _delete_message(self, receipt_handle):
         try:

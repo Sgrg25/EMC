@@ -103,7 +103,7 @@ async def register_organizer(
         
         query = """
         INSERT INTO users (username, email, password_hash, full_name, organization, is_active)
-        VALUES (%s, %s, %s, %s, %s, 1)
+        VALUES (%s, %s, %s, %s, %s, TRUE)
         """
         user_id = execute_insert(query, (username, email, hashed_pw, name, organization))
         return {"status": "success", "user_id": user_id, "message": "Registration successful"}

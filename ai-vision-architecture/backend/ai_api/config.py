@@ -26,13 +26,13 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
 # AWS SQS Configuration
 AWS_SQS_QUEUE_URL = os.getenv("AWS_SQS_QUEUE_URL", "https://sqs.ap-south-1.amazonaws.com/104363824017/photo-clustering")
 
-# Clustering Thresholds
-CLUSTERING_THRESHOLD = 0.55
-MERGE_THRESHOLD = 0.82
-PRE_CLUSTERING_THRESHOLD = 0.90
+# Clustering Thresholds (env-configurable for post-deploy tuning)
+CLUSTERING_THRESHOLD = float(os.getenv("CLUSTERING_THRESHOLD", "0.50"))
+MERGE_THRESHOLD = float(os.getenv("MERGE_THRESHOLD", "0.50"))
+PRE_CLUSTERING_THRESHOLD = float(os.getenv("PRE_CLUSTERING_THRESHOLD", "0.90"))
 
 # Embedding Dimension (must match face model output)
-EMBEDDING_DIM = 512
+EMBEDDING_DIM = int(os.getenv("EMBEDDING_DIM", "512"))
 
 # Paths
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

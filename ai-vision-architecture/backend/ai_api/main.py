@@ -11,18 +11,46 @@ from fastapi.staticfiles import StaticFiles
 from typing import Optional
 import uvicorn
 
-# Add parent directory (backend/) to sys.path for shared imports
-backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if backend_dir not in sys.path:
-    sys.path.insert(0, backend_dir)
+# -------------------------------------------------------------------
+# Path Alignment for Docker & Local Dev
+# -------------------------------------------------------------------
+current_dir = os.path.dirname(os.path.abspath(__file__))
+if current_dir not in sys.path:
+    sys.path.insert(0, current_dir)
+
+# Add parent to support "from ai_api import ..." style if folder is named ai_api
+# (Useful for local dev from backend/ directory)
+parent_dir = os.path.dirname(current_dir)
+if parent_dir not in sys.path:
+    sys.path.append(parent_dir)
+
+# Helper for robust imports
+def resolve_imports():
+    try:
+        from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
+        from database import execute_query, execute_insert, execute_update, db_manager
+        from services.face_service import face_service
+        from services.training_service import training_service
+        from services.sqs_worker import sqs_worker
+        return API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD, \
+               execute_query, execute_insert, execute_update, db_manager, \
+               face_service, training_service, sqs_worker
+    except ImportError:
+        from ai_api.config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD
+        from ai_api.database import execute_query, execute_insert, execute_update, db_manager
+        from ai_api.services.face_service import face_service
+        from ai_api.services.training_service import training_service
+        from ai_api.services.sqs_worker import sqs_worker
+        return API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD, \
+               execute_query, execute_insert, execute_update, db_manager, \
+               face_service, training_service, sqs_worker
+
+(API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL, CLUSTERING_THRESHOLD,
+ execute_query, execute_insert, execute_update, db_manager,
+ face_service, training_service, sqs_worker) = resolve_imports()
 
 # Disable albumentations version check
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
-
-from config import API_TITLE, API_VERSION, BASE_DIR, UPLOADS_DIR, FRONTEND_URL
-from database import execute_query, execute_insert
-from ai_api.services.face_service import face_service
-from ai_api.services.training_service import training_service
 
 # Configure logging
 logging.basicConfig(
@@ -52,34 +80,51 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from ai_api.services.sqs_worker import sqs_worker
+
+# ==========================================
+# SQS WORKER TOGGLE
+# ==========================================
+
+def _sqs_worker_enabled() -> bool:
+    queue_mode = os.getenv("CLUSTERING_QUEUE_MODE", "auto").strip().lower()
+    if queue_mode == "local":
+        return False
+    worker_enabled = os.getenv("AI_API_ENABLE_SQS_WORKER", "true").strip().lower()
+    return worker_enabled not in {"0", "false", "no", "off"}
+
 
 @app.on_event("startup")
 async def startup_event():
     # Log device info
-    if torch.cuda.is_available():
-        gpu_name = torch.cuda.get_device_name(0)
-        vram_gb = torch.cuda.get_device_properties(0).total_mem / (1024 ** 3)
-        cuda_version = torch.version.cuda or "unknown"
-        compute_cap = torch.cuda.get_device_capability(0)
-        logger.info(f"🟢 GPU DETECTED: {gpu_name} | VRAM: {vram_gb:.1f} GB | CUDA: {cuda_version} | Compute: {compute_cap[0]}.{compute_cap[1]}")
-    else:
-        logger.warning("🔴 NO GPU DETECTED — running on CPU. Face detection and clustering will be slower.")
+    try:
+        import torch
+        if torch.cuda.is_available():
+            gpu_name = torch.cuda.get_device_name(0)
+            vram_gb = torch.cuda.get_device_properties(0).total_mem / (1024 ** 3)
+            cuda_version = torch.version.cuda or "unknown"
+            compute_cap = torch.cuda.get_device_capability(0)
+            logger.info(f"🟢 GPU DETECTED: {gpu_name} | VRAM: {vram_gb:.1f} GB | CUDA: {cuda_version} | Compute: {compute_cap[0]}.{compute_cap[1]}")
+        else:
+            logger.warning("🔴 NO GPU DETECTED — running on CPU. Face detection and clustering will be slower.")
+        logger.info(f"PyTorch version: {torch.__version__} | Device: {'cuda' if torch.cuda.is_available() else 'cpu'}")
+    except ImportError:
+        logger.warning("PyTorch not available")
 
-    logger.info(f"PyTorch version: {torch.__version__} | Device: {'cuda' if torch.cuda.is_available() else 'cpu'}")
-    
-    from database import db_manager
     logger.info("Warming up PostgreSQL connection pool...")
     if not db_manager.init_pool(retries=15):
         logger.critical("Failed to connect to PostgreSQL. Backup SQS lazy-loading will attempt to cover.")
-        
-    logger.info("Initializing background SQS worker thread...")
-    sqs_worker.start()
+
+    if _sqs_worker_enabled():
+        logger.info("Initializing background SQS worker thread...")
+        sqs_worker.start()
+    else:
+        logger.info("Skipping background SQS worker startup for local clustering mode.")
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    logger.info("Shutting down SQS worker...")
-    sqs_worker.stop()
+    if _sqs_worker_enabled():
+        logger.info("Shutting down SQS worker...")
+        sqs_worker.stop()
 
 
 # ==========================================
@@ -90,19 +135,41 @@ async def shutdown_event():
 async def start_training(
     background_tasks: BackgroundTasks,
     event_id: str = Form(...),
-    admin_id: str = Form(...)
+    admin_id: str = Form(...),
+    training_job_id: Optional[int] = Form(None)
 ):
     """Start the face detection and clustering training process"""
     logger.info(f"Training started for event {event_id} by admin {admin_id}")
-    
-    training_job_id = execute_insert(
-        "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
-        (int(event_id), int(admin_id), 'queued', 0, datetime.now())
+
+    if training_job_id is None:
+        training_job_id = execute_insert(
+            "INSERT INTO training_jobs (event_id, admin_id, status, progress, started_at) VALUES (%s, %s, %s, %s, %s)",
+            (int(event_id), int(admin_id), 'queued', 0, datetime.now())
+        )
+    else:
+        existing_job = execute_query(
+            "SELECT id FROM training_jobs WHERE id = %s",
+            (int(training_job_id),)
+        )
+        if not existing_job:
+            raise HTTPException(status_code=404, detail="Training job not found")
+
+        execute_update(
+            "UPDATE training_jobs SET status = 'queued', progress = 0, error_message = NULL, completed_at = NULL WHERE id = %s",
+            (int(training_job_id),)
+        )
+
+    background_tasks.add_task(
+        training_service.process_training_job,
+        int(training_job_id),
+        int(event_id)
     )
-    
-    background_tasks.add_task(training_service.process_training_job, training_job_id, int(event_id))
-    
-    return {"status": "success", "message": "Training job queued", "job_id": training_job_id}
+
+    return {
+        "status": "success",
+        "message": "Training job queued",
+        "job_id": int(training_job_id)
+    }
 
 
 # ==========================================
@@ -124,40 +191,41 @@ async def register_face(
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if img is None:
             raise HTTPException(status_code=400, detail="Invalid image")
-        
+
         if not face_service.load_models():
             raise HTTPException(status_code=500, detail="Models failed to load")
-            
+
         face_record = face_service.get_embedding(img)
         if face_record is None:
             raise HTTPException(status_code=400, detail="No face detected")
-        
+
         embedding = face_record['embedding']
+        # Normalize embedding before storing
+        embedding = embedding / (np.linalg.norm(embedding) + 1e-10)
 
         # Store embedding directly in PostgreSQL via pgvector
-        # The numpy adapter in database.py handles the conversion automatically
         query = "INSERT INTO attendees (event_id, name, email, phone, face_embedding, consent) VALUES (%s, %s, %s, %s, %s, TRUE)"
         attendee_id = execute_insert(query, (event_id, name, email, phone, embedding))
-        
+
         # Send Registration Email
         try:
             import subprocess
-            
+
             event_res = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
             event_name = event_res[0]['name'] if event_res else "Event"
-            
+
             login_url = f"{FRONTEND_URL}/attendee/login?email={email}&eventId={event_id}"
             script_path = os.path.join(BASE_DIR, "backend", "ai_api", "attendee_registration_email.js")
-            
+
             subprocess.Popen([
-                "node", 
-                script_path, 
-                email, 
-                name, 
-                event_name, 
+                "node",
+                script_path,
+                email,
+                name,
+                event_name,
                 login_url
             ], cwd=BASE_DIR)
-            
+
         except Exception as e:
             logger.error(f"Failed to trigger registration email: {e}")
 
@@ -180,50 +248,59 @@ async def recognize_face(file: UploadFile = File(...)):
         contents = await file.read()
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        
+
         if not face_service.load_models():
             raise HTTPException(status_code=500, detail="Models failed to load")
-        
+
         face_record = face_service.get_embedding(img)
         if face_record is None:
             return {"status": "error", "message": "No face detected in photo"}
-            
+
         embedding = face_record['embedding']
-        
-        # Use pgvector cosine distance operator (<=>)  to find the closest cluster centroid
+
+        # Use pgvector cosine distance operator (<=>) to find the closest cluster centroid
         clusters = execute_query(
             """
             SELECT id, cluster_name, centroid,
                    centroid <=> %s AS distance
-            FROM people_clusters 
+            FROM people_clusters
             WHERE centroid IS NOT NULL
             ORDER BY distance ASC
             LIMIT 1
             """,
             (embedding,)
         )
-        
-        if clusters and clusters[0]['distance'] < 0.95:
+
+        if clusters:
+            cosine_similarity = 1.0 - float(clusters[0]['distance'])
+            if cosine_similarity < CLUSTERING_THRESHOLD:
+                return {
+                    "status": "success",
+                    "match": None,
+                    "message": "No matching identities found"
+                }
+
             best_match = clusters[0]
             attendee_db = execute_query("SELECT * FROM attendees WHERE cluster_id = %s", (best_match['id'],))
             attendee = dict(attendee_db[0]) if attendee_db else None
-            
+
             if attendee:
                 attendee.pop('face_embedding', None)
                 attendee.pop('face_embedding_path', None)
-                
+
             return {
-                "status": "success", 
+                "status": "success",
                 "match": {
                     "cluster_id": best_match['id'],
                     "cluster_name": best_match['cluster_name'],
                     "distance": float(best_match['distance']),
+                    "similarity": cosine_similarity,
                     "attendee": attendee
                 }
             }
-        
+
         return {"status": "success", "match": None, "message": "No matching identities found"}
-        
+
     except Exception as e:
         logger.error(f"Recognition error: {e}")
         return {"status": "error", "message": str(e)}

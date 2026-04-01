@@ -26,7 +26,7 @@ async def get_all_photographers():
     query = """
         SELECT id, full_name, email, organization, username FROM users 
         WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
-        AND is_active = 1
+        AND is_active = TRUE
     """
     photographers = execute_query(query)
     return {"status": "success", "photographers": photographers}
@@ -48,7 +48,7 @@ async def get_photographers_by_event(event_id: int):
     available_query = """
         SELECT id, full_name, email, organization FROM users 
         WHERE (username LIKE '%%photographer%%' OR username LIKE '%%staff%%' OR email LIKE '%%photographer%%')
-        AND is_active = 1
+        AND is_active = TRUE
         AND id NOT IN (SELECT photographer_id FROM event_photographers WHERE event_id = %s)
     """
     available = execute_query(available_query, (event_id,))

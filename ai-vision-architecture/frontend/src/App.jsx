@@ -26,6 +26,7 @@ import PhotoClusteringPage from './pages/PhotoClusteringPage.jsx';
 import OrganizerLogin from './pages/OrganizerLogin';
 import OrganizerRegister from './pages/OrganizerRegister';
 import OrganizerDashboard from './pages/OrganizerDashboard';
+import AdminDashboard from './pages/AdminDashboard';
 import OrganizerEventsPage from './pages/OrganizerEventsPage';
 import AddPhotographer from './pages/AddPhotographer';
 import ClusterViewer from './components/photoClustering/ui/ClusterViewer';
@@ -133,6 +134,7 @@ function App() {
     path !== '/organizer/login' &&
     path !== '/organizer/events' &&
     path !== '/organizer/add-photographer' &&
+    !path.includes('/admin/dashboard') &&
     path !== '/photo-clustering' &&
     !path.startsWith('/clusters/') &&
     path !== '/gallery' &&
@@ -191,6 +193,16 @@ function App() {
         <Route path="/organizer/dashboard" element={
           <ProtectedRoute>
             <OrganizerDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/dashboard" element={
+          <ProtectedRoute>
+            <AdminDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/dashboard/:eventId" element={
+          <ProtectedRoute>
+            <AdminDashboard />
           </ProtectedRoute>
         } />
         <Route path="/organizer/event/:eventId/dashboard" element={
