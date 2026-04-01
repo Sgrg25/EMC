@@ -707,6 +707,11 @@ function EventRegistration() {
                                     <button
                                         disabled={isSendingInvites || !inviteEmails.trim()}
                                         onClick={async () => {
+                                            const { isValid, invalidEmails } = validateEmailList(inviteEmails);
+                                            if (!isValid) {
+                                                addToast(`Invalid email(s): ${invalidEmails.join(', ')}`, 'error');
+                                                return;
+                                            }
                                             // UI Design Bypass (Step 1957)
                                             if (true) {
                                                 setShowInviteModal(false);
