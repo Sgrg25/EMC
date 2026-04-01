@@ -675,13 +675,13 @@ const AdminDashboard = () => {
 
                 {/* ROW 2 — ACTION CARDS */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleRunAI} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', position: 'relative', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users size={20} color="#F97316" /></div>
+                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleRunAI} style={{ background: '#064e3b', border: 'none', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', position: 'relative', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(6, 78, 59, 0.2)' }}>
+                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users size={20} color="white" /></div>
                         <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Identify People</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Process photos to identify guest identities using AI face recognition.</div>
+                            <div style={{ fontSize: '1rem', fontWeight: '700', color: 'white', marginBottom: '0.2rem' }}>Identify People</div>
+                            <div style={{ fontSize: '0.76rem', color: 'rgba(255, 255, 255, 0.8)', lineHeight: 1.4 }}>Process photos to identify guest identities using AI face recognition.</div>
                         </div>
-                        {isTraining && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: 'rgba(249,115,22,0.1)' }}><motion.div initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} style={{ height: '100%', width: '40%', background: '#F97316' }} /></div>}
+                        {isTraining && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: 'rgba(249,115,22,0.3)' }}><motion.div initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} style={{ height: '100%', width: '40%', background: '#F97316' }} /></div>}
                     </motion.button>
                     <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleViewClusters} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
                         <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Grid size={20} color="#F97316" /></div>
