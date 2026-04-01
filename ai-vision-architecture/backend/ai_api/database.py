@@ -88,9 +88,16 @@ class DatabaseManager:
                     logger.info(f"✅ PostgreSQL connection pool initialized for {DB_CONFIG['dbname']}")
                     return True
                 except psycopg2.Error as err:
-                    logger.warning(f"DB connection attempt {attempt}/{retries} failed: {err}")
+                    logger.error(f"""
+                        DB CONNECTION FAILED
+                        Attempt: {attempt}/{retries}
+                        Host: {DB_CONFIG['host']}
+                        Port: {DB_CONFIG['port']}
+                        User: {DB_CONFIG['user']}
+                        Error: {err}
+                        """)
                     if attempt < retries:
-                        time.sleep(delay)
+                        time.sleep(delay * attempt)
                     
             logger.error("❌ Failed to create connection pool after max attempts.")
             return False
