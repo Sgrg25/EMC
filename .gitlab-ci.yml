@@ -104,7 +104,7 @@ deploy_backend_ec2:
 
     # Deploy DB + API containers on EC2
     - |
-      ssh $EC2_USER@$EC2_HOST << 'EOF'
+      ssh $EC2_USER@$EC2_HOST << EOF
 
       set -e
 
@@ -230,7 +230,7 @@ deploy_ai_api_ec2:
 
     # Deploy AI API container on EC2
     - |
-      ssh $EC2_USER@$EC2_HOST <<'EOF'
+      ssh $EC2_USER@$EC2_HOST <<EOF
 
       set -e
 
