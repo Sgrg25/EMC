@@ -63,7 +63,6 @@ build_backend:
     - echo "📦 Assembling backend build context..."
     - mkdir -p backend_build/general_api
     - cp ai-vision-architecture/backend/package*.json backend_build/
-    - cp ai-vision-architecture/backend/general_api/requirements.txt backend_build/
     - cp ai-vision-architecture/backend/general_api/Dockerfile backend_build/
     - cp ai-vision-architecture/backend/general_api/schema.sql backend_build/init-db.sql
     - cp -r ai-vision-architecture/backend/general_api/* backend_build/general_api/

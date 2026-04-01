@@ -36,7 +36,7 @@ RUN npm install --production || true \
 # ---------- Python Dependencies (cached layer) ----------
 # Copy General API specific requirements
 
-COPY requirements.txt requirements.txt
+COPY general_api/requirements.txt requirements.txt
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip \
