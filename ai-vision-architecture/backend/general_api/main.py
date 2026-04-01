@@ -47,6 +47,11 @@ app.add_middleware(
 
 @app.on_event("startup")
 def startup_db_migration():
+    from database import db_manager
+    logger.info("Warming up PostgreSQL connection pool...")
+    if not db_manager.init_pool(retries=15):
+        logger.critical("Failed to connect to PostgreSQL. Requests will likely fail.")
+        
     from general_api.database import execute_query, execute_update_safely, execute_update
     try:
         # First, ensure base schema is loaded since docker-entrypoint might not be fast enough

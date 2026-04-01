@@ -55,58 +55,87 @@ psycopg2.extensions.register_adapter(np.ndarray, _adapt_numpy)
 
 # Create connection pool with retry logic (for Docker startup)
 import time
+import threading
 
-connection_pool = None
-_MAX_RETRIES = 10
-_RETRY_DELAY = 2  # seconds
+class DatabaseManager:
+    """Thread-safe Singleton managing the PostgreSQL connection pool."""
+    _instance = None
+    _lock = threading.Lock()
+    
+    def __new__(cls):
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super(DatabaseManager, cls).__new__(cls)
+                cls._instance._pool = None
+                cls._instance._init_lock = threading.Lock()
+            return cls._instance
 
-for _attempt in range(1, _MAX_RETRIES + 1):
-    try:
-        connection_pool = psycopg2.pool.ThreadedConnectionPool(
-            minconn=2,
-            maxconn=32,
-            **DB_CONFIG
-        )
-        logger.info(f"PostgreSQL connection pool created for {DB_CONFIG['dbname']}")
-        break
-    except psycopg2.Error as err:
-        if _attempt < _MAX_RETRIES:
-            logger.warning(f"DB connection attempt {_attempt}/{_MAX_RETRIES} failed: {err}. Retrying in {_RETRY_DELAY}s...")
-            time.sleep(_RETRY_DELAY)
-        else:
-            logger.error(f"Failed to create connection pool after {_MAX_RETRIES} attempts: {err}")
-            connection_pool = None
+    def init_pool(self, retries=10, delay=2):
+        """Initializes the connection pool safely (idempotent)."""
+        if self._pool is not None:
+            return True
+
+        with self._init_lock:
+            # Double-checked locking
+            if self._pool is not None:
+                return True
+
+            for attempt in range(1, retries + 1):
+                try:
+                    self._pool = psycopg2.pool.ThreadedConnectionPool(
+                        minconn=2,
+                        maxconn=32,
+                        **DB_CONFIG
+                    )
+                    logger.info(f"✅ PostgreSQL connection pool initialized for {DB_CONFIG['dbname']}")
+                    return True
+                except psycopg2.Error as err:
+                    logger.warning(f"DB connection attempt {attempt}/{retries} failed: {err}")
+                    if attempt < retries:
+                        time.sleep(delay)
+                    
+            logger.error("❌ Failed to create connection pool after max attempts.")
+            return False
+
+    def get_connection(self):
+        """Always ensures pool is ready before vending a connection."""
+        if self._pool is None:
+            logger.info("Connection pool was None, attempting lazy initialization...")
+            if not self.init_pool(retries=3, delay=1):
+                raise Exception("Database connection pool not initialized")
+                
+        try:
+            conn = self._pool.getconn()
+            conn.autocommit = True
+            return conn
+        except psycopg2.Error as err:
+            logger.error(f"Error checking out connection: {err}")
+            raise
+
+    def return_connection(self, conn):
+        """Safely returns the connection to the pool."""
+        if self._pool and conn:
+            try:
+                self._pool.putconn(conn)
+            except Exception:
+                pass
+
+
+# Export a global instance
+db_manager = DatabaseManager()
+
+# Pre-warm attempt on load, but won't permanently kill it if it fails
+db_manager.init_pool(retries=5)
 
 
 def get_connection():
     """Get a connection from the pool"""
-    global connection_pool
-    if connection_pool is None:
-        try:
-            connection_pool = psycopg2.pool.ThreadedConnectionPool(minconn=2, maxconn=32, **DB_CONFIG)
-            logger.info("Lazy PostgreSQL connection pool created successfully.")
-        except psycopg2.Error as err:
-            logger.error(f"Lazy DB connection failed: {err}")
-
-    if connection_pool:
-        try:
-            conn = connection_pool.getconn()
-            conn.autocommit = True
-            return conn
-        except psycopg2.Error as err:
-            logger.error(f"Error getting connection: {err}")
-            raise
-    else:
-        raise Exception("Database connection pool not initialized")
+    return db_manager.get_connection()
 
 
 def _return_connection(conn):
     """Return a connection to the pool"""
-    if connection_pool and conn:
-        try:
-            connection_pool.putconn(conn)
-        except Exception:
-            pass
+    db_manager.return_connection(conn)
 
 
 def test_connection() -> bool:
@@ -288,5 +317,5 @@ def execute_update_safely(query: str, params: tuple = None) -> int:
 
 
 # Test connection on module load
-if connection_pool:
+if db_manager._pool:
     test_connection()
