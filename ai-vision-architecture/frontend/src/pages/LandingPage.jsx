@@ -113,7 +113,7 @@ function LandingPage() {
                         Our AI-powered solution lets organizers share photos effortlessly {<br />} while attendees discover their best moments in seconds.
                     </p>
                     <div className="landing-hero-bottom-row">
-                        <button className="cta-primary" onClick={() => navigate('/event-registration')}>Organize Event</button>
+                        <button className="cta-primary" onClick={() => navigate('/organizer/login')}>Organize Event</button>
                         <div className="landing-hero-socials">
                             <Facebook size={16} />
                             <Linkedin size={16} />
@@ -162,7 +162,7 @@ function LandingPage() {
                 </div>
             </section>
 
-            <section className="section section-orange">                
+            <section className="section section-orange">
                 <h2 className="section-title white">The Ultimate Event Photo {<br />} Sharing Experience</h2>
                 <div className="orange-grid">
                     {orangeCards.map(({ icon: Icon, title, desc }) => (
@@ -267,7 +267,7 @@ function LandingPage() {
                     </div>
                     <div>
                         <h4>QUICK LINKS</h4>
-                        <a href="#">Create Event</a>
+                        <a href="/create">Create Event</a>
                         <a href="#">How It Works</a>
                         <a href="#">Contact Us</a>
                     </div>

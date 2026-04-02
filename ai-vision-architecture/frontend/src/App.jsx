@@ -17,21 +17,23 @@ import AttendeeWelcome from './pages/AttendeeWelcome';
 import AttendeeDashboard from './pages/AttendeeDashboard';
 import AttendeeEventUpload from './pages/AttendeeEventUpload';
 import PhotoUpload from './pages/PhotoUpload';
+import NewUploadPage from './pages/NewUploadPage';
 import Dashboard from './pages/Dashboard';
 import ModelsPage from './pages/ModelsPage';
 import AttendancePage from './pages/AttendancePage';
-import PhotoClusteringPage from './pages/PhotoClusteringPage';
+import PhotoClusteringPage from './pages/PhotoClusteringPage.jsx';
 import OrganizerLogin from './pages/OrganizerLogin';
 import OrganizerRegister from './pages/OrganizerRegister';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerEventsPage from './pages/OrganizerEventsPage';
 import AddPhotographer from './pages/AddPhotographer';
-import ClusterGrid from './components/photoClustering/ui/ClusterGrid'; // Added route
 import ClusterViewer from './components/photoClustering/ui/ClusterViewer';
+import ClusterGrid from './components/photoClustering/ui/ClusterGrid';
 import PhotographerLogin from './pages/PhotographerLogin';
 import PhotographerRegister from './pages/PhotographerRegister';
 import PhotographerDashboard from './pages/PhotographerDashboard';
 import PhotographerEventPage from './pages/PhotographerEventPage';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
@@ -59,12 +61,10 @@ function App() {
     : location.pathname;
 
   // Check if we are on a landing style page
-  // Check if we are on a landing style page
-  const isLanding = path === '/' || path === '/events' ||
+  const isLanding = path === '/' || path === '/events' || path === '/landing' ||
     path === '/organizer/login' || path === '/organizer/register' ||
     path === '/organizer/events' ||
-
-    path === '/event-registration' ||
+    path === '/create' || path === '/event-registration' ||
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
     path === '/photographer/login' ||
@@ -82,44 +82,92 @@ function App() {
     path.includes('/cluster') ||
     path.includes('/attendance') ||
     path.includes('/photo-clustering') ||
-    path === '/clustering-demo'
+    path === '/clustering-demo' ||
+    path === '/home'
   );
 
   // Determine if Navbar should be shown
-  const showNavbar = path !== '/attendee/login' && !(path.includes('/event/') && !path.includes('/organizer/'));
+  const showNavbar =
+    path !== '/attendee/login' &&
+    path !== '/attendee-registration' &&
+    path !== '/organizer/login' &&
+    path !== '/organizer/events' &&
+    path !== '/organizer/add-photographer' &&
+    !path.startsWith('/organizer/event/') &&
+    !path.startsWith('/photographer/') &&
+    !(path.includes('/event/') && !path.includes('/organizer/'));
+
+
+
 
   return (
     <AppLayout isLanding={isLanding} className={isNoPadding ? 'no-padding' : ''} showNavbar={showNavbar}>
       <Routes location={location} key={location.pathname}>
+        {/* Core Global Routes */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/create" element={<EventRegistration />} />
+        <Route path="/event-registration" element={<EventRegistration />} />
+        <Route path="/upload" element={<NewUploadPage />} />
+        <Route path="/gallery" element={<ClusterGrid />} />
+        <Route path="/share" element={<OrganizerDashboard />} />
+
+        {/* Landing & Hero Pages */}
+        <Route path="/landing" element={<LandingPage />} />
         <Route path="/events" element={<EventLandingPage />} />
-        <Route path="/event/:eventId" element={<SingleEventLanding />} /> {/* New Event Landing Route */}
+        <Route path="/event/:eventId" element={<SingleEventLanding />} />
         <Route path="/clustering-demo" element={<ClusteringDemoPage />} />
         <Route path="/home" element={<HomePage />} />
         <Route path="/models" element={<ModelsPage />} />
-        <Route path="/event-registration" element={<EventRegistration />} />
+
+        {/* Attendee Flow */}
         <Route path="/attendee-registration" element={<AttendeeRegistration />} />
         <Route path="/attendee/login" element={<AttendeeLogin />} />
         <Route path="/attendee/welcome/:attendeeId" element={<AttendeeWelcome />} />
         <Route path="/attendee/:attendeeId/upload/:eventId" element={<AttendeeEventUpload />} />
         <Route path="/attendee/dashboard/:clusterId" element={<AttendeeDashboard />} />
+
+        {/* Legacy / Utility Routes */}
         <Route path="/photo-upload" element={<PhotoUpload />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/photo-clustering" element={<PhotoClusteringPage />} />
-
-        {/* Organizer Routes */}
-        {/* Organizer Routes */}
-        <Route path="/organizer/login" element={<OrganizerLogin />} />
-        <Route path="/organizer/register" element={<OrganizerRegister />} />
-        <Route path="/organizer/events" element={<OrganizerEventsPage />} />
-        <Route path="/organizer/add-photographer" element={<AddPhotographer />} />
-        <Route path="/organizer/dashboard" element={<OrganizerDashboard />} /> {/* Fallback/Legacy */}
-        <Route path="/organizer/event/:eventId/dashboard" element={<OrganizerDashboard />} />
-        <Route path="/clusters/:eventId" element={<ClusterGrid />} /> {/* New Route */}
         <Route path="/cluster/:clusterId" element={<ClusterViewer />} />
 
-        {/* Photographer Routes */}
+        {/* Organizer Module */}
+        <Route path="/organizer/login" element={<OrganizerLogin />} />
+        <Route path="/organizer/register" element={<OrganizerRegister />} />
+        <Route path="/organizer/events" element={
+          <ProtectedRoute>
+            <OrganizerEventsPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/organizer/add-photographer" element={
+          <ProtectedRoute>
+            <AddPhotographer />
+          </ProtectedRoute>
+        } />
+        <Route path="/organizer/dashboard" element={
+          <ProtectedRoute>
+            <OrganizerDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/organizer/event/:eventId/dashboard" element={
+          <ProtectedRoute>
+            <OrganizerDashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/organizer/event/:eventId/upload" element={
+          <ProtectedRoute>
+            <NewUploadPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/clusters/:eventId" element={
+          <ProtectedRoute>
+            <ClusterGrid />
+          </ProtectedRoute>
+        } />
+
+        {/* Photographer Module */}
         <Route path="/photographer/login" element={<PhotographerLogin />} />
         <Route path="/photographer/register" element={<PhotographerRegister />} />
         <Route path="/photographer/dashboard" element={<PhotographerDashboard />} />

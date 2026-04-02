@@ -27,11 +27,11 @@ function HomePage() {
             description: 'Automate photo collection, facial recognition, and distribution for weddings, birthdays, and corporate events.',
             icon: Camera,
             color: 'var(--color-primary)',
-            path: '/event-registration',
+            path: '/home',
             steps: [
                 { icon: QrCode, label: 'Register Event' },
                 { icon: UserCheck, label: 'Attendee Selfie' },
-                { icon: Upload, label: 'Upload Photos' },
+                { icon: Upload, label: 'Upload Photos', path: '/upload' },
                 { icon: Image, label: 'AI Matching' },
                 { icon: Send, label: 'Auto Distribute' }
             ]
@@ -342,7 +342,7 @@ function HomePage() {
                     Create your first event and experience AI-driven photo management.
                 </p>
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                    <Link to="/event-registration">
+                    <Link to="/create">
                         <button className="btn btn-primary">
                             <Camera size={20} />
                             Create Event

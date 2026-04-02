@@ -1,241 +1,578 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronLeft, Zap, CreditCard, Lock } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Home, ChevronDown, UploadCloud } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const PaymentView = ({ onBack, onSuccess, formData }) => {
-    const [billing, setBilling] = useState({
-        address: '123 Event Horizon Blvd',
-        city: 'Bangalore',
-        pin: '560001',
-        state: 'Karnataka',
-        agree: true
+    const navigate = useNavigate();
+    const [currentStep, setCurrentStep] = useState(0); // 0: Billing, 1: Success/Receipt
+    const [isUploaded, setIsUploaded] = useState(false);
+    const [billingData, setBillingData] = useState({
+        email: formData?.ownerEmail || '',
+        fullName: formData?.ownerName || '',
+        streetAddress: '',
+        city: '',
+        pincode: '',
+        state: 'Select State',
+        dataRetention: formData?.dataRetention === '3' ? '3 Days' : (formData?.dataRetention || '3 Days'),
+        eventSize: formData?.eventSize || '1-300',
+        amount: '100',
+        phone: formData?.ownerPhone || ''
     });
 
+    const [showStateDropdown, setShowStateDropdown] = useState(false);
+    const [showRetentionDropdown, setShowRetentionDropdown] = useState(false);
+    const [showEventSizeDropdown, setShowEventSizeDropdown] = useState(false);
+
+    const states = [
+        "Maharashtra", "Karnataka", "Tamil Nadu", "Delhi", "Gujarat", "Telangana"
+    ];
+
+    const retentionOptions = [
+        "3 Days", "5 Days", "7 Days", "9 Days", "11 Days"
+    ];
+
+    const eventSizeOptions = [
+        "1-50", "51-100", "101-200", "201-300", "300+"
+    ];
+
+    const formattedDate = new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+    }).format(new Date()).replace(/ /g, '-');
+
     const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        setBilling(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        const { name, value } = e.target;
+        setBillingData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handlePay = (e) => {
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+    const handleRecordTransaction = (e) => {
         e.preventDefault();
-        if (!billing.agree) {
-            alert("Please agree to the Terms of Service.");
-            return;
+        setCurrentStep(1);
+    };
+
+    const handleFileUpload = () => {
+        setIsUploaded(true);
+    };
+
+    const handleFinalSuccess = () => {
+        if (onSuccess) {
+            onSuccess();
+        } else {
+            navigate('/organizer/events');
         }
-        onSuccess();
+    };
+
+    const triggerPaymentSuccess = () => {
+        setIsUploaded(true);
+        // Delay the final "Payment Done Successfully" modal to show the green toast first
+        setTimeout(() => {
+            setShowSuccessModal(true);
+        }, 1200);
     };
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             style={{
                 width: '100%',
                 minHeight: '100vh',
-                background: '#F8F9FE', // Light blue-ish gray background from screenshot
+                backgroundColor: '#FFFFFF',
+                color: '#1E293B',
                 fontFamily: '"Inter", sans-serif',
-                color: '#1e293b',
-                paddingTop: '2rem',
-                paddingBottom: '4rem'
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                position: 'relative'
             }}
         >
-            <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 1.5rem' }}>
-                {/* Back Button */}
+            {/* Payment Success Modal */}
+            <AnimatePresence>
+                {showSuccessModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{
+                            position: 'fixed',
+                            inset: 0,
+                            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 1000,
+                            backdropFilter: 'blur(4px)'
+                        }}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            style={{
+                                backgroundColor: 'white',
+                                borderRadius: '24px',
+                                padding: '3.5rem',
+                                width: '100%',
+                                maxWidth: '580px',
+                                textAlign: 'center',
+                                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+                            }}
+                        >
+                            <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: '#1E293B', marginBottom: '2.5rem' }}>
+                                Payment Done Successfully
+                            </h2>
+                            <button
+                                onClick={handleFinalSuccess}
+                                style={{
+                                    backgroundColor: '#F97316',
+                                    color: 'white',
+                                    padding: '1rem 6rem',
+                                    borderRadius: '100px',
+                                    border: 'none',
+                                    fontSize: '1.4rem',
+                                    fontWeight: '700',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
+                                    transition: 'transform 0.2s'
+                                }}
+                                onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+                                onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                            >
+                                Okay
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Header with Logo and Home */}
+            <header style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '1.5rem 2.5rem',
+                backgroundColor: 'white',
+                zIndex: 20
+            }}>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <img
+                        src="/images/logo.png"
+                        alt="Logo"
+                        style={{ height: '45px', width: 'auto', objectFit: 'contain' }}
+                    />
+                </div>
                 <button
-                    onClick={onBack}
+                    onClick={() => navigate('/')}
                     style={{
-                        background: 'none',
-                        border: 'none',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '0.5rem',
-                        color: '#64748B',
+                        gap: '8px',
+                        backgroundColor: '#F97316',
+                        color: 'white',
+                        padding: '0.6rem 1.25rem',
+                        borderRadius: '10px',
+                        border: 'none',
+                        fontWeight: '700',
+                        fontSize: '0.9rem',
                         cursor: 'pointer',
-                        fontSize: '0.95rem',
-                        fontWeight: '500',
-                        marginBottom: '2rem'
+                        boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2)',
+                        transition: 'all 0.2s'
                     }}
                 >
-                    <ChevronLeft size={20} /> Back
+                    <Home size={18} /> Home
                 </button>
+            </header>
 
-                {/* Header Section */}
-                <div style={{ marginBottom: '2rem' }}>
+            <main style={{
+                flex: 1,
+                width: '100%',
+                display: 'grid',
+                placeItems: 'center',
+                padding: '2rem 1rem',
+                backgroundColor: '#FFFFFF'
+            }}>
+                {currentStep === 0 ? (
                     <div style={{
-                        width: '48px',
-                        height: '48px',
-                        background: '#EEF2FF',
-                        borderRadius: '12px',
+                        width: '100%',
+                        maxWidth: '900px',
                         display: 'flex',
+                        flexDirection: 'column',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#6366F1',
-                        marginBottom: '1.5rem'
+                        margin: '0 auto'
                     }}>
-                        <Zap size={24} fill="currentColor" />
-                    </div>
-                    <h1 style={{ fontSize: '1.875rem', fontWeight: '800', color: '#0F172A', marginBottom: '0.5rem' }}>
-                        Premium Event Plan
-                    </h1>
-                    <p style={{ color: '#64748B', fontSize: '1.05rem' }}>
-                        One-time activation for your secure event memories.
-                    </p>
-                </div>
+                        <h1 style={{ fontSize: '2rem', fontWeight: '800', color: '#000', marginBottom: '2.5rem', textAlign: 'center' }}>
+                            Billing Summary
+                        </h1>
 
-                {/* Pricing Card */}
-                <div style={{
-                    background: 'white',
-                    border: '1px solid #E2E8F0',
-                    borderRadius: '16px',
-                    padding: '2rem',
-                    marginBottom: '3rem'
-                }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem', fontSize: '1rem', color: '#64748B' }}>
-                        <span>Activation Fee</span>
-                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$16.99</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', fontSize: '1rem', color: '#64748B' }}>
-                        <span>Processing Fee & Tax</span>
-                        <span style={{ fontWeight: '600', color: '#1E293B' }}>$3.00</span>
-                    </div>
-                    <div style={{ height: '1px', background: '#F1F5F9', marginBottom: '1.5rem' }} />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0F172A' }}>Total</span>
-                        <span style={{ fontSize: '1.5rem', fontWeight: '800', color: '#6366F1' }}>$19.99</span>
-                    </div>
-                </div>
-
-                {/* Billing Information */}
-                <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                        <CreditCard size={24} color="#0F172A" />
-                        <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#0F172A', margin: 0 }}>Billing Information</h2>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>Organizer Name</label>
-                                <input
-                                    type="text"
-                                    value={formData?.ownerName || 'John Doe'}
-                                    readOnly
-                                    style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#64748B', outline: 'none' }}
-                                />
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>Email Address</label>
-                                <input
-                                    type="email"
-                                    value={formData?.ownerEmail || 'john@example.com'}
-                                    readOnly
-                                    style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#64748B', outline: 'none' }}
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>Street Address</label>
-                            <input
-                                name="address"
-                                type="text"
-                                placeholder="e.g., 123 Business Way"
-                                value={billing.address}
-                                onChange={handleChange}
-                                style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', outline: 'none', background: 'white' }}
-                            />
-                        </div>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1.5rem' }}>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>City</label>
-                                <input
-                                    name="city"
-                                    type="text"
-                                    value={billing.city}
-                                    onChange={handleChange}
-                                    style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', outline: 'none', background: '#F8FAFC' }}
-                                />
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>Pincode</label>
-                                <input
-                                    name="pin"
-                                    type="text"
-                                    value={billing.pin}
-                                    onChange={handleChange}
-                                    style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', outline: 'none', background: '#F8FAFC' }}
-                                />
-                            </div>
-                            <div>
-                                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', fontWeight: '600', color: '#475569' }}>State</label>
-                                <div style={{ position: 'relative' }}>
-                                    <select
-                                        name="state"
-                                        value={billing.state}
+                        <div style={{
+                            width: '100%',
+                            margin: '0 auto',
+                            backgroundColor: 'white',
+                            borderRadius: '16px',
+                            border: '1.5px solid #FFEDD5',
+                            padding: '3rem 3.5rem',
+                            boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '2rem'
+                        }}>
+                            {/* Row 1: Email and Name */}
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Email Address</label>
+                                    <input
+                                        name="email"
+                                        value={billingData.email}
                                         onChange={handleChange}
-                                        style={{ width: '100%', padding: '0.875rem', borderRadius: '8px', border: '1px solid #CBD5E1', outline: 'none', appearance: 'none', background: 'white' }}
-                                    >
-                                        <option value="Karnataka">Karnataka</option>
-                                        <option value="Maharashtra">Maharashtra</option>
-                                        <option value="Delhi">Delhi</option>
-                                    </select>
-                                    <div style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: '#64748B' }}>
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9l6 6 6-6" /></svg>
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Full Name</label>
+                                    <input
+                                        name="fullName"
+                                        value={billingData.fullName}
+                                        onChange={handleChange}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Row 2: Street Address */}
+                            <div>
+                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Street Address</label>
+                                <input
+                                    name="streetAddress"
+                                    value={billingData.streetAddress}
+                                    onChange={handleChange}
+                                    style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                />
+                            </div>
+
+                            {/* Row 3: City, Pincode, State */}
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '2rem' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>City</label>
+                                    <input
+                                        name="city"
+                                        value={billingData.city}
+                                        onChange={handleChange}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Pincode</label>
+                                    <input
+                                        name="pincode"
+                                        value={billingData.pincode}
+                                        onChange={handleChange}
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1rem', outline: 'none' }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>State</label>
+                                    <div style={{ position: 'relative' }}>
+                                        <div
+                                            onClick={() => setShowStateDropdown(!showStateDropdown)}
+                                            style={{
+                                                width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA',
+                                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', background: 'white'
+                                            }}
+                                        >
+                                            <span>{billingData.state}</span>
+                                            <ChevronDown size={20} style={{ transform: showStateDropdown ? 'rotate(180deg)' : 'rotate(0)', transition: '0.2s' }} />
+                                        </div>
+                                        <AnimatePresence>
+                                            {showStateDropdown && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                                                    style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', marginTop: '4px', zIndex: 100, overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                                >
+                                                    {states.map(s => (
+                                                        <div key={s} onClick={() => { setBillingData(prev => ({ ...prev, state: s })); setShowStateDropdown(false); }} style={{ padding: '0.75rem 1rem', cursor: 'pointer' }} onMouseOver={(e) => e.currentTarget.style.background = '#FFF7ED'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>{s}</div>
+                                                    ))}
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
                                     </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                            <input
-                                type="checkbox"
-                                id="terms"
-                                name="agree"
-                                checked={billing.agree}
-                                onChange={handleChange}
-                                style={{ marginTop: '0.25rem', width: '18px', height: '18px', accentColor: '#6366F1', cursor: 'pointer' }}
-                            />
-                            <label htmlFor="terms" style={{ fontSize: '0.9rem', color: '#475569', lineHeight: '1.5', cursor: 'pointer' }}>
-                                I agree to the <span style={{ color: '#6366F1', fontWeight: '600' }}>Terms of Service</span>. Payment for event processing is non-refundable once the first photo is processed.
-                            </label>
-                        </div>
+                            {/* Data Retention Policy Row */}
+                            <div style={{
+                                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                padding: '1.5rem 2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: 'white'
+                            }}>
+                                <div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#000', margin: '0 0 4px 0' }}>Data Retention Policy</h3>
+                                    <p style={{ margin: 0, color: '#64748B', fontWeight: '500' }}>Duration to keep Event alive before automatic secure deletion</p>
+                                </div>
+                                <div style={{ position: 'relative', width: '160px' }}>
+                                    <div
+                                        onClick={() => setShowRetentionDropdown(!showRetentionDropdown)}
+                                        style={{
+                                            padding: '0.75rem 1rem', borderRadius: '8px', border: '1.5px solid #FED7AA',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', background: 'white'
+                                        }}
+                                    >
+                                        <span style={{ fontWeight: '700' }}>{billingData.dataRetention}</span>
+                                        <ChevronDown size={20} />
+                                    </div>
+                                    <AnimatePresence>
+                                        {showRetentionDropdown && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                                                style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', marginBottom: '4px', zIndex: 100, overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                            >
+                                                {retentionOptions.map(opt => (
+                                                    <div key={opt} onClick={() => { setBillingData(prev => ({ ...prev, dataRetention: opt })); setShowRetentionDropdown(false); }} style={{ padding: '0.75rem 1rem', cursor: 'pointer' }} onMouseOver={(e) => e.currentTarget.style.background = '#FFF7ED'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>{opt}</div>
+                                                ))}
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            </div>
 
-                        <motion.button
-                            whileHover={{ scale: 1.01 }}
-                            whileTap={{ scale: 0.99 }}
-                            onClick={handlePay}
-                            style={{
-                                marginTop: '1rem',
-                                width: '100%',
-                                padding: '1rem',
-                                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '8px',
-                                fontWeight: '700',
-                                fontSize: '1rem',
-                                cursor: 'pointer',
-                                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.25)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '0.5rem'
-                            }}
-                        >
-                            <Lock size={18} /> Complete Payment & Save
-                        </motion.button>
+                            {/* Size of the Event Row */}
+                            <div style={{
+                                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                padding: '1.5rem 2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: 'white'
+                            }}>
+                                <div>
+                                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#000', margin: '0 0 4px 0' }}>Size of the Event</h3>
+                                    <p style={{ margin: 0, color: '#64748B', fontWeight: '500' }}>Expected number of attendees</p>
+                                </div>
+                                <div style={{ position: 'relative', width: '160px' }}>
+                                    <div
+                                        onClick={() => setShowEventSizeDropdown(!showEventSizeDropdown)}
+                                        style={{
+                                            padding: '0.75rem 1rem', borderRadius: '8px', border: '1.5px solid #FED7AA',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', background: 'white'
+                                        }}
+                                    >
+                                        <span style={{ fontWeight: '700' }}>{billingData.eventSize}</span>
+                                        <ChevronDown size={20} />
+                                    </div>
+                                    <AnimatePresence>
+                                        {showEventSizeDropdown && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                                                style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', marginBottom: '4px', zIndex: 100, overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
+                                            >
+                                                {eventSizeOptions.map(opt => (
+                                                    <div key={opt} onClick={() => { setBillingData(prev => ({ ...prev, eventSize: opt })); setShowEventSizeDropdown(false); }} style={{ padding: '0.75rem 1rem', cursor: 'pointer' }} onMouseOver={(e) => e.currentTarget.style.background = '#FFF7ED'} onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}>{opt}</div>
+                                                ))}
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            </div>
 
-                        <div style={{ textAlign: 'center', fontSize: '0.85rem', color: '#94A3B8' }}>
-                            Secure Transaction powered by <span style={{ fontWeight: '700', color: '#334155' }}>Razorpay</span>
+                            {/* Amount and Record Button */}
+                            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: '1rem' }}>
+                                <div style={{ width: '320px' }}>
+                                    <label style={{ display: 'block', fontSize: '1.25rem', fontWeight: '800', color: '#000', marginBottom: '0.75rem' }}>$ Amount</label>
+                                    <input
+                                        name="amount"
+                                        value={billingData.amount}
+                                        readOnly
+                                        style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: '1.5px solid #FED7AA', fontSize: '1.1rem', fontWeight: '700', outline: 'none' }}
+                                    />
+                                </div>
+                                <button
+                                    onClick={handleRecordTransaction}
+                                    style={{
+                                        padding: '1rem 3rem',
+                                        borderRadius: '100px',
+                                        backgroundColor: '#F97316',
+                                        color: 'white',
+                                        border: 'none',
+                                        fontWeight: '800',
+                                        fontSize: '1.2rem',
+                                        cursor: 'pointer',
+                                        boxShadow: '0 10px 20px -5px rgba(249, 115, 22, 0.4)',
+                                        transition: 'all 0.2s'
+                                    }}
+                                    onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                                    onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                                >
+                                    Record Transaction
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                ) : (
+                    <div style={{ width: '100%', maxWidth: '1100px', position: 'relative' }}>
+                        {/* Success Toast */}
+                        <AnimatePresence>
+                            {isUploaded && (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95, y: -20 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95, y: -20 }}
+                                    style={{
+                                        position: 'absolute',
+                                        top: '-100px',
+                                        right: '0',
+                                        backgroundColor: 'white',
+                                        border: '1.5px solid #10B981',
+                                        borderRadius: '12px',
+                                        padding: '1.25rem 2rem',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '16px',
+                                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+                                        zIndex: 100
+                                    }}
+                                >
+                                    <div style={{ backgroundColor: '#10B981', borderRadius: '50%', padding: '6px', display: 'flex' }}>
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </div>
+                                    <div>
+                                        <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#10B981', lineHeight: '1', marginBottom: '4px' }}>Success</div>
+                                        <div style={{ fontSize: '1rem', fontWeight: '600', color: '#64748B' }}>Receipt Uploaded Successfully</div>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem', width: '100%', marginTop: '2rem' }}>
+                            {/* Left Column: Upload Receipt */}
+                            <div style={{
+                                backgroundColor: 'white',
+                                borderRadius: '16px',
+                                border: '1.5px solid #FFEDD5',
+                                padding: '3.5rem 3rem',
+                                boxShadow: '0 4px 25px -5px rgba(0, 0, 0, 0.05)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                textAlign: 'left',
+                                gap: '2.5rem'
+                            }}>
+                                <h2 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#000', margin: 0 }}>Upload Receipt</h2>
+
+                                <div style={{
+                                    width: '100%',
+                                    aspectRatio: '1.4 / 1',
+                                    border: isUploaded ? 'none' : '2px dashed #FED7AA',
+                                    borderRadius: '20px',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '1.5rem',
+                                    padding: '2rem',
+                                    background: isUploaded ? '#D1D5DB' : 'white',
+                                    transition: 'all 0.3s',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
+                                }}>
+                                    {isUploaded ? (
+                                        <h3 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>Receipt Uploaded</h3>
+                                    ) : (
+                                        <>
+                                            <div style={{ color: '#F97316' }}>
+                                                <UploadCloud size={80} strokeWidth={1.2} />
+                                            </div>
+                                            <p style={{ fontSize: '1.2rem', fontWeight: '600', color: '#475569', margin: 0, textAlign: 'center' }}>
+                                                Upload a photo of your transaction receipt
+                                            </p>
+                                            <button
+                                                onClick={handleFileUpload}
+                                                style={{
+                                                    padding: '0.85rem 2.5rem',
+                                                    borderRadius: '100px',
+                                                    border: '1.5px solid #F97316',
+                                                    background: 'white',
+                                                    color: '#F97316',
+                                                    fontWeight: '700',
+                                                    fontSize: '1.1rem',
+                                                    cursor: 'pointer',
+                                                    boxShadow: '0 4px 10px rgba(249, 115, 22, 0.1)'
+                                                }}
+                                            >
+                                                Upload Receipt
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+
+                                <p style={{ color: '#000', fontWeight: '600', fontSize: '1.1rem', textAlign: 'center', margin: 0 }}>Record Photos transaction</p>
+
+                                <button
+                                    onClick={triggerPaymentSuccess}
+                                    style={{
+                                        padding: '1rem 3.5rem',
+                                        borderRadius: '100px',
+                                        backgroundColor: '#F97316',
+                                        color: 'white',
+                                        border: 'none',
+                                        fontWeight: '800',
+                                        fontSize: '1.2rem',
+                                        cursor: 'pointer',
+                                        alignSelf: 'center',
+                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)'
+                                    }}
+                                >
+                                    Skip Upload
+                                </button>
+                            </div>
+
+                            {/* Right Column: Transaction Recorded */}
+                            <div style={{
+                                backgroundColor: 'white',
+                                borderRadius: '16px',
+                                border: '1.5px solid #FFEDD5',
+                                padding: '3.5rem 3rem',
+                                boxShadow: '0 4px 25px -5px rgba(0, 0, 0, 0.05)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '2.5rem'
+                            }}>
+                                <h2 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#000', margin: 0 }}>Transaction Recorded</h2>
+
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                                    {[
+                                        { label: '$ Amount', value: billingData.amount },
+                                        { label: 'Date', value: formattedDate },
+                                        { label: 'Name', value: billingData.fullName },
+                                        { label: 'Phone Number', value: billingData.phone || '1234567890' }
+                                    ].map((field, idx) => (
+                                        <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.75rem', border: '1.5px solid #FED7AA', borderRadius: '12px' }}>
+                                            <span style={{ fontSize: '1.15rem', fontWeight: '700', color: '#000' }}>{field.label}</span>
+                                            <span style={{ fontSize: '1.15rem', fontWeight: '800', color: '#000' }}>{field.value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <button
+                                    onClick={triggerPaymentSuccess}
+                                    style={{
+                                        marginTop: '1rem',
+                                        padding: '1.1rem 5rem',
+                                        borderRadius: '100px',
+                                        backgroundColor: '#F97316',
+                                        color: 'white',
+                                        border: 'none',
+                                        fontWeight: '800',
+                                        fontSize: '1.25rem',
+                                        cursor: 'pointer',
+                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
+                                        alignSelf: 'center'
+                                    }}
+                                >
+                                    Pay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </main>
         </motion.div>
     );
 };

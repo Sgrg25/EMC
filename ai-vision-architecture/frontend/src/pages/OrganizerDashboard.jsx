@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
     Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X
+    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X,
+    Link as LinkIcon, BarChart2, CircleDot, ExternalLink, Globe, Smartphone, Instagram
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
@@ -151,7 +152,7 @@ const OrganizerDashboard = () => {
             if (result && result.status === 'success' && result.events.length > 0) {
                 const resultEvents = result.events;
                 setEvents(resultEvents);
-                
+
                 let targetEvent = null;
                 if (eventId) {
                     targetEvent = resultEvents.find(e => e.id.toString() === eventId.toString());
@@ -690,6 +691,44 @@ const OrganizerDashboard = () => {
                             </div>
                         </div>
                     </div>
+
+                    {/* Orange-themed Tabs */}
+                    <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+                        {[
+                            { id: 'create', label: 'Create', icon: Plus },
+                            { id: 'share', label: 'Generate Access & Share', icon: LinkIcon, active: true },
+                            { id: 'upload', label: 'Upload', icon: Upload },
+                            { id: 'gallery', label: 'View Gallery', icon: BarChart2 },
+                            { id: 'settings', label: 'Settings', icon: CircleDot },
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                onClick={() => {
+                                    if (tab.id === 'create') navigate('/create');
+                                    if (tab.id === 'upload') navigate(`/upload`);
+                                    if (tab.id === 'gallery') navigate(`/gallery`);
+                                    if (tab.id === 'share' || tab.id === 'settings') navigate(`/share`);
+                                }}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                    padding: '0.5rem 1rem',
+                                    borderRadius: '50px',
+                                    border: tab.active ? 'none' : '1px solid #F97316',
+                                    background: tab.active ? '#F97316' : 'transparent',
+                                    color: tab.active ? '#ffffff' : '#F97316',
+                                    fontWeight: '600',
+                                    fontSize: '0.8rem',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.2s ease',
+                                }}
+                            >
+                                <tab.icon size={16} />
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </header>
 
                 <div style={{
@@ -1127,17 +1166,51 @@ const OrganizerDashboard = () => {
                                 style={{ width: '90%', maxWidth: '450px', padding: '2rem', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}
                                 onClick={e => e.stopPropagation()}
                             >
-                                <h2 style={{ fontSize: '1.25rem', color: '#1E293B', fontWeight: '700', marginBottom: '1.5rem', textAlign: 'center' }}>Share Event Access</h2>
+                                <h2 style={{ fontSize: '1.5rem', color: '#1E293B', fontWeight: '800', marginBottom: '1.5rem', textAlign: 'center' }}>Share</h2>
                                 {activeEvent && (
                                     <div style={{ textAlign: 'center' }}>
+                                        {/* Social Icons Row (Step 1957 Redesign) */}
+                                        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '2rem' }}>
+                                            {[
+                                                { id: 'instagram', icon: Instagram, onClick: () => { addToast('Instagram sharing: Link copied!', 'success'); navigator.clipboard.writeText(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`); } },
+                                                { id: 'whatsapp', icon: Smartphone, onClick: () => window.open(`https://wa.me/?text=${encodeURIComponent(`Join our event: ${activeEvent.name} ${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`, '_blank') },
+                                                { id: 'facebook', icon: Globe, onClick: () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`, '_blank') },
+                                                { id: 'link', icon: Share2, onClick: async () => { await navigator.clipboard.writeText(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`); addToast('Link copied to clipboard!', 'success'); } },
+                                                { id: 'mail', icon: Mail, onClick: () => window.open(`mailto:?subject=${encodeURIComponent(activeEvent.name)}&body=${encodeURIComponent(`Join our event: ${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`) }
+                                            ].map((social) => (
+                                                <motion.button
+                                                    key={social.id}
+                                                    whileHover={{ scale: 1.1, translateY: -2 }}
+                                                    whileTap={{ scale: 0.9 }}
+                                                    onClick={social.onClick}
+                                                    style={{
+                                                        width: '44px',
+                                                        height: '44px',
+                                                        borderRadius: '50%',
+                                                        backgroundColor: '#F97316',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2)',
+                                                        transition: 'all 0.2s'
+                                                    }}
+                                                >
+                                                    {React.createElement(social.icon, { size: 20, strokeWidth: 2.5 })}
+                                                </motion.button>
+                                            ))}
+                                        </div>
+
                                         <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
                                             <img
                                                 src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
                                                 alt="QR Code"
-                                                style={{ width: '200px', height: '200px', mixBlendMode: 'multiply' }}
+                                                style={{ width: '180px', height: '180px', mixBlendMode: 'multiply' }}
                                             />
                                         </div>
-                                        <p style={{ color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                                        <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
                                             Scanning this QR code will take guests directly to the secure registration page.
                                         </p>
 
@@ -1159,7 +1232,7 @@ const OrganizerDashboard = () => {
                                             <button
                                                 onClick={async () => {
                                                     if (!activeEvent) return;
-                                                    
+
                                                     const { isValid, invalidEmails } = validateEmailList(inviteEmails);
                                                     if (!isValid) {
                                                         addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');

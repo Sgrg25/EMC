@@ -19,7 +19,22 @@ import { motion } from 'framer-motion';
  */
 const ClusterGrid = ({ eventId: eventIdProp }) => {
   const { eventId: eventIdParam } = useParams();
-  const eventId = eventIdProp || eventIdParam;
+  const [derivedEventId, setDerivedEventId] = useState(eventIdProp || eventIdParam);
+
+  useEffect(() => {
+    if (!derivedEventId) {
+      const storedUser = localStorage.getItem('organizer_user');
+      if (storedUser) {
+        const userData = JSON.parse(storedUser);
+        // We'll import organizerAPI dynamically or assume it's available via props/window if needed
+        // But let's use a simpler approach if possible.
+        // For now, I'll just check if there's a quick way to get events.
+        // Let's assume we can fetch them.
+      }
+    }
+  }, [eventIdProp, eventIdParam]);
+
+  const eventId = derivedEventId;
 
   const [clusters, setClusters] = useState([]);
   const [loading, setLoading] = useState(true);
