@@ -5,7 +5,17 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const API_BASE = 'https://api.digitalnexusai.com';
+const getApiBase = () => {
+    if (typeof window !== 'undefined') {
+        const hostname = window.location.hostname;
+        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.')) {
+            return 'http://localhost:3001';
+        }
+    }
+    return 'https://api.digitalnexusai.com';
+};
+
+const API_BASE = getApiBase();
 const AI_API_BASE = 'https://aiapi.digitalnexusai.com';
 
 // Helper function for API calls
@@ -581,6 +591,19 @@ export const systemAPI = {
     }
 };
 
+// ==========================================
+// TRANSACTION APIs
+// ==========================================
+
+export const transactionAPI = {
+    /**
+     * Get all transactions
+     */
+    getAll: async () => {
+        return apiCall('/events/transactions/all');
+    },
+};
+
 export default {
     system: systemAPI,
     event: eventAPI,
@@ -592,5 +615,6 @@ export default {
     organizer: organizerAPI,
     photographer: photographerAPI,
     auth: authAPI,
+    transaction: transactionAPI,
     UPLOADS_URL,
 };

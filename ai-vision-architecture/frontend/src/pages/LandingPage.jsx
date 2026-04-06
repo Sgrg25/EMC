@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users,
     Download,
@@ -20,7 +21,10 @@ import {
     Linkedin,
     Youtube,
     ChevronDown,
+    Menu,
+    X,
 } from 'lucide-react';
+
 const HeaderPicture = '/images/LP_1.jpeg';
 const EventPhotographers = '/images/women-wearing-hijab-having-good-time.jpeg';
 const ContactUsPhoto = '/images/contact_us.jpeg';
@@ -78,40 +82,176 @@ const testimonials = [
 ];
 
 const faqs = [
-    'How accurate is the face recognition?',
-    'Can I see my photos instantly?',
-    'How does it find my photos?',
-    'Does it work without internet?',
-    'How many people can use it at once?',
-    'Can I sell photos through the app?',
+    {
+        question: 'How accurate is the face recognition?',
+        answer: 'Our advanced AI model uses deep learning to identify faces with over 99% accuracy, even in challenging lighting conditions or different angles.'
+    },
+    {
+        question: 'Can I see my photos instantly?',
+        answer: 'Yes! As soon as the organizer uploads the photos, our AI processes them in real-time, allowing you to find yours within seconds.'
+    },
+    {
+        question: 'How does it find my photos?',
+        answer: 'Simply upload a selfie when you access the event link. Our system matches your face against all event photos and creates a personalized gallery just for you.'
+    },
+    {
+        question: 'Does it work without internet?',
+        answer: 'The platform requires an internet connection to upload, process, and download photos. Organizers can batch upload once they are back online if needed.'
+    },
+    {
+        question: 'How many people can use it at once?',
+        answer: 'Our cloud-based architecture is designed to handle thousands of simultaneous users, making it perfect for large-scale events, weddings, and corporate gatherings.'
+    },
+    {
+        question: 'Can I sell photos through the app?',
+        answer: 'Currently, the platform focuses on seamless sharing and instant delivery. Please contact our team for specialized photography business solutions.'
+    },
 ];
+
+// Animation Variants
+const fadeInUp = {
+    initial: { opacity: 0, y: 30 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true },
+    transition: { duration: 0.6, ease: 'easeOut' },
+};
+
+const staggerContainer = {
+    initial: {},
+    whileInView: {
+        transition: {
+            staggerChildren: 0.15,
+        },
+    },
+    viewport: { once: true },
+};
+
+const slideInLeft = {
+    initial: { opacity: 0, x: -50 },
+    whileInView: { opacity: 1, x: 0 },
+    viewport: { once: true },
+    transition: { duration: 0.7, ease: 'easeOut' },
+};
+
+const slideInRight = {
+    initial: { opacity: 0, x: 50 },
+    whileInView: { opacity: 1, x: 0 },
+    viewport: { once: true },
+    transition: { duration: 0.7, ease: 'easeOut' },
+};
 
 function LandingPage() {
     const navigate = useNavigate();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [showLoginHint, setShowLoginHint] = useState(false);
+
+    const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+    const closeMenu = () => setIsMenuOpen(false);
+
+    const [contactData, setContactData] = useState({
+        name: '',
+        email: '',
+        message: ''
+    });
+    const [contactStatus, setContactStatus] = useState(null); // 'sending', 'success', 'error'
+
+    const handleContactChange = (e) => {
+        setContactData({ ...contactData, [e.target.name]: e.target.value });
+    };
+
+    const handleContactSubmit = async (e) => {
+        e.preventDefault();
+        setContactStatus('sending');
+        try {
+            const response = await fetch('http://localhost:3001/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(contactData)
+            });
+            if (response.ok) {
+                setContactStatus('success');
+                setContactData({ name: '', email: '', message: '' });
+                setTimeout(() => setContactStatus(null), 5000);
+            } else {
+                setContactStatus('error');
+                setTimeout(() => setContactStatus(null), 5000);
+            }
+        } catch (err) {
+            setContactStatus('error');
+            setTimeout(() => setContactStatus(null), 5000);
+        }
+    };
+
+    const handleInteraction = () => {
+        setShowLoginHint(true);
+        // Popup will auto-hide via useEffect or manual timer
+    };
+
+    useEffect(() => {
+        if (showLoginHint) {
+            const timer = setTimeout(() => setShowLoginHint(false), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [showLoginHint]);
 
     return (
         <div className="photo-landing">
             <section className="landing-hero" id="top" style={{ backgroundImage: `url(${HeaderPicture})` }}>
                 <div className="landing-hero-overlay" />
                 <header className="landing-hero-header">
-                    <div className="brand-wrap">
+                    <motion.div
+                        className="brand-wrap"
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.5 }}
+                    >
                         <img src={Logo} alt="Logo" className="brand-logo-img" />
-                    </div>
-                    <nav className="landing-hero-nav">
-                        <a href="#how-it-works">How it works</a>
-                        <a href="#features">Features</a>
-                        <a href="#testimonials">Testimonials</a>
-                        <a href="#faq">FAQs</a>
-                        <a href="#contact">Contact Us</a>
-                    </nav>
+                    </motion.div>
+
+                    <button
+                        className="mobile-nav-toggle"
+                        onClick={toggleMenu}
+                        aria-label="Toggle navigation menu"
+                    >
+                        {isMenuOpen ? <X size={28} /> : <Menu size={28} />}
+                    </button>
+
+                    <motion.nav
+                        className={`landing-hero-nav ${isMenuOpen ? 'active' : ''}`}
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.5, delay: 0.2 }}
+                    >
+                        <a href="#top" onClick={closeMenu}>Key</a>
+                        <a href="#how-it-works" onClick={closeMenu}>How it works</a>
+                        <a href="#features" onClick={closeMenu}>Features</a>
+                        <a href="#testimonials" onClick={closeMenu}>Testimonials</a>
+                        <a href="#faq" onClick={closeMenu}>FAQs</a>
+                        <a href="#contact" onClick={closeMenu}>Contact Us</a>
+                    </motion.nav>
                 </header>
 
                 <div className="landing-hero-content">
-                    <h1>One upload transforms every moment into lasting memories.</h1>
-                    <p>
+                    <motion.h1
+                        initial={{ opacity: 0, y: 40 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, ease: 'easeOut' }}
+                    >
+                        One upload transforms every moment into lasting memories.
+                    </motion.h1>
+                    <motion.p
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
+                    >
                         Our AI-powered solution lets organizers share photos effortlessly {<br />} while attendees discover their best moments in seconds.
-                    </p>
-                    <div className="landing-hero-bottom-row">
+                    </motion.p>
+                    <motion.div
+                        className="landing-hero-bottom-row"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.4, ease: 'easeOut' }}
+                    >
                         <button className="cta-primary" onClick={() => navigate('/organizer/login')}>Organize Event</button>
                         <div className="landing-hero-socials">
                             <Facebook size={16} />
@@ -119,79 +259,127 @@ function LandingPage() {
                             <Youtube size={16} />
                             <Instagram size={16} />
                         </div>
-                    </div>
+                    </motion.div>
                 </div>
             </section>
 
             <section className="section section-light" id="features">
-                <h2 className="section-title">Made for Every Scale of Celebration</h2>
-                <div className="scale-grid">
+                <motion.h2 className="section-title" {...fadeInUp}>Made for Every Scale of Celebration</motion.h2>
+                <motion.div
+                    className="scale-grid"
+                    variants={staggerContainer}
+                    initial="initial"
+                    whileInView="whileInView"
+                    viewport={{ once: true }}
+                >
                     {scaleCards.map(({ icon: Icon, title, desc }) => (
-                        <article className="scale-card" key={title}>
+                        <motion.article className="scale-card" key={title} variants={fadeInUp}>
                             <Icon className="scale-icon" size={20} />
                             <h3>{title}</h3>
                             <p>{desc}</p>
-                        </article>
+                        </motion.article>
                     ))}
-                </div>
+                </motion.div>
 
-                <div className="action-row">
+                <motion.div
+                    className="action-row"
+                    {...fadeInUp}
+                    transition={{ delay: 0.3 }}
+                >
                     <button className="action-btn action-btn-create"><Plus size={18} /> Create</button>
                     <button className="action-btn"><Link2 size={18} /> Generate Access &amp; Share</button>
                     <button className="action-btn"><Upload size={18} /> Upload</button>
                     <button className="action-btn"><Image size={18} /> View Gallery</button>
-                </div>
+                </motion.div>
 
                 <div className="setup-grid">
-                    <div className="setup-image-box">
+                    <motion.div className="setup-image-box" {...slideInLeft}>
                         <img
                             src={EventPhotographers}
                             alt="Event photographers"
                         />
                         <h3>Set up your Event in minutes.</h3>
                         <p>Set-up your Event page in minutes, no tech skills required.</p>
-                    </div>
-                    <form className="event-form" onSubmit={(e) => e.preventDefault()}>
-                        <label>Event Name<input type="text" placeholder="" /></label>
-                        <label>Date<input type="date" /></label>
-                        <label>Time<input type="time" /></label>
-                        <label>Venue / Location<select><option> </option></select></label>
-                        <label>Occasion Type<select><option> </option></select></label>
-                    </form>
+                    </motion.div>
+                    <motion.form
+                        className="event-form"
+                        onSubmit={(e) => e.preventDefault()}
+                        onClick={handleInteraction}
+                        {...slideInRight}
+                    >
+                        <div className="event-form-inner">
+                            <label>Event Name<input type="text" readOnly placeholder="" onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                            <label>Date<input type="date" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                            <label>Time<input type="time" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                            <label>Venue / Location<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
+                            <label>Occasion Type<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
+                            
+                            <AnimatePresence>
+                                {showLoginHint && (
+                                    <motion.div 
+                                        className="form-login-hint"
+                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    >
+                                        Please login as a Organizer or contact the team from the form below!
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    </motion.form>
                 </div>
             </section>
 
             <section className="section section-orange">
-                <h2 className="section-title white">The Ultimate Event Photo {<br />} Sharing Experience</h2>
-                <div className="orange-grid">
+                <motion.h2 className="section-title white" {...fadeInUp}>The Ultimate Event Photo {<br />} Sharing Experience</motion.h2>
+                <motion.div
+                    className="orange-grid"
+                    variants={staggerContainer}
+                    initial="initial"
+                    whileInView="whileInView"
+                    viewport={{ once: true }}
+                >
                     {orangeCards.map(({ icon: Icon, title, desc }) => (
-                        <article className="orange-card" key={title}>
+                        <motion.article className="orange-card" key={title} variants={fadeInUp}>
                             <Icon size={20} />
                             <h3>{title}</h3>
                             <p>{desc}</p>
-                        </article>
+                        </motion.article>
                     ))}
-                </div>
+                </motion.div>
             </section>
 
             <section className="section section-light" id="how-it-works">
-                <h2 className="section-title">How Guests Get Their Photos ?</h2>
-                <div className="flow-grid">
+                <motion.h2 className="section-title" {...fadeInUp}>How Guests Get Their Photos ?</motion.h2>
+                <motion.div
+                    className="flow-grid"
+                    variants={staggerContainer}
+                    initial="initial"
+                    whileInView="whileInView"
+                    viewport={{ once: true }}
+                >
                     {guestFlow.map(({ icon: Icon, title, desc }) => (
-                        <article className="flow-card" key={title}>
+                        <motion.article className="flow-card" key={title} variants={fadeInUp}>
                             <Icon size={20} />
                             <h3>{title}</h3>
                             <p>{desc}</p>
-                        </article>
+                        </motion.article>
                     ))}
-                </div>
+                </motion.div>
             </section>
 
             <section className="section section-light" id="testimonials">
-                <h2 className="section-title">Hear from our Users</h2>
-                <div className="testimonial-grid">
+                <motion.h2 className="section-title" {...fadeInUp}>Hear from our Users</motion.h2>
+                <motion.div
+                    className="testimonial-grid"
+                    variants={staggerContainer}
+                    initial="initial"
+                    whileInView="whileInView"
+                    viewport={{ once: true }}
+                >
                     {testimonials.map((item) => (
-                        <article className="testimonial" key={item.name}>
+                        <motion.article className="testimonial" key={item.name} variants={fadeInUp}>
                             <img src={item.img} alt={item.name} />
                             <h3>{item.name}</h3>
                             <p className="role">{item.role}</p>
@@ -203,50 +391,84 @@ function LandingPage() {
                                 ))}
                             </div>
                             <p className="testimonial-quote">{item.quote}</p>
-                        </article>
+                        </motion.article>
                     ))}
-                </div>
+                </motion.div>
             </section>
 
             <section className="section section-orange" id="faq">
-                <h2 className="section-title white">Frequently Asked Questions</h2>
-                <div className="faq-grid">
-                    {faqs.map((question) => (
-                        <details key={question} className="faq-item">
+                <motion.h2 className="section-title white" {...fadeInUp}>Frequently Asked Questions</motion.h2>
+                <motion.div
+                    className="faq-grid"
+                    variants={staggerContainer}
+                    initial="initial"
+                    whileInView="whileInView"
+                    viewport={{ once: true }}
+                >
+                    {faqs.map(({ question, answer }) => (
+                        <motion.details key={question} className="faq-item" variants={fadeInUp}>
                             <summary>
                                 <span>{question}</span>
                                 <ChevronDown size={16} />
                             </summary>
-                            <p>
-                                We tune the workflow for high accuracy and fast delivery. You can configure event-level rules from the organizer panel.
-                            </p>
-                        </details>
+                            <p>{answer}</p>
+                        </motion.details>
                     ))}
-                </div>
+                </motion.div>
             </section>
 
             <section className="section section-light" id="contact">
-                <h2 className="section-title">Contact Us</h2>
+                <motion.h2 className="section-title" {...fadeInUp}>Contact Us</motion.h2>
                 <div className="contact-grid">
-                    <img
+                    <motion.img
                         className="contact-image"
                         src={ContactUsPhoto}
                         alt="Contact representative"
+                        {...slideInLeft}
                     />
-                    <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
+                    <motion.form
+                        className="contact-form"
+                        onSubmit={handleContactSubmit}
+                        {...slideInRight}
+                    >
                         <h3>Get in touch</h3>
                         <p>We'd love to hear from you!</p>
-                        <label>Name<input type="text" placeholder="Your full name" /></label>
-                        <label>Your email<input type="email" placeholder="Your email address" /></label>
-                        <label>Your message<textarea rows="5" placeholder="Your message here" /></label>
-                        <button type="submit" className="cta-primary">Submit</button>
-                    </form>
+                        <label>Name<input type="text" name="name" value={contactData.name} onChange={handleContactChange} required placeholder="Your full name" /></label>
+                        <label>Your email<input type="email" name="email" value={contactData.email} onChange={handleContactChange} required placeholder="Your email address" /></label>
+                        <label>Your message<textarea name="message" value={contactData.message} onChange={handleContactChange} required rows="5" placeholder="Your message here" /></label>
+                        <button type="submit" className="cta-primary" disabled={contactStatus === 'sending'}>
+                            {contactStatus === 'sending' ? 'Sending...' : 'Submit'}
+                        </button>
+                        
+                        <AnimatePresence>
+                            {contactStatus === 'success' && (
+                                <motion.p 
+                                    className="contact-feedback success"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0 }}
+                                >
+                                    Message sent successfully!
+                                </motion.p>
+                            )}
+                            {contactStatus === 'error' && (
+                                <motion.p 
+                                    className="contact-feedback error"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0 }}
+                                >
+                                    Failed to send message. Please try again.
+                                </motion.p>
+                            )}
+                        </AnimatePresence>
+                    </motion.form>
                 </div>
             </section>
 
             <footer className="landing-footer">
                 <div className="footer-grid">
-                    <div>
+                    <motion.div {...fadeInUp}>
                         <img src={Logo} alt="Logo" className="footer-logo-img" style={{ width: '120px', marginBottom: '1rem' }} />
                         <p>Smart AI photo sharing for events, with secure attendee access and fast delivery.</p>
                         <div className="footer-socials">
@@ -255,28 +477,28 @@ function LandingPage() {
                             <Youtube size={15} />
                             <Instagram size={15} />
                         </div>
-                    </div>
-                    <div>
+                    </motion.div>
+                    <motion.div {...fadeInUp} transition={{ delay: 0.1 }}>
                         <h4>FOR ORGANIZERS</h4>
                         <a href="#">Birthdays</a>
                         <a href="#">Weddings</a>
                         <a href="#">Corporate Events</a>
                         <a href="#">Convocations</a>
                         <a href="#">Award Ceremonies</a>
-                    </div>
-                    <div>
+                    </motion.div>
+                    <motion.div {...fadeInUp} transition={{ delay: 0.2 }}>
                         <h4>QUICK LINKS</h4>
                         <a href="/create">Create Event</a>
                         <a href="#">How It Works</a>
                         <a href="#">Contact Us</a>
-                    </div>
-                    <div>
+                    </motion.div>
+                    <motion.div {...fadeInUp} transition={{ delay: 0.3 }}>
                         <h4>SUPPORT</h4>
                         <a href="#">Help Center</a>
                         <a href="#">FAQ</a>
                         <a href="#">Terms &amp; Condition</a>
                         <a href="#">Privacy Policy</a>
-                    </div>
+                    </motion.div>
                 </div>
             </footer>
             <div className="copyright">© 2026 Global PVT Ltd. All rights reserved worldwide.</div>
@@ -285,3 +507,4 @@ function LandingPage() {
 }
 
 export default LandingPage;
+

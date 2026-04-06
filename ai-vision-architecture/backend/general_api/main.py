@@ -15,7 +15,7 @@ if backend_dir not in sys.path:
 # Disable albumentations version check to prevent timeout warnings
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 
-from general_api.routers import auth, events, photos, organizer, photographer
+from general_api.routers import auth, events, photos, organizer, photographer, contact
 from general_api.routers import attendees as general_attendees
 from general_api.routers import clustering as general_clustering
 from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
@@ -117,6 +117,26 @@ def startup_db_migration():
                 execute_update_safely("CREATE INDEX IF NOT EXISTS idx_upload_jobs_attendee_id ON upload_jobs(attendee_id)")
                 logger.info("Successfully added attendee_id to upload_jobs.")
 
+        # Transactions table
+        if not _table_exists('transactions'):
+            logger.info("transactions table missing. Creating it...")
+            execute_update_safely("""
+                CREATE TABLE IF NOT EXISTS transactions (
+                    id SERIAL PRIMARY KEY,
+                    event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+                    amount VARCHAR(50),
+                    billing_email VARCHAR(255),
+                    billing_name VARCHAR(255),
+                    street_address TEXT,
+                    city VARCHAR(100),
+                    state VARCHAR(50),
+                    pincode VARCHAR(20),
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            execute_update_safely("CREATE INDEX IF NOT EXISTS idx_transactions_event_id ON transactions(event_id)")
+            logger.info("Successfully created transactions table.")
+
         logger.info("Schema checks completed.")
     except Exception as e:
         logger.error(f"Auto-migration failed: {e}")
@@ -129,6 +149,7 @@ app.include_router(general_attendees.router)
 app.include_router(general_clustering.router)
 app.include_router(organizer.router)
 app.include_router(photographer.router)
+app.include_router(contact.router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):

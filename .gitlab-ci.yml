@@ -214,7 +214,7 @@ deploy_ai_api_ec2:
       - ai-vision-architecture/backend/package*.json
       - ai-vision-architecture/backend/config.py
       - ai-vision-architecture/backend/database.py
-
+      - ai-vision-architecture/backend/ai_api/services/**/*
   before_script:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
@@ -256,7 +256,7 @@ deploy_ai_api_ec2:
 
       # ---- AI API ----
       echo "🏗 Building AI API image..."
-      docker build -t ai_api .
+      docker build --no-cache -t ai_api .
 
       echo "🛑 Stopping old AI API container..."
       docker stop photo-clustering-ai-api 2>/dev/null || true

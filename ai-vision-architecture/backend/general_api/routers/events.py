@@ -152,6 +152,18 @@ async def create_event(
         logger.error(f"Event creation failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/transactions/all")
+async def get_all_transactions():
+    """Get all transactions with event names"""
+    query = """
+        SELECT t.*, e.name as event_name
+        FROM transactions t
+        LEFT JOIN events e ON t.event_id = e.id
+        ORDER BY t.created_at DESC
+    """
+    results = execute_query(query)
+    return {"status": "success", "transactions": results}
+
 @router.get("/{event_id}")
 async def get_event_by_id(event_id: int):
     event = execute_query("SELECT * FROM events WHERE id = %s", (event_id,))
