@@ -12,7 +12,7 @@ class NotificationService:
             separator = "&" if "?" in event_link else "?"
             event_link = f"{event_link}{separator}email={email}"
             
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "photographer_notification.js")
+            script_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "photographer_notification.js")
             subject = f"Invitation: Photographer for {event_name}"
             result = subprocess.run(
                 ["node", script_path, email, subject, event_name, event_link],

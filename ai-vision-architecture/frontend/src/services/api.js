@@ -5,17 +5,7 @@
  *   - AI Processing API (port 5001) via /ai-api proxy
  */
 
-const getApiBase = () => {
-    if (typeof window !== 'undefined') {
-        const hostname = window.location.hostname;
-        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.')) {
-            return 'http://localhost:3001';
-        }
-    }
-    return 'https://api.digitalnexusai.com';
-};
-
-const API_BASE = getApiBase();
+const API_BASE = 'https://api.digitalnexusai.com';
 const AI_API_BASE = 'https://aiapi.digitalnexusai.com';
 
 // Helper function for API calls
@@ -99,6 +89,15 @@ export const eventAPI = {
 
         // Pass the current origin to generate correct QR links
         formData.append('registration_url_base', window.location.origin);
+
+        // Transaction/Billing details
+        if (eventData.billing_email) formData.append('billing_email', eventData.billing_email);
+        if (eventData.billing_name) formData.append('billing_name', eventData.billing_name || '');
+        if (eventData.street_address) formData.append('street_address', eventData.street_address || '');
+        if (eventData.city) formData.append('city', eventData.city || '');
+        if (eventData.state) formData.append('state', eventData.state || '');
+        if (eventData.pincode) formData.append('pincode', eventData.pincode || '');
+        if (eventData.amount) formData.append('amount', eventData.amount.toString() || '0');
 
         return apiCall('/events/create', {
             method: 'POST',
