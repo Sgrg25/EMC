@@ -5,7 +5,7 @@ stages:
 variables:
   AWS_DEFAULT_REGION: ap-south-1
 
-# ---------------- FRONTEND BUILD ---------------- #
+# ---------------- FRONTEND BUILD ----------------
 
 build_frontend:
   stage: build
@@ -23,7 +23,7 @@ build_frontend:
     paths:
       - ai-vision-architecture/frontend/dist
 
-# ---------------- FRONTEND DEPLOY (S3) ---------------- #
+# ---------------- FRONTEND DEPLOY (S3) ----------------
 
 deploy_to_s3:
   stage: deploy
@@ -40,17 +40,9 @@ deploy_to_s3:
   script:
     - aws s3 sync ai-vision-architecture/frontend/dist s3://photo-cluster-frontend
 
-# ---------------- BACKEND BUILD ---------------- #
-#
-# The general_api/Dockerfile expects this build context layout:
-#   ./package*.json        (Node deps for notification scripts)
-#   ./requirements.txt     (Python deps)
-#   ./Dockerfile
-#   ./general_api/         (source code as a Python package)
-#
-# We assemble this under backend_build/ from the repo structure.
+# ---------------- GENERAL API BUILD ----------------
 
-build_backend:
+build_general_api:
   stage: build
   image: alpine:latest
   only:
@@ -60,114 +52,89 @@ build_backend:
       - ai-vision-architecture/backend/general_api/**/*
       - ai-vision-architecture/backend/package*.json
   script:
-    - echo "📦 Assembling backend build context..."
-    - mkdir -p backend_build/general_api
+    - echo "📦 Preparing GENERAL API build context (flat)..."
+    - mkdir -p backend_build
+    - cp -r ai-vision-architecture/backend/general_api/* backend_build/
     - cp ai-vision-architecture/backend/package*.json backend_build/
     - cp ai-vision-architecture/backend/general_api/Dockerfile backend_build/
     - cp ai-vision-architecture/backend/general_api/schema.sql backend_build/init-db.sql
-    - cp -r ai-vision-architecture/backend/general_api/* backend_build/general_api/
-    # Shared modules that general_api imports from parent backend/
-    - cp ai-vision-architecture/backend/config.py backend_build/ 2>/dev/null || true
-    - cp ai-vision-architecture/backend/general_api/config.py backend_build/config.py 2>/dev/null || true
-    - cp ai-vision-architecture/backend/database.py backend_build/ 2>/dev/null || true
-    - cp ai-vision-architecture/backend/general_api/database.py backend_build/database.py 2>/dev/null || true
   artifacts:
     expire_in: 1 hour
     paths:
       - backend_build/
 
-# ---------------- BACKEND + DB DEPLOY (EC2) ---------------- #
+# ---------------- GENERAL API + DB DEPLOY (EC2 #1) ----------------
 
-deploy_backend_ec2:
+deploy_general_api_ec2:
   stage: deploy
   image: ubuntu:22.04
   dependencies:
-    - build_backend
-
+    - build_general_api
   only:
     refs:
       - main
     changes:
       - ai-vision-architecture/backend/general_api/**/*
       - ai-vision-architecture/backend/package*.json
-
   before_script:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
     - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
-
+    - ssh-keyscan -H $EC2_GENERAL_HOST >> ~/.ssh/known_hosts
   script:
-    - echo "🚀 Sending backend to EC2..."
-
-    # Upload build context to EC2
-    - ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
-    - scp -r backend_build/* $EC2_USER@$EC2_HOST:/home/ubuntu/general_api/
-
-    # Deploy DB + API containers on EC2
+    - echo "🚀 Deploying GENERAL API + DB..."
+    - ssh $EC2_USER@$EC2_GENERAL_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
+    - scp -r backend_build/* $EC2_USER@$EC2_GENERAL_HOST:/home/ubuntu/general_api/
     - |
-      ssh $EC2_USER@$EC2_HOST << EOF
+        ssh $EC2_USER@$EC2_GENERAL_HOST << EOF
+        set -e
+        cd /home/ubuntu/general_api
+      
+        echo "🐘 Starting DB..."
+        docker stop photo-clustering-db 2>/dev/null || true
+        docker rm photo-clustering-db 2>/dev/null || true
+      
+        docker run -d \
+          --name photo-clustering-db \
+          --network host \
+          -e POSTGRES_USER=postgres \
+          -e POSTGRES_PASSWORD=postgres \
+          -e POSTGRES_DB=digitalnexusai_emc_db \
+          -v photo-clustering-db-data:/var/lib/postgresql/data \
+          -v /home/ubuntu/general_api/init-db.sql:/docker-entrypoint-initdb.d/01-schema.sql \
+          --restart unless-stopped \
+          pgvector/pgvector:pg17
+      
+        echo "🏗 Building GENERAL API..."
+        docker build -t general_api .
+      
+        docker stop photo-clustering-general-api 2>/dev/null || true
+        docker rm photo-clustering-general-api 2>/dev/null || true
+      
+        echo "🚀 Starting GENERAL API..."
+        docker run -d \
+          --name photo-clustering-general-api \
+          --network host \
+          -e DB_HOST=127.0.0.1 \
+          -e DB_PORT=5432 \
+          -e DB_USER=postgres \
+          -e DB_PASSWORD=postgres \
+          -e DB_NAME=digitalnexusai_emc_db \
+          -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+          -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+          -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
+          -v photo-clustering-uploads:/app/uploads \
+          -v photo-clustering-downloads:/app/downloads \
+          -v photo-clustering-banners:/app/banners \
+          --restart unless-stopped \
+          general_api
+      
+        echo "✅ GENERAL API deployed."
+        EOF
 
-      set -e
-
-      cd /home/ubuntu/general_api
-
-      # ---- Database ----
-      echo "🐘 Starting database container..."
-      docker stop photo-clustering-db 2>/dev/null || true
-      docker rm photo-clustering-db 2>/dev/null || true
-
-      docker run -d \
-        --name photo-clustering-db \
-        --network host \
-        -e POSTGRES_USER=postgres \
-        -e POSTGRES_PASSWORD=postgres \
-        -e POSTGRES_DB=digitalnexusai_emc_db \
-        -v photo-clustering-db-data:/var/lib/postgresql/data \
-        -v /home/ubuntu/general_api/init-db.sql:/docker-entrypoint-initdb.d/01-schema.sql \
-        --restart unless-stopped \
-        pgvector/pgvector:pg17
-
-      # ---- General API ----
-      echo "🏗 Building General API image..."
-      docker build -t general_api .
-
-      echo "🛑 Stopping old API container..."
-      docker stop photo-clustering-general-api 2>/dev/null || true
-      docker rm photo-clustering-general-api 2>/dev/null || true
-
-      echo "🚀 Starting new API container..."
-      docker run -d \
-        --name photo-clustering-general-api \
-        --network host \
-        -e DB_HOST=127.0.0.1 \
-        -e DB_PORT=5432 \
-        -e DB_USER=postgres \
-        -e DB_PASSWORD=postgres \
-        -e DB_NAME=digitalnexusai_emc_db \
-        -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
-        -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
-        -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
-        -v photo-clustering-uploads:/app/uploads \
-        -v photo-clustering-downloads:/app/downloads \
-        -v photo-clustering-banners:/app/banners \
-        --restart unless-stopped \
-        general_api
-
-      echo "✅ Backend and Database deployed successfully."
-
-      EOF
-
-# ---------------- AI API BUILD ---------------- #
-#
-# The ai_api/Dockerfile expects the full backend/ as build context:
-#   ./package*.json        (Node deps for notification scripts)
-#   ./ai_api/              (AI API source as a Python package)
-#   ./commons/             (shared utilities)
-#   ./services/            (shared services)
-#   ./config.py, database.py  (shared modules imported by ai_api)
+# ---------------- AI API BUILD ----------------
 
 build_ai_api:
   stage: build
@@ -178,117 +145,56 @@ build_ai_api:
     changes:
       - ai-vision-architecture/backend/ai_api/**/*
       - ai-vision-architecture/backend/package*.json
-      - ai-vision-architecture/backend/config.py
-      - ai-vision-architecture/backend/database.py
   script:
-    - echo "📦 Assembling AI API build context..."
-    - mkdir -p ai_api_build/ai_api
+    - echo "📦 Preparing AI API build context (flat)..."
+    - mkdir -p ai_api_build
+    - cp -r ai-vision-architecture/backend/ai_api/* ai_api_build/
     - cp ai-vision-architecture/backend/package*.json ai_api_build/
     - cp ai-vision-architecture/backend/ai_api/Dockerfile ai_api_build/
-    - cp -r ai-vision-architecture/backend/ai_api/* ai_api_build/ai_api/
-    # Shared modules that ai_api imports from parent backend/
-    - cp ai-vision-architecture/backend/config.py ai_api_build/ 2>/dev/null || true
-    - cp ai-vision-architecture/backend/ai_api/config.py ai_api_build/config.py 2>/dev/null || true
-    - cp ai-vision-architecture/backend/database.py ai_api_build/ 2>/dev/null || true
-    - cp ai-vision-architecture/backend/ai_api/database.py ai_api_build/database.py 2>/dev/null || true
-    - cp -r ai-vision-architecture/backend/commons ai_api_build/ 2>/dev/null || true
-    - cp -r ai-vision-architecture/backend/services ai_api_build/ 2>/dev/null || true
   artifacts:
     expire_in: 1 hour
     paths:
       - ai_api_build/
 
-# ---------------- AI API DEPLOY (EC2) ---------------- #
+# ---------------- AI API DEPLOY (EC2 #2) ----------------
 
 deploy_ai_api_ec2:
   stage: deploy
   image: ubuntu:22.04
   dependencies:
     - build_ai_api
-
   only:
     refs:
       - main
     changes:
       - ai-vision-architecture/backend/ai_api/**/*
-      - ai-vision-architecture/backend/package*.json
-      - ai-vision-architecture/backend/config.py
-      - ai-vision-architecture/backend/database.py
-      - ai-vision-architecture/backend/ai_api/services/**/*
   before_script:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
     - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
-
+    - ssh-keyscan -H $EC2_AI_HOST >> ~/.ssh/known_hosts
   script:
-    - echo "🚀 Sending AI API to EC2..."
-
-    # Upload build context to EC2
-    - ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/ai_api && mkdir -p /home/ubuntu/ai_api"
-    - scp -r ai_api_build/* $EC2_USER@$EC2_HOST:/home/ubuntu/ai_api/
-
-    # Deploy AI API container on EC2
+    - echo "🚀 Deploying AI API..."
+    - ssh $EC2_USER@$EC2_AI_HOST "rm -rf /home/ubuntu/ai_api && mkdir -p /home/ubuntu/ai_api"
+    - scp -r ai_api_build/* $EC2_USER@$EC2_AI_HOST:/home/ubuntu/ai_api/
     - |
-      ssh $EC2_USER@$EC2_HOST <<EOF
-
-      set -e
-
-      cd /home/ubuntu/ai_api
-
-      # ---- Install NVIDIA Container Toolkit if missing ----
-      if ! command -v nvidia-container-runtime &>/dev/null; then
-        echo "📦 NVIDIA Container Toolkit not found. Installing..."
-        curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
-        curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
-          sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
-          sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
-        sudo apt-get update -y
-        sudo apt-get install -y nvidia-container-toolkit
-        sudo nvidia-ctk runtime configure --runtime=docker
-        sudo systemctl restart docker
-        echo "✅ NVIDIA Container Toolkit installed."
-      else
-        echo "✅ NVIDIA Container Toolkit already present."
-      fi
-
-      # ---- AI API ----
-      echo "🏗 Building AI API image..."
-      docker build --no-cache -t ai_api .
-
-      echo "🛑 Stopping old AI API container..."
-      docker stop photo-clustering-ai-api 2>/dev/null || true
-      docker rm photo-clustering-ai-api 2>/dev/null || true
-
-      # Try GPU first, fall back to CPU if it fails
-      echo "🚀 Starting AI API container (attempting GPU)..."
-      docker run -d \
-        --name photo-clustering-ai-api \
-        --network host \
-        --gpus all \
-        -e DB_HOST=127.0.0.1 \
-        -e DB_PORT=5432 \
-        -e DB_USER=postgres \
-        -e DB_PASSWORD=postgres \
-        -e DB_NAME=digitalnexusai_emc_db \
-        -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
-        -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
-        -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
-        -v photo-clustering-uploads:/app/uploads \
-        -v photo-clustering-downloads:/app/downloads \
-        -v photo-clustering-banners:/app/banners \
-        -v photo-clustering-embeddings:/app/embeddings \
-        --restart unless-stopped \
-        ai_api \
-      && echo "✅ AI API deployed with GPU on port 5001." \
-      || {
-        echo "⚠️ GPU launch failed. Falling back to CPU-only..."
+        ssh $EC2_USER@$EC2_AI_HOST << EOF
+        set -e
+        cd /home/ubuntu/ai_api
+      
+        echo "🏗 Building AI API..."
+        docker build --no-cache -t ai_api .
+      
+        docker stop photo-clustering-ai-api 2>/dev/null || true
         docker rm photo-clustering-ai-api 2>/dev/null || true
+      
+        echo "🚀 Starting AI API (GPU if available)..."
         docker run -d \
           --name photo-clustering-ai-api \
           --network host \
+          --gpus all \
           -e DB_HOST=127.0.0.1 \
           -e DB_PORT=5432 \
           -e DB_USER=postgres \
@@ -302,8 +208,28 @@ deploy_ai_api_ec2:
           -v photo-clustering-banners:/app/banners \
           -v photo-clustering-embeddings:/app/embeddings \
           --restart unless-stopped \
-          ai_api
-        echo "✅ AI API deployed (CPU-only) on port 5001."
-      }
-
-      EOF
+          ai_api \
+        || {
+          echo "⚠️ GPU failed, fallback to CPU..."
+          docker rm photo-clustering-ai-api 2>/dev/null || true
+          docker run -d \
+            --name photo-clustering-ai-api \
+            --network host \
+            -e DB_HOST=127.0.0.1 \
+            -e DB_PORT=5432 \
+            -e DB_USER=postgres \
+            -e DB_PASSWORD=postgres \
+            -e DB_NAME=digitalnexusai_emc_db \
+            -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+            -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+            -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
+            -v photo-clustering-uploads:/app/uploads \
+            -v photo-clustering-downloads:/app/downloads \
+            -v photo-clustering-banners:/app/banners \
+            -v photo-clustering-embeddings:/app/embeddings \
+            --restart unless-stopped \
+            ai_api
+        }
+      
+        echo "✅ AI API deployed."
+        EOF

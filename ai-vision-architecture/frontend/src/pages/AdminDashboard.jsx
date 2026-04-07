@@ -1,18 +1,16 @@
 import React, { useState, useRef } from 'react';
 import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-    Plus, Settings, UserPlus, Image as ImageIcon, Share2, XCircle, Download,
-    Calendar, MapPin, Users, Aperture, ChevronRight, Upload, Play, CheckCircle, Grid, Cpu, Activity, Mail, Trash2, User, Key, ArrowLeft, FolderOpen, UploadCloud, Eye, Clock, X,
-    Link as LinkIcon, BarChart2, CircleDot, ExternalLink, Globe, Smartphone, Instagram, Home, DollarSign
+    Calendar, MapPin, Plus, ChevronRight, Lock,
+    Image as ImageIcon, Users, Home, Settings,
+    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List, Trash2, Clock, DollarSign, CircleDot, User, Mail, X, Eye, EyeOff
 } from 'lucide-react';
 import '../landing.css';
-import HeroBackground from '../components/landing/HeroBackground';
-import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI, transactionAPI } from '../services/api';
+import { organizerAPI, eventAPI, transactionAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import AILoader from '../components/ui/AILoader';
+import { getEventCover } from '../utils/eventConstants';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import { validateEmail, validateEmailList } from '../utils/validation';
 
@@ -104,38 +102,13 @@ const StatBadge = ({ icon: Icon, label, value }) => (
 );
 
 const AdminDashboard = () => {
-    const { eventId } = useParams();
     const navigate = useNavigate();
-    const location = useLocation();
-    const [user, setUser] = useState(null);
-    const [events, setEvents] = useState([]);
-    const [activeEvent, setActiveEvent] = useState(null);
-    const [stats, setStats] = useState({ guests: 0, photos: 0, processed: 0 });
-    const [processingStatus, setProcessingStatus] = useState("idle");
-
-    // Training State
-    const [isTraining, setIsTraining] = useState(false);
-    const [trainingMetrics, setTrainingMetrics] = useState({
-        total_photos: 0,
-        total_faces: 0,
-        unique_identities: 0,
-        photos_processed: 0,
-        attendee_count: 0,
-        photographer_count: 0,
-        event_status: 'active',
-        training_in_progress: false,
-        completion_status: '0%'
-    });
-
-    // Upload State
-    const [isUploading, setIsUploading] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [uploadHistory, setUploadHistory] = useState([]);
-    const [uploadStats, setUploadStats] = useState({ totalFiles: 0, uploadedFiles: 0 });
-    const [isDragging, setIsDragging] = useState(false);
-    const fileInputRef = useRef(null);
-    const folderInputRef = useRef(null);
     const { addToast } = useToast();
+    const [loading, setLoading] = useState(true);
+    const [events, setEvents] = useState([]);
+    const [viewMode, setViewMode] = useState('grid'); // grid, list
+    const [filterStatus, setFilterStatus] = useState('all'); // all, active, completed
+    const [hoverFilter, setHoverFilter] = useState(null);
 
     // Transaction State
     const [showTransactionsModal, setShowTransactionsModal] = useState(false);
@@ -159,472 +132,249 @@ const AdminDashboard = () => {
         }
     };
 
-    // Force white background for dashboard — overrides dark body from index.css
-    React.useEffect(() => {
-        const prevBg = document.body.style.backgroundColor;
-        document.body.style.backgroundColor = '#FFFFFF';
-        return () => { document.body.style.backgroundColor = prevBg; };
-    }, []);
+    // Modal State
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [eventToDelete, setEventToDelete] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
-    React.useEffect(() => {
+    // View Organizers State
+    const [showOrganizersModal, setShowOrganizersModal] = useState(false);
+    const [organizers, setOrganizers] = useState([]);
+    const [loadingOrganizers, setLoadingOrganizers] = useState(false);
 
-        const storedUser = localStorage.getItem('organizer_user');
-        if (storedUser) {
-            const userData = JSON.parse(storedUser);
-            setUser(userData);
-            loadEvents(userData.id);
-        } else {
-            navigate(`/organizer/login?redirect=${encodeURIComponent(location.pathname)}`);
-        }
-    }, [eventId, navigate, location.pathname]);
-
-    const loadEvents = async (userId) => {
+    const fetchOrganizers = async () => {
+        setLoadingOrganizers(true);
         try {
-            const result = await organizerAPI.getEvents(userId);
-            if (result && result.status === 'success' && result.events.length > 0) {
-                const resultEvents = result.events;
-                setEvents(resultEvents);
-
-                let targetEvent = null;
-                if (eventId) {
-                    targetEvent = resultEvents.find(e => e.id.toString() === eventId.toString());
-                }
-                if (!targetEvent) targetEvent = resultEvents[0];
-                setActiveEvent(targetEvent);
-
-                setStats({
-                    guests: targetEvent.attendee_count || targetEvent.attendees || 0,
-                    photos: targetEvent.photo_count || targetEvent.total_photos || 0,
-                    processed: (targetEvent.photo_count || targetEvent.total_photos || 0) > 0 ? Math.floor(Math.random() * 20 + 80) : 0
-                });
+            const result = await organizerAPI.getAllOrganizers();
+            if (result.status === 'success') {
+                setOrganizers(result.organizers || []);
             } else {
-                setEvents([]);
-                setActiveEvent(null);
+                addToast('Failed to load organizers.', 'error');
             }
         } catch (error) {
-            console.error("Failed to load events", error);
-            setEvents([]);
-            setActiveEvent(null);
+            console.error("Failed to load organizers", error);
+            addToast('Error fetching organizers.', 'error');
+        } finally {
+            setLoadingOrganizers(false);
         }
     };
 
-    // Poll for metrics
-    React.useEffect(() => {
-        if (!activeEvent) return;
+    // Add Organizer State
+    const [showAddOrganizerModal, setShowAddOrganizerModal] = useState(false);
+    const [isAddingOrganizer, setIsAddingOrganizer] = useState(false);
+    const [newOrganizer, setNewOrganizer] = useState({ name: '', organization: '', email: '', password: '' });
+    const [showPassword, setShowPassword] = useState(false);
 
-        const fetchMetrics = async () => {
+    const handleCreateOrganizer = async (e) => {
+        e.preventDefault();
+        setIsAddingOrganizer(true);
+        try {
+            const data = {
+                ...newOrganizer,
+                role: 'organizer'
+            };
+            await organizerAPI.register(data);
+            addToast('Organizer created successfully!', 'success');
+            setShowAddOrganizerModal(false);
+            setNewOrganizer({ name: '', organization: '', email: '', password: '' });
+        } catch (error) {
+            console.error('Failed to create organizer', error);
+            addToast(error.message || 'Failed to create organizer', 'error');
+        } finally {
+            setIsAddingOrganizer(false);
+        }
+    };
+    useEffect(() => {
+        const loadEvents = async () => {
             try {
-                const metrics = await trainingAPI.getMetrics(activeEvent.id);
-                const eventAttendees = activeEvent.attendee_count || activeEvent.attendees || 0;
-                const eventPhotographers = activeEvent.photographer_count || 0;
-
-                setTrainingMetrics(prev => ({
-                    ...prev,
-                    total_photos: metrics?.total_photos ?? prev.total_photos,
-                    total_faces: metrics?.total_faces ?? prev.total_faces,
-                    unique_identities: metrics?.unique_identities ?? prev.unique_identities,
-                    photos_processed: metrics?.unique_identities ?? 0,
-                    attendee_count: eventAttendees,
-                    photographer_count: eventPhotographers,
-                    event_status: activeEvent.status || 'active',
-                    training_in_progress: metrics?.training_in_progress || false,
-                    completion_status: metrics?.completion_status || '0%'
-                }));
-
-                setIsTraining(metrics?.training_in_progress || false);
-                setProcessingStatus(metrics?.training_in_progress ? "processing" : "idle");
-
-                setStats({
-                    guests: eventAttendees,
-                    photos: metrics?.total_photos || activeEvent.total_photos || 0,
-                    photographers: eventPhotographers,
-                    processed: metrics?.unique_identities || 0
-                });
-
-                // Fetch upload history
-                try {
-                    const history = await photoAPI.getUploadHistory(activeEvent.id);
-                    if (history && history.uploads) {
-                        setUploadHistory(history.uploads);
-                    }
-                } catch (e) {
-                    console.error("Failed to fetch upload history", e);
+                // Get user from localStorage
+                const userStr = localStorage.getItem('organizer_user');
+                if (!userStr) {
+                    // User not logged in, redirect to login
+                    addToast('Please log in to view your events', 'error');
+                    navigate('/organizer/login');
+                    return;
                 }
-            } catch (error) {
-                console.error('Error fetching metrics:', error);
+
+                const user = JSON.parse(userStr);
+                if (!user.id) {
+                    addToast('Invalid session. Please log in again.', 'error');
+                    navigate('/organizer/login');
+                    return;
+                }
+
+                // Fetch real events from API
+                const result = await organizerAPI.getEvents(user.id);
+
+                if (result && result.status === 'success' && result.events) {
+                    // Map backend fields to frontend expected format
+                    const mappedEvents = result.events.map((event, idx) => ({
+                        id: event.id,
+                        event_id: event.event_id,
+                        name: event.name,
+                        date: event.date,
+                        location: event.location,
+                        status: event.status || 'active',
+                        total_photos: event.photo_count || 0,
+                        processed_photos: event.face_count || 0, // faces detected = processed
+                        attendees: event.attendee_count || 0,
+                        cover_image: event.cover_image || getEventCover(event.id)
+                    }));
+                    setEvents(mappedEvents);
+                } else {
+                    setEvents([]);
+                }
+                setLoading(false);
+            } catch (err) {
+                setLoading(false);
             }
         };
 
-        fetchMetrics();
-        const interval = setInterval(fetchMetrics, 5000);
-        return () => clearInterval(interval);
-    }, [activeEvent]);
+        loadEvents();
+    }, []);
 
-    const handleViewClusters = () => {
-        if (!activeEvent) return;
-        navigate(`/clusters/${activeEvent.id}`);
+    const initiateDeleteEvent = (e, event) => {
+        e.stopPropagation();
+        setEventToDelete(event);
+        setIsDeleteModalOpen(true);
     };
 
-    const formatActivityTime = (timestamp) => {
-        if (!timestamp) return 'Just now';
+    const confirmDeleteEvent = async () => {
+        if (!eventToDelete) return;
 
-        let timeString = timestamp;
-        if (typeof timeString === 'string' && !timeString.endsWith('Z') && !timeString.includes('+')) {
-            timeString = timeString.replace(' ', 'T') + 'Z';
-        }
-
-        const now = new Date();
-        const then = new Date(timeString);
-        const diffInMinutes = Math.floor((now - then) / (1000 * 60));
-
-        if (diffInMinutes < 1 || isNaN(diffInMinutes)) return 'Just now';
-        if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-        if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
-        return then.toLocaleDateString();
-    };
-
-    const handleRunAI = () => {
-        if (!activeEvent) return;
-        navigate(`/photo-clustering?eventId=${activeEvent.id}`);
-    };
-
-    const handleNavigateUpload = () => {
-        if (!activeEvent) return;
-        navigate(`/photographer/event/${activeEvent.id}`);
-    };
-
-    const handleQuickUpload = () => {
-        fileInputRef.current?.click();
-    };
-
-    const handleFileSelect = async (e, isFolder = false) => {
-        const rawFiles = e.target.files;
-        if (!rawFiles?.length || !activeEvent) return;
-
-        const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
-        const validFiles = Array.from(rawFiles).filter(file => {
-            const lowerName = file.name.toLowerCase();
-            return allowedExtensions.some(ext => lowerName.endsWith(ext));
-        });
-
-        if (validFiles.length === 0) {
-            addToast('No valid images. Allowed: .jpg, .jpeg, .png, .webp', 'error');
-            return;
-        }
-
-        setIsUploading(true);
-        setUploadProgress(0);
-        setUploadStats({ totalFiles: validFiles.length, uploadedFiles: 0 });
-
+        setIsDeleting(true);
         try {
-            const folderName = isFolder
-                ? validFiles[0]?.webkitRelativePath?.split('/')[0] || `Folder Upload`
-                : `Upload_${new Date().toISOString().split('T')[0]}_${validFiles.length}`;
-
-            await photoAPI.uploadFolder(
-                validFiles, folderName, activeEvent.id, user?.id?.toString(),
-                (percent) => {
-                    setUploadProgress(percent);
-                    setUploadStats(prev => ({
-                        ...prev,
-                        uploadedFiles: Math.floor((percent / 100) * validFiles.length)
-                    }));
-                }
-            );
-            loadEvents(user.id);
-            addToast(`Successfully uploaded ${validFiles.length} photos.`, 'success');
-        } catch (error) {
-            addToast(`Upload Failed: ${error.message}`, 'error');
+            await eventAPI.delete(eventToDelete.id);
+            setEvents(events.filter(event => event.id !== eventToDelete.id));
+            addToast('Event deleted successfully', 'success');
+            setIsDeleteModalOpen(false);
+            setEventToDelete(null);
+        } catch (err) {
+            console.error("Failed to delete event:", err);
+            addToast('Failed to delete event', 'error');
         } finally {
-            setIsUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            if (folderInputRef.current) folderInputRef.current.value = '';
+            setIsDeleting(false);
         }
     };
 
-    const handleDrop = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        const files = e.dataTransfer?.files;
-        if (files?.length) {
-            handleFileSelect({ target: { files } }, false);
-        }
+    const cancelDeleteEvent = () => {
+        setIsDeleteModalOpen(false);
+        setEventToDelete(null);
     };
 
-    const handleDragOver = (e) => {
-        e.preventDefault();
-        setIsDragging(true);
-    };
-
-    const handleDragLeave = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-    };
-
-    // Share Modal State
-    const [showShareModal, setShowShareModal] = useState(false);
-    const [selectedEventForQR, setSelectedEventForQR] = useState(null);
-    const [inviteEmails, setInviteEmails] = useState('');
-    const [isSendingInvites, setIsSendingInvites] = useState(false);
-
-    // Staff Modal State
-    const [showStaffModal, setShowStaffModal] = useState(false);
-    const [assignedPhotographers, setAssignedPhotographers] = useState([]);
-    const [availablePhotographers, setAvailablePhotographers] = useState([]);
-    const [loadingStaff, setLoadingStaff] = useState(false);
-    const [activeStaffTab, setActiveStaffTab] = useState('assigned');
-    const [newPhotographerData, setNewPhotographerData] = useState({ name: '', email: '', password: '' });
-    const [isCreatingPhotographer, setIsCreatingPhotographer] = useState(false);
-
-    // Settings Modal State
-    const [showSettingsModal, setShowSettingsModal] = useState(false);
-
-    // Attendees Modal State
-    const [showAttendeesModal, setShowAttendeesModal] = useState(false);
-    const [attendeesList, setAttendeesList] = useState([]);
-    const [loadingAttendees, setLoadingAttendees] = useState(false);
-
-    const fetchAttendees = async () => {
-        if (!activeEvent) return;
-        setLoadingAttendees(true);
-        try {
-            const result = await attendeeAPI.getByEvent(activeEvent.id);
-            setAttendeesList(result.attendees || []);
-        } catch (error) {
-            addToast('Failed to load attendees.', 'error');
-            setAttendeesList([]);
-        } finally {
-            setLoadingAttendees(false);
-        }
-    };
-
-    // Confirmation Modal State
-    const [confirmationModal, setConfirmationModal] = useState({
-        isOpen: false,
-        title: '',
-        message: '',
-        onConfirm: () => { },
-        type: 'danger', // default
-        confirmText: 'Confirm'
+    const filteredEvents = events.filter(event => {
+        if (filterStatus === 'all') return true;
+        return event.status?.toLowerCase() === filterStatus;
     });
-    const [isConfirmProcessing, setIsConfirmProcessing] = useState(false);
 
-    const closeConfirmationModal = () => {
-        setConfirmationModal(current => ({ ...current, isOpen: false }));
-    };
-
-    const openConfirmationModal = ({ title, message, onConfirm, type = 'danger', confirmText = 'Confirm' }) => {
-        setConfirmationModal({
-            isOpen: true,
-            title,
-            message,
-            onConfirm,
-            type,
-            confirmText
-        });
-    };
-
-    const handleToggleStatus = async () => {
-        if (!activeEvent) return;
-        const newStatus = trainingMetrics.event_status === 'active' ? 'closed' : 'active';
-        try {
-            await organizerAPI.updateEventStatus(activeEvent.id, newStatus);
-            addToast(`Event is now ${newStatus.toUpperCase()}`, "success");
-            const metrics = await trainingAPI.getMetrics(activeEvent.id);
-            setTrainingMetrics(prev => ({ ...prev, event_status: newStatus }));
-        } catch (error) {
-            addToast(`Failed to update status: ${error.message}`, "error");
-        }
-    };
-
-    const handleDownload = () => {
-        if (!activeEvent) return;
-        addToast("Preparing download package...", "processing");
-        const downloadBase = '/api';
-        window.location.href = `${downloadBase}/events/${activeEvent.id}/download-zip`;
-    };
-
-    const fetchPhotographers = async () => {
-        if (!activeEvent) return;
-        setLoadingStaff(true);
-        try {
-            const result = await organizerAPI.getPhotographersByEvent(activeEvent.id);
-            if (result.status === 'success') {
-                setAssignedPhotographers(result.assigned || []);
-                setAvailablePhotographers(result.available || []);
-            } else {
-                setAssignedPhotographers([]);
-                setAvailablePhotographers([]);
-            }
-        } catch (error) {
-            setAssignedPhotographers([]);
-            setAvailablePhotographers([]);
-        } finally {
-            setLoadingStaff(false);
-        }
-    };
-
-    const handleRemovePhotographer = async (photographerId) => {
-        if (!activeEvent) return;
-
-        openConfirmationModal({
-            title: 'Remove Photographer',
-            message: 'Are you sure you want to remove this photographer from the event?',
-            type: 'danger',
-            confirmText: 'Remove',
-            onConfirm: async () => {
-                setIsConfirmProcessing(true);
-                try {
-                    const result = await organizerAPI.removePhotographerFromEvent(activeEvent.id, photographerId);
-                    if (result.status === 'success') {
-                        addToast('Photographer removed.', 'success');
-                        fetchPhotographers();
-                        closeConfirmationModal();
-                    } else {
-                        addToast(result.message || 'Failed to remove.', 'error');
-                    }
-                } catch (error) {
-                    addToast('Failed to remove.', 'error');
-                } finally {
-                    setIsConfirmProcessing(false);
+    return (
+        <div style={{
+            height: '100vh',
+            width: '100%',
+            backgroundColor: '#FFFFFF',
+            color: '#1E293B',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
+            position: 'relative'
+        }}>
+            <style>{`
+                @media (max-width: 768px) {
+                    .oe-top-header { padding: 1rem 1.25rem !important; }
+                    .oe-content-pad { padding: 1rem 1rem 1.5rem !important; }
+                    .oe-filter-header { flex-direction: column !important; align-items: flex-start !important; gap: 1rem !important; margin-bottom: 1.5rem !important; padding: 1rem !important; }
+                    .oe-filter-left { flex-direction: column !important; align-items: flex-start !important; gap: 0.75rem !important; }
+                    .oe-action-btns { width: 100% !important; justify-content: flex-start !important; flex-wrap: wrap !important; }
+                    .oe-stats-bar { flex-wrap: wrap !important; gap: 1.5rem !important; padding: 1rem !important; margin-bottom: 1.5rem !important; }
+                    .oe-grid { grid-template-columns: 1fr !important; }
                 }
-            }
-        });
-    };
-
-    const handleCreatePhotographer = async () => {
-        if (!newPhotographerData.name || !newPhotographerData.email || !newPhotographerData.password) {
-            addToast('Please fill in all fields.', 'error');
-            return;
-        }
-
-        if (!validateEmail(newPhotographerData.email)) {
-            addToast('Please enter a complete and valid email address.', 'error');
-            return;
-        }
-
-        setIsCreatingPhotographer(true);
-
-        try {
-            const result = await organizerAPI.createPhotographer(newPhotographerData);
-            if (result.status === 'success') {
-                addToast('Photographer created using email: ' + newPhotographerData.email, 'success');
-                // Auto assign newly created photographer
-                if (result.user_id) {
-                    await organizerAPI.assignPhotographerToEvent(activeEvent.id, result.user_id);
-                    addToast('Photographer assigned to event.', 'success');
+                @media (max-width: 480px) {
+                    .oe-action-btns button { flex: 1 !important; justify-content: center !important; }
                 }
-                setNewPhotographerData({ name: '', email: '', password: '' });
-                setActiveStaffTab('assigned');
-                fetchPhotographers();
-            } else {
-                addToast(result.message || 'Failed to create account.', 'error');
-            }
-        } catch (error) {
-            addToast(error.message || 'Failed to create account.', 'error');
-        } finally {
-            setIsCreatingPhotographer(false);
-        }
-    };
-
-    const handleAssignPhotographer = async (photographerId) => {
-        // ... kept inline to save space in next chunk?
-        // Actually I'll include it here.
-        // Wait, I missed it in the ReplacementContent above? 
-        // I will add it now.
-        if (!activeEvent) return;
-        try {
-            const result = await organizerAPI.assignPhotographerToEvent(activeEvent.id, photographerId);
-            if (result.status === 'success') {
-                addToast('Photographer assigned.', 'success');
-                fetchPhotographers();
-            } else {
-                addToast('Failed to assign.', 'error');
-            }
-        } catch (error) {
-            addToast('Failed to assign.', 'error');
-        }
-    };
-
-    const eventCover = activeEvent ? getEventCover(activeEvent.id) : null;
-
-    // Missing state for settings - adding it here to prevent errors
-    const [settings, setSettings] = useState({ organizationName: '' });
-    const [isSavingSettings, setIsSavingSettings] = useState(false);
-
-    const handleSaveSettings = async () => {
-        setIsSavingSettings(true);
-        // Simulate save
-        await new Promise(resolve => setTimeout(resolve, 800));
-        localStorage.setItem('organizer_settings', JSON.stringify(settings));
-        setIsSavingSettings(false);
-        setShowSettingsModal(false);
-        addToast('Settings saved successfully.', 'success');
-    };
-
-    // --- specialized components for the new layout ---
-
-    const MetricCard = ({ label, value, subtext, icon: Icon, trend, onAction, actionLabel }) => (
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
-                <Icon size={16} style={{ color: '#94A3B8' }} />
-            </div>
-            <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#1E293B' }}>{value}</div>
-            {subtext && <div style={{ fontSize: '0.85rem', color: trend === 'up' ? '#10B981' : '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
-                {trend === 'up' && <span style={{ fontSize: '1rem' }}>↑</span>} {subtext}
-                {onAction && actionLabel && (
-                    <button
-                        onClick={onAction}
+            `}</style>
+            {/* Top Most Header with Logo and Home */}
+            <header className="oe-top-header" style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '1.5rem 2.5rem',
+                backgroundColor: 'white',
+                zIndex: 20
+            }}>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <img
+                        src="/images/logo.png"
+                        alt="Logo"
                         style={{
-                            marginLeft: '0.5rem',
-                            padding: '0.2rem 0.6rem',
-                            fontSize: '0.75rem',
-                            fontWeight: '600',
-                            color: '#6366F1',
-                            background: '#EEF2FF',
-                            border: '1px solid #C7D2FE',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
+                            height: '45px',
+                            width: 'auto',
+                            objectFit: 'contain'
                         }}
-                        onMouseOver={(e) => { e.currentTarget.style.background = '#C7D2FE'; }}
-                        onMouseOut={(e) => { e.currentTarget.style.background = '#EEF2FF'; }}
-                    >
-                        <Eye size={12} /> {actionLabel}
-                    </button>
-                )}
-            </div>}
-        </div>
-    );
+                    />
+                </div>
+                <motion.button
+                    onClick={() => navigate('/')}
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.04 }}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        backgroundColor: '#F97316',
+                        color: 'white',
+                        padding: '0.6rem 1.25rem',
+                        borderRadius: '10px',
+                        border: 'none',
+                        fontWeight: '700',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer',
+                        boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2)'
+                    }}
+                >
+                    <Home size={18} /> Home
+                </motion.button>
+            </header>
+            <div className="oe-content-pad" style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                padding: '1.5rem 2.5rem 2.5rem',
+                overflowY: 'auto',
+                maxWidth: '100%',
+                position: 'relative',
+                zIndex: 1
+            }}>
 
-    const SettingsSection = () => (
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-            <h3 style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', marginBottom: '0.75rem' }}>Quick Actions</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <button onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: '8px', color: '#4F46E5', cursor: 'pointer', textAlign: 'left' }}>
-                    <Download size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>Download All Photos</span>
-                </button>
-                <button onClick={handleQuickUpload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <Upload size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Quick Upload</span>
-                </button>
-                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
-                <button onClick={() => { setShowStaffModal(true); fetchPhotographers(); }} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <UserPlus size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Manage Team</span>
-                </button>
-                <button onClick={() => setShowSettingsModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
-                    <Settings size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Event Settings</span>
-                </button>
-                <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
-                <button onClick={handleToggleStatus} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '8px', color: '#EF4444', cursor: 'pointer', textAlign: 'left' }}>
-                    <XCircle size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>{trainingMetrics.event_status === 'active' ? "End Event" : "Re-open Event"}</span>
-                </button>
-            </div>
-        </div>
-    );
+                {/* 1. Filter bar Header Card */}
+                <header className="oe-filter-header" style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '2rem',
+                    marginBottom: '3rem',
+                    backgroundColor: 'white',
+                    padding: '1.25rem 2rem',
+                    borderRadius: '16px',
+                    border: '1px solid #FED7AA',
+                    boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.04)'
+                }}>
+                    <div className="oe-filter-left" style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
+                        <div>
+                            <h1 style={{
+                                fontSize: '1.5rem',
+                                fontWeight: '800',
+                                color: '#1E293B',
+                                lineHeight: 1.2,
+                                margin: 0
+                            }}>
+                                My Events
+                            </h1>
+                            <p style={{ color: '#64748B', fontSize: '0.9rem', margin: '4px 0 0 0', fontWeight: '500' }}>
+                                {events.length} Total • {events.filter(e => e.status === 'active').length} Active
+                            </p>
+                        </div>
 
     return (
         <div style={{
@@ -666,807 +416,455 @@ const AdminDashboard = () => {
                     {(user?.username === 'superadmin' || user?.email === 'superadmin@emc.com') && (
                         <button
                             onClick={() => {
-                                setShowTransactionsModal(true);
-                                fetchTransactions();
+                                setShowOrganizersModal(true);
+                                fetchOrganizers();
                             }}
+                            whileTap={{ scale: 0.92 }}
                             style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                padding: '0.75rem 1.75rem',
+                                backgroundColor: '#F1F5F9',
+                                border: '1.5px solid #E2E8F0',
+                                borderRadius: '100px',
+                                color: '#475569',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#E2E8F0'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#F1F5F9'; }}
+                        >
+                            <Users size={18} />
+                            <span>View Organizers</span>
+                        </motion.button>
+                        <motion.button
+                            onClick={() => setShowAddOrganizerModal(true)}
+                            whileTap={{ scale: 0.92 }}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                padding: '0.75rem 1.75rem',
+                                backgroundColor: 'white',
+                                border: '1.5px solid #F97316',
+                                borderRadius: '100px',
+                                color: '#F97316',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FFF7ED'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; }}
+                        >
+                            <UserPlus size={18} />
+                            <span>Add Organizer</span>
+                        </motion.button>
+                        <motion.button
+                            onClick={() => navigate('/organizer/add-photographer')}
+                            whileTap={{ scale: 0.92 }}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                padding: '0.75rem 1.75rem',
+                                backgroundColor: 'white',
+                                border: '1.5px solid #F97316',
+                                borderRadius: '100px',
+                                color: '#F97316',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FFF7ED'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; }}
+                        >
+                            <UserPlus size={18} />
+                            <span>Add Photographer</span>
+                        </motion.button>
+                        <motion.button
+                            onClick={() => navigate('/create')}
+                            whileTap={{ scale: 0.92 }}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                padding: '0.75rem 1.75rem',
+                                backgroundColor: '#F97316',
+                                border: 'none',
+                                borderRadius: '100px',
+                                color: 'white',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)',
+                                transition: 'all 0.2s'
+                            }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#EA580C'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#F97316'; e.currentTarget.style.transform = 'translateY(0)'; }}
+                        >
+                            <Plus size={20} />
+                            <span>New Event</span>
+                        </motion.button>
+                        <motion.button
+                            onClick={() => { setShowTransactionsModal(true); fetchTransactions(); }}
+                            whileTap={{ scale: 0.92 }}
+                            style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                padding: '0.75rem 1.75rem',
+                                backgroundColor: '#10B981',
+                                border: 'none',
+                                borderRadius: '100px',
+                                color: 'white',
+                                fontWeight: '700',
+                                fontSize: '0.9rem',
+                                cursor: 'pointer',
+                                boxShadow: '0 10px 15px -3px rgba(16, 185, 129, 0.3)',
+                                transition: 'all 0.2s'
+                            }}
+                            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#059669'; }}
+                            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#10B981'; }}
+                        >
+                            <DollarSign size={20} />
+                            <span>Transactions</span>
+                        </motion.button>
+                    </div>
+                </header>
+
+                {/* Conditional Stats Bar for Active Tab */}
+                {filterStatus === 'active' && (
+                    <div className="oe-stats-bar" style={{
+                        display: 'flex',
+                        backgroundColor: 'white',
+                        padding: '1.25rem 2rem',
+                        borderRadius: '16px',
+                        border: '1px solid #FED7AA',
+                        marginBottom: '3rem',
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.04)',
+                        alignItems: 'center',
+                        gap: '4rem'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+                            <div style={{
+                                width: '48px',
+                                height: '48px',
+                                borderRadius: '50%',
+                                backgroundColor: 'white',
+                                border: '1.5px solid #1E293B',
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '0.35rem',
-                                padding: '0.38rem 0.85rem',
-                                borderRadius: '50px',
-                                border: '1px solid #10B981',
-                                background: 'transparent',
-                                color: '#10B981',
-                                fontWeight: '600',
-                                fontSize: '0.76rem',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            <DollarSign size={13} /> Transactions
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* Scrollable content */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1.1rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <input type="file" ref={fileInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, false)} />
-                <input type="file" ref={folderInputRef} multiple accept="image/*" style={{ display: 'none' }} onChange={(e) => handleFileSelect(e, true)} {...{ webkitdirectory: '', directory: '' }} />
-
-                {/* ROW 1 — STAT CARDS */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-                    {[
-                        { label: 'TOTAL PHOTOS', val: trainingMetrics.total_photos || stats.photos || 0, sub: 'Images in database', pct: 55 },
-                        { label: 'GUEST IDENTIFIED', val: trainingMetrics.unique_identities || 0, sub: `${trainingMetrics.attendee_count || stats.guests || 0} Registered`, action: () => { setShowAttendeesModal(true); fetchAttendees(); }, pct: Math.min(100, trainingMetrics.attendee_count > 0 ? Math.round(((trainingMetrics.unique_identities || 0) / trainingMetrics.attendee_count) * 100) : 0) },
-                        { label: 'PROCESSING STATUS', val: isTraining ? 'Running' : 'Idle', sub: isTraining ? 'AI is analyzing...' : 'System ready', pct: isTraining ? 60 : 0 },
-                    ].map((c, i) => (
-                        <div key={i} style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.25rem 1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
-                                <span style={{ fontSize: '0.68rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em' }}>{c.label}</span>
-                                {i === 0 && <ImageIcon size={15} color="#94A3B8" />}
-                                {i === 1 && <Users size={15} color="#94A3B8" />}
-                                {i === 2 && <CheckCircle size={15} color="#94A3B8" />}
+                                justifyContent: 'center',
+                                color: '#1E293B'
+                            }}>
+                                <Clock size={24} />
                             </div>
-                            <div style={{ fontSize: '2rem', fontWeight: '800', color: '#1E293B', lineHeight: 1, marginBottom: '0.3rem' }}>{c.val}</div>
-                            <div style={{ fontSize: '0.8rem', color: '#64748B', marginBottom: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                {c.sub}
-                                {c.action && <button onClick={c.action} style={{ fontSize: '0.73rem', fontWeight: '700', color: '#F97316', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>View Attendees</button>}
-                            </div>
-                            <div style={{ height: '4px', background: '#F1F5F9', borderRadius: '2px' }}>
-                                <div style={{ height: '100%', width: `${c.pct}%`, background: '#F97316', borderRadius: '2px', transition: 'width 0.5s ease' }} />
+                            <div>
+                                <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', lineHeight: 1 }}>
+                                    {events.filter(e => e.status === 'active').length}
+                                </div>
+                                <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#64748B', marginTop: '4px' }}>
+                                    Active Event
+                                </div>
                             </div>
                         </div>
-                    ))}
-                </div>
 
-                {/* ROW 2 — ACTION CARDS */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleRunAI} style={{ background: '#064e3b', border: 'none', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', position: 'relative', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(6, 78, 59, 0.2)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users size={20} color="white" /></div>
-                        <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: 'white', marginBottom: '0.2rem' }}>Identify People</div>
-                            <div style={{ fontSize: '0.76rem', color: 'rgba(255, 255, 255, 0.8)', lineHeight: 1.4 }}>Process photos to identify guest identities using AI face recognition.</div>
-                        </div>
-                        {isTraining && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: 'rgba(249,115,22,0.3)' }}><motion.div initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} style={{ height: '100%', width: '40%', background: '#F97316' }} /></div>}
-                    </motion.button>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleViewClusters} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Grid size={20} color="#F97316" /></div>
-                        <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>View Groups</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Review and manage all identified guest clusters and photo groups.</div>
-                        </div>
-                    </motion.button>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleQuickUpload} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><UploadCloud size={20} color="#F97316" /></div>
-                        <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Upload Photos</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Add new photos to the event pool for AI processing.</div>
-                        </div>
-                    </motion.button>
-                </div>
+                        <div style={{ height: '40px', width: '1px', backgroundColor: '#E2E8F0' }} />
 
-                {/* ROW 3 — GUEST REGISTRATION QR + EVENT INFO */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                        <span style={{ fontSize: '0.68rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.8rem' }}>Guest Registration</span>
-                        <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '0.6rem' }}>
-                            {activeEvent && <img src={activeEvent.qr_code_path ? `https://api.digitalnexusai.com${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
+                        <div>
+                            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', lineHeight: 1 }}>
+                                {events.filter(e => e.status === 'active').reduce((acc, curr) => acc + (curr.total_photos || 0), 0)}
+                            </div>
+                            <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#64748B', marginTop: '4px' }}>
+                                Photos Collected
+                            </div>
                         </div>
-                        <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || '\u2014'}</strong></div>
-                        <button onClick={() => { setSelectedEventForQR(activeEvent); setShowShareModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
-                    </div>
-                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                        <div style={{ background: '#FED7AA', padding: '1rem 1.25rem' }}>
-                            <span style={{ fontSize: '1rem', fontWeight: '800', color: '#1E293B' }}>{activeEvent?.name || '\u2014'}</span>
-                        </div>
-                        <div style={{ padding: '1.25rem', display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-                            {[
-                                { lbl: 'DATE', val: activeEvent ? new Date(activeEvent.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '\u2014', Icon: Calendar },
-                                { lbl: 'VENUE', val: activeEvent?.location || 'Unspecified', Icon: MapPin },
-                                { lbl: 'EVENT ID', val: activeEvent?.event_id || '\u2014', Icon: Key },
-                            ].map(({ lbl, val, Icon }) => (
-                                <div key={lbl}>
-                                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Icon size={11} />{lbl}</div>
-                                    <div style={{ fontSize: '0.88rem', fontWeight: '700', color: '#1E293B' }}>{val}</div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-
-                {/* ROW 4 — GUEST UPLOADS + RECENT ACTIVITY */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem', paddingBottom: '1rem' }}>
-                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-                            <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.92rem' }}>Guest Uploads</span>
-                            <span style={{ fontSize: '0.72rem', fontWeight: '700', color: 'white', background: '#F97316', padding: '0.18rem 0.55rem', borderRadius: '100px' }}>{uploadHistory.filter(j => j.attendee_id).length} uploads</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '240px', overflowY: 'auto' }}>
-                            {uploadHistory.filter(j => j.attendee_id).length > 0 ? uploadHistory.filter(j => j.attendee_id).slice(0, 8).map((job, i) => (
-                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.65rem 0', borderBottom: '1px solid #F8FAFC' }}>
-                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#FFF7ED', border: '1.5px solid #FED7AA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><User size={14} color="#F97316" /></div>
-                                    <div style={{ flex: 1 }}>
-                                        <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#1E293B' }}>{job.attendee_name || job.attendee_email || 'Guest'}</div>
-                                        <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>{job.photos_uploaded || 0} photos \u00b7 {formatActivityTime(job.created_at || job.started_at)}</div>
-                                    </div>
-                                    <CheckCircle size={15} color="#F97316" style={{ flexShrink: 0 }} />
-                                </div>
-                            )) : <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.84rem' }}>No guest uploads yet.</div>}
-                        </div>
-                    </div>
-                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-                            <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.92rem' }}>Recent Activity</span>
-                            <button onClick={() => { setSelectedEventForQR(activeEvent); setShowShareModal(true); }} style={{ fontSize: '0.73rem', fontWeight: '700', color: 'white', background: '#F97316', border: 'none', padding: '0.18rem 0.6rem', borderRadius: '100px', cursor: 'pointer' }}>View All</button>
-                        </div>
-                        {isTraining && <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '8px', padding: '0.5rem 0.8rem', marginBottom: '0.75rem', fontSize: '0.76rem', color: '#C2410C', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.45rem' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F97316', display: 'inline-block' }} />Live feed \u00b7 updates in real-time</div>}
-                        <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '240px', overflowY: 'auto' }}>
-                            {/* LIVE UPLOAD STATUS */}
-                            {isUploading && (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', padding: '0.8rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '12px', marginBottom: '0.75rem' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            <UploadCloud size={16} color="#F97316" />
-                                        </div>
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#1E293B', display: 'flex', justifyContent: 'space-between' }}>
-                                                <span>Uploading Photos...</span>
-                                                <span style={{ fontSize: '0.8rem', color: '#F97316' }}>{Math.round(uploadProgress)}%</span>
-                                            </div>
-                                            <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{uploadStats.uploadedFiles} of {uploadStats.totalFiles} files</div>
-                                        </div>
-                                    </div>
-                                    <div style={{ height: '6px', background: '#FFEDD5', borderRadius: '3px', overflow: 'hidden' }}>
-                                        <motion.div
-                                            initial={{ width: 0 }}
-                                            animate={{ width: `${uploadProgress}%` }}
-                                            transition={{ ease: "easeOut", duration: 0.3 }}
-                                            style={{ height: '100%', background: '#F97316', borderRadius: '3px' }}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-
-                            {uploadHistory.length > 0 ? uploadHistory.slice(0, 10).map((job, i) => (
-                                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.65rem 0', borderBottom: '1px solid #F8FAFC' }}>
-                                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><User size={13} color="#94A3B8" /></div>
-                                    <div style={{ flex: 1 }}>
-                                        <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#1E293B' }}>{job.attendee_id ? `${job.attendee_name || 'Guest'} uploaded ${job.photos_uploaded || 0} photos` : `${job.folder_name || 'Upload'} \u2014 ${job.photos_uploaded || 0} photos`}</div>
-                                        <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>{formatActivityTime(job.created_at || job.started_at)}</div>
-                                    </div>
-                                </div>
-                            )) : <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.84rem' }}>No recent activity.</div>}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Modals - (Kept same as before, simplified for brevity here) */}
-            <AnimatePresence>
-                {showShareModal && (
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowShareModal(false)}>
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            style={{ width: '90%', maxWidth: '450px', padding: '2rem', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}
-                            onClick={e => e.stopPropagation()}
-                        >
-                            <h2 style={{ fontSize: '1.5rem', color: '#1E293B', fontWeight: '800', marginBottom: '1.5rem', textAlign: 'center' }}>Share</h2>
-                            {activeEvent && (
-                                <div style={{ textAlign: 'center' }}>
-                                    {/* Social Icons Row (Step 1957 Redesign) */}
-                                    <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginBottom: '2rem' }}>
-                                        {[
-                                            { id: 'instagram', icon: Instagram, onClick: () => { addToast('Instagram sharing: Link copied!', 'success'); navigator.clipboard.writeText(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`); } },
-                                            { id: 'whatsapp', icon: Smartphone, onClick: () => window.open(`https://wa.me/?text=${encodeURIComponent(`Join our event: ${activeEvent.name} ${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`, '_blank') },
-                                            { id: 'facebook', icon: Globe, onClick: () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`, '_blank') },
-                                            { id: 'link', icon: Share2, onClick: async () => { await navigator.clipboard.writeText(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`); addToast('Link copied to clipboard!', 'success'); } },
-                                            { id: 'mail', icon: Mail, onClick: () => window.open(`mailto:?subject=${encodeURIComponent(activeEvent.name)}&body=${encodeURIComponent(`Join our event: ${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`) }
-                                        ].map((social) => (
-                                            <motion.button
-                                                key={social.id}
-                                                whileHover={{ scale: 1.1, translateY: -2 }}
-                                                whileTap={{ scale: 0.9 }}
-                                                onClick={social.onClick}
-                                                style={{
-                                                    width: '44px',
-                                                    height: '44px',
-                                                    borderRadius: '50%',
-                                                    backgroundColor: '#F97316',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    cursor: 'pointer',
-                                                    boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2)',
-                                                    transition: 'all 0.2s'
-                                                }}
-                                            >
-                                                {React.createElement(social.icon, { size: 20, strokeWidth: 2.5 })}
-                                            </motion.button>
-                                        ))}
-                                    </div>
-
-                                    <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
-                                        <img
-                                            src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}&email=${user?.email || ''}`)}`}
-                                            alt="QR Code"
-                                            style={{ width: '180px', height: '180px', mixBlendMode: 'multiply' }}
-                                        />
-                                    </div>
-                                    <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                                        Scanning this QR code will take guests directly to the secure registration page.
-                                    </p>
-
-                                    <div style={{ marginTop: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem', textAlign: 'left' }}>
-                                        <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#1E293B', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <Mail size={16} /> Send via Email
-                                        </h3>
-                                        <textarea
-                                            placeholder="Enter email addresses (comma separated)..."
-                                            value={inviteEmails}
-                                            onChange={(e) => setInviteEmails(e.target.value)}
-                                            style={{
-                                                width: '100%', padding: '0.75rem', borderRadius: '8px',
-                                                border: '1px solid #E2E8F0', fontSize: '0.9rem', minHeight: '80px',
-                                                fontFamily: 'inherit', marginBottom: '1rem', outline: 'none',
-                                                background: '#F8FAFC'
-                                            }}
-                                        />
-                                        <button
-                                            onClick={async () => {
-                                                if (!activeEvent) return;
-
-                                                const { isValid, invalidEmails } = validateEmailList(inviteEmails);
-                                                if (!isValid) {
-                                                    addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');
-                                                    return;
-                                                }
-
-                                                setIsSendingInvites(true);
-                                                try {
-                                                    const result = await authAPI.sendInvitations(inviteEmails, activeEvent.id);
-
-                                                    if (result.status === 'success') {
-                                                        addToast('Invitations sent successfully.', 'success');
-                                                        setInviteEmails('');
-                                                        setShowShareModal(false);
-                                                    } else {
-                                                        addToast(result.message || 'Failed to send invitations.', 'error');
-                                                    }
-                                                } catch (err) {
-                                                    console.error(err);
-                                                    addToast('Failed to send invitations.', 'error');
-                                                } finally {
-                                                    setIsSendingInvites(false);
-                                                }
-                                            }}
-                                            disabled={isSendingInvites || !inviteEmails.trim()}
-                                            style={{
-                                                width: '100%', padding: '0.75rem', borderRadius: '8px', border: 'none',
-                                                background: isSendingInvites ? '#94A3B8' : '#4F46E5', color: 'white', fontWeight: '600',
-                                                cursor: isSendingInvites ? 'wait' : 'pointer',
-                                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                                transition: 'background 0.2s'
-                                            }}
-                                        >
-                                            {isSendingInvites ? 'Sending...' : 'Send Invitations'}
-                                        </button>
-                                    </div>
-                                    <button onClick={() => setShowShareModal(false)} style={{
-                                        marginTop: '1.5rem',
-                                        width: '100%',
-                                        padding: '0.75rem',
-                                        background: '#FEF2F2',
-                                        border: '1px solid #FEE2E2',
-                                        borderRadius: '8px',
-                                        color: '#EF4444',
-                                        fontWeight: '700',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s'
-                                    }}>
-                                        Close
-                                    </button>
-                                </div>
-                            )}
-                        </motion.div>
                     </div>
                 )}
-                {showStaffModal && (<div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowStaffModal(false)}>
-                    <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ width: '90%', maxWidth: '600px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }} onClick={e => e.stopPropagation()} >
 
-                        {/* Modal Header */}
-                        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
-                            <div>
-                                <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Manage Team</h2>
-                                <p style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.2rem' }}>{activeEvent?.name}</p>
-                            </div>
-                            <button onClick={() => setShowStaffModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><XCircle size={20} /></button>
+                {/* 2. Responsive Grid */}
+                <div className="oe-grid" style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                    gap: '1.25rem',
+                    paddingBottom: '2rem'
+                }}>
+                    {/* Create New Card */}
+                    <motion.div
+                        onClick={() => navigate('/create')}
+                        initial={{ opacity: 0, y: 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, ease: 'easeOut' }}
+                        whileHover={{ y: -4, boxShadow: '0 12px 20px -5px rgba(249, 115, 22, 0.1)' }}
+                        whileTap={{ scale: 0.96 }}
+                        style={{
+                            border: '1.5px solid #FED7AA',
+                            borderRadius: '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            minHeight: '280px',
+                            transition: 'border-color 0.3s ease',
+                            backgroundColor: 'white',
+                            position: 'relative'
+                        }}
+                    >
+                        <div style={{
+                            width: '44px', height: '44px',
+                            borderRadius: '50%',
+                            backgroundColor: '#FFF7ED',
+                            border: '1.5px solid #FED7AA',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            marginBottom: '1.25rem',
+                            color: '#F97316'
+                        }}>
+                            <Plus size={24} strokeWidth={2.5} />
                         </div>
+                        <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '1.05rem' }}>Create Event</span>
+                        <span style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.4rem' }}>Start A New Collection</span>
+                    </motion.div>
 
-                        {/* Tabs */}
-                        <div style={{ display: 'flex', borderBottom: '1px solid #E2E8F0' }}>
-                            <button onClick={() => setActiveStaffTab('assigned')} style={{ flex: 1, padding: '1rem', background: activeStaffTab === 'assigned' ? 'white' : '#F8FAFC', border: 'none', borderBottom: activeStaffTab === 'assigned' ? '2px solid #6366F1' : 'none', color: activeStaffTab === 'assigned' ? '#6366F1' : '#64748B', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s' }}>Assigned ({assignedPhotographers.length})</button>
-                            <button onClick={() => setActiveStaffTab('available')} style={{ flex: 1, padding: '1rem', background: activeStaffTab === 'available' ? 'white' : '#F8FAFC', border: 'none', borderBottom: activeStaffTab === 'available' ? '2px solid #6366F1' : 'none', color: activeStaffTab === 'available' ? '#6366F1' : '#64748B', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s' }}>Add Existing</button>
-                            <button onClick={() => setActiveStaffTab('create')} style={{ flex: 1, padding: '1rem', background: activeStaffTab === 'create' ? 'white' : '#F8FAFC', border: 'none', borderBottom: activeStaffTab === 'create' ? '2px solid #6366F1' : 'none', color: activeStaffTab === 'create' ? '#6366F1' : '#64748B', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s' }}>Create New</button>
-                        </div>
-
-                        {/* Content Area */}
-                        <div style={{ padding: '1.5rem', overflowY: 'auto' }}>
-                            {loadingStaff ? (
-                                <div style={{ textAlign: 'center', padding: '3rem', color: '#94A3B8' }}>
-                                    <div className="spinner" style={{ width: '24px', height: '24px', border: '3px solid #E2E8F0', borderTopColor: '#6366F1', borderRadius: '50%', margin: '0 auto 1rem' }}></div>
-                                    Loading staff data...
+                    <AnimatePresence>
+                        {filteredEvents.map((event) => (
+                            <motion.div
+                                key={event.id}
+                                layout
+                                initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                transition={{ duration: 0.35, ease: 'easeOut' }}
+                                whileHover={{ y: -4 }}
+                                whileTap={{ scale: 0.97 }}
+                                onClick={() => navigate(`/organizer/event/${event.id}/dashboard`)}
+                                style={{
+                                    backgroundColor: 'white',
+                                    borderRadius: '16px',
+                                    overflow: 'hidden',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    border: '1px solid #FED7AA',
+                                    transition: 'border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s',
+                                    height: '100%',
+                                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                                }}
+                                onMouseOver={(e) => { e.currentTarget.style.borderColor = '#F97316'; e.currentTarget.style.boxShadow = '0 12px 20px -5px rgba(249, 115, 22, 0.08)'; }}
+                                onMouseOut={(e) => { e.currentTarget.style.borderColor = '#FED7AA'; e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.05)'; }}
+                            >
+                                <div style={{ height: '160px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
+                                    <img
+                                        src={event?.cover_image || getEventCover(event?.id)}
+                                        onError={(e) => {
+                                            e.target.onerror = null;
+                                            e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';
+                                        }}
+                                        alt={event?.name}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    />
+                                    <div style={{
+                                        position: 'absolute', top: '0.75rem', left: '0.75rem',
+                                        backgroundColor: event.status === 'active' ? '#FF5C00' : '#D9F99D', // Light Lime
+                                        padding: '4px 10px', borderRadius: '4px',
+                                        fontSize: '0.7rem', fontWeight: '800', color: event.status === 'active' ? 'white' : '#365314',
+                                        textTransform: 'uppercase',
+                                        letterSpacing: '0.05em'
+                                    }}>
+                                        {event.status === 'active' ? 'ACTIVE' : 'COMPLETED'}
+                                    </div>
+                                    <button
+                                        onClick={(e) => initiateDeleteEvent(e, event)}
+                                        style={{
+                                            position: 'absolute', top: '0.75rem', right: '0.75rem',
+                                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                            padding: '8px', borderRadius: '8px',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            transition: 'all 0.2s',
+                                            color: '#F97316',
+                                            zIndex: 10,
+                                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                        }}
+                                        onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FEE2E2'; e.currentTarget.style.color = '#EF4444'; }}
+                                        onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.95)'; e.currentTarget.style.color = '#F97316'; }}
+                                    >
+                                        <Trash2 size={16} strokeWidth={2.5} />
+                                    </button>
                                 </div>
-                            ) : (
-                                <>
-                                    {/* 1. ASSIGNED TAB */}
-                                    {activeStaffTab === 'assigned' && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                            {assignedPhotographers.length > 0 ? (
-                                                assignedPhotographers.map(p => (
-                                                    <div key={p.id} style={{ padding: '1rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', transition: 'border-color 0.2s' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6366F1', fontWeight: '600' }}>
-                                                                {p.full_name ? p.full_name[0].toUpperCase() : 'P'}
-                                                            </div>
-                                                            <div>
-                                                                <div style={{ fontWeight: '600', color: '#1E293B', fontSize: '0.95rem' }}>{p.full_name || p.username}</div>
-                                                                <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{p.email}</div>
-                                                            </div>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleRemovePhotographer(p.id)}
-                                                            style={{ padding: '0.5rem', color: '#EF4444', background: '#FEF2F2', border: 'none', borderRadius: '8px', cursor: 'pointer', transition: 'background 0.2s' }}
-                                                            title="Remove from event"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </div>
-                                                ))
-                                            ) : (
-                                                <div style={{ textAlign: 'center', padding: '3rem 1rem', background: '#F8FAFC', borderRadius: '12px', border: '1px dashed #E2E8F0' }}>
-                                                    <Users size={48} color="#CBD5E1" style={{ marginBottom: '1rem' }} />
-                                                    <p style={{ color: '#64748B', fontWeight: '500' }}>No photographers assigned yet.</p>
-                                                    <button onClick={() => setActiveStaffTab('available')} style={{ marginTop: '1rem', color: '#6366F1', background: 'none', border: 'none', fontWeight: '600', cursor: 'pointer' }}>Add one now</button>
-                                                </div>
-                                            )}
+
+                                <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                                        <h3 style={{
+                                            margin: 0,
+                                            fontSize: '1.1rem',
+                                            fontWeight: '800',
+                                            color: '#1E293B',
+                                            lineHeight: 1.3
+                                        }}>
+                                            {event.name}
+                                        </h3>
+                                    </div>
+
+                                    <div style={{ color: '#64748B', fontSize: '0.85rem', fontWeight: '500', marginBottom: '1rem' }}>
+                                        {event.date}
+                                    </div>
+
+                                    <div style={{
+                                        marginTop: 'auto',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '1rem'
+                                    }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                            <div style={{ color: '#F97316', opacity: 0.8 }}><ImageIcon size={16} /></div>
+                                            <span style={{ fontWeight: '800', color: '#1E293B', fontSize: '0.9rem' }}>{event.total_photos}</span>
                                         </div>
-                                    )}
-
-                                    {/* 2. AVAILABLE TAB */}
-                                    {activeStaffTab === 'available' && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                            {availablePhotographers.length > 0 ? (
-                                                availablePhotographers.map(p => (
-                                                    <div key={p.id} style={{ padding: '1rem', border: '1px solid #E2E8F0', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'white' }}>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                                            <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', fontWeight: '600' }}>
-                                                                {p.full_name ? p.full_name[0].toUpperCase() : 'U'}
-                                                            </div>
-                                                            <div>
-                                                                <div style={{ fontWeight: '600', color: '#334155', fontSize: '0.95rem' }}>{p.full_name || p.username}</div>
-                                                                <div style={{ fontSize: '0.8rem', color: '#94A3B8' }}>{p.email}</div>
-                                                            </div>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleAssignPhotographer(p.id)}
-                                                            style={{ background: 'white', border: '1px solid #E2E8F0', color: '#1E293B', padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}
-                                                        >
-                                                            <Plus size={16} /> Assign
-                                                        </button>
-                                                    </div>
-                                                ))
-                                            ) : (
-                                                <div style={{ textAlign: 'center', padding: '3rem', background: '#F8FAFC', borderRadius: '12px', border: '1px dashed #E2E8F0' }}>
-                                                    <p style={{ color: '#94A3B8' }}>No other photographers found.</p>
-                                                    <button onClick={() => setActiveStaffTab('create')} style={{ marginTop: '0.5rem', color: '#6366F1', fontWeight: '600', background: 'none', border: 'none', cursor: 'pointer' }}>Create a new account</button>
-                                                </div>
-                                            )}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                            <div style={{ color: '#F97316', opacity: 0.8 }}><Users size={16} /></div>
+                                            <span style={{ fontWeight: '800', color: '#1E293B', fontSize: '0.9rem' }}>{event.attendees}</span>
                                         </div>
-                                    )}
+                                    </div>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </AnimatePresence>
+                </div>
+                {/* Confirmation Modal */}
+                <ConfirmationModal
+                    isOpen={isDeleteModalOpen}
+                    onClose={cancelDeleteEvent}
+                    onConfirm={confirmDeleteEvent}
+                    title="Delete Event"
+                    message={`Are you sure you want to delete "${eventToDelete?.name}"? This action cannot be undone and will delete all photos and data associated with this event.`}
+                    type="danger"
+                    confirmText="Delete Event"
+                    isLoading={isDeleting}
+                />
 
-                                    {/* 3. CREATE TAB */}
-                                    {activeStaffTab === 'create' && (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                            <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '8px', padding: '1rem', fontSize: '0.85rem', color: '#9A3412', display: 'flex', gap: '0.75rem' }}>
-                                                <UserPlus size={18} style={{ flexShrink: 0 }} />
-                                                This will create a new user account with the "Photographer" role and automatically assign them to this event.
-                                            </div>
-
-                                            <div>
-                                                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>Full Name</label>
-                                                <div style={{ position: 'relative' }}>
-                                                    <User size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94A3B8' }} />
-                                                    <input
-                                                        type="text"
-                                                        placeholder="e.g. Jane Doe"
-                                                        value={newPhotographerData.name}
-                                                        onChange={e => setNewPhotographerData({ ...newPhotographerData, name: e.target.value })}
-                                                        style={{ width: '100%', padding: '0.75rem 0.75rem 0.75rem 2.5rem', border: '1px solid #E2E8F0', borderRadius: '8px', outline: 'none' }}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>Email Address</label>
-                                                <div style={{ position: 'relative' }}>
-                                                    <Mail size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94A3B8' }} />
-                                                    <input
-                                                        type="email"
-                                                        placeholder="photographer@example.com"
-                                                        value={newPhotographerData.email}
-                                                        onChange={e => setNewPhotographerData({ ...newPhotographerData, email: e.target.value })}
-                                                        style={{ width: '100%', padding: '0.75rem 0.75rem 0.75rem 2.5rem', border: '1px solid #E2E8F0', borderRadius: '8px', outline: 'none' }}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <div>
-                                                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: '#475569', marginBottom: '0.5rem' }}>Password</label>
-                                                <div style={{ position: 'relative' }}>
-                                                    <Key size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94A3B8' }} />
-                                                    <input
-                                                        type="password"
-                                                        placeholder="••••••••"
-                                                        value={newPhotographerData.password}
-                                                        onChange={e => setNewPhotographerData({ ...newPhotographerData, password: e.target.value })}
-                                                        style={{ width: '100%', padding: '0.75rem 0.75rem 0.75rem 2.5rem', border: '1px solid #E2E8F0', borderRadius: '8px', outline: 'none' }}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <button
-                                                onClick={handleCreatePhotographer}
-                                                disabled={isCreatingPhotographer}
-                                                style={{
-                                                    marginTop: '1rem',
-                                                    padding: '0.85rem',
-                                                    background: isCreatingPhotographer ? '#94A3B8' : '#6366F1',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '8px',
-                                                    fontWeight: '600',
-                                                    cursor: isCreatingPhotographer ? 'wait' : 'pointer',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                                    boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)'
-                                                }}
-                                            >
-                                                {isCreatingPhotographer ? 'Creating...' : 'Create & Assign Photographer'}
+                {/* Add Organizer Modal */}
+                <AnimatePresence>
+                    {showAddOrganizerModal && (
+                        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowAddOrganizerModal(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(4px)' }} />
+                            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} style={{ backgroundColor: 'white', borderRadius: '24px', padding: '2.5rem', width: '90%', maxWidth: '500px', position: 'relative', zIndex: 101, boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+                                <button onClick={() => setShowAddOrganizerModal(false)} style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}><X size={24} /></button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '2rem' }}>
+                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#FFF7ED', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316' }}>
+                                        <UserPlus size={24} />
+                                    </div>
+                                    <div>
+                                        <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>Add Organizer</h2>
+                                        <p style={{ color: '#64748B', fontSize: '0.9rem', margin: '4px 0 0' }}>Create a new organizational account.</p>
+                                    </div>
+                                </div>
+                                <form onSubmit={handleCreateOrganizer} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#475569', marginBottom: '0.5rem' }}>Full Name</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}><User size={18} /></div>
+                                            <input type="text" value={newOrganizer.name} onChange={(e) => setNewOrganizer({ ...newOrganizer, name: e.target.value })} required placeholder="Enter full name" style={{ width: '100%', padding: '0.875rem 1rem 0.875rem 2.8rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => e.target.style.borderColor = '#F97316'} onBlur={(e) => e.target.style.borderColor = '#E2E8F0'} />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#475569', marginBottom: '0.5rem' }}>Organization Name</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}><Home size={18} /></div>
+                                            <input type="text" value={newOrganizer.organization} onChange={(e) => setNewOrganizer({ ...newOrganizer, organization: e.target.value })} required placeholder="Enter organization name" style={{ width: '100%', padding: '0.875rem 1rem 0.875rem 2.8rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => e.target.style.borderColor = '#F97316'} onBlur={(e) => e.target.style.borderColor = '#E2E8F0'} />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#475569', marginBottom: '0.5rem' }}>Email Address</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}><Mail size={18} /></div>
+                                            <input type="email" value={newOrganizer.email} onChange={(e) => setNewOrganizer({ ...newOrganizer, email: e.target.value })} required placeholder="organizer@example.com" style={{ width: '100%', padding: '0.875rem 1rem 0.875rem 2.8rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => e.target.style.borderColor = '#F97316'} onBlur={(e) => e.target.style.borderColor = '#E2E8F0'} />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '700', color: '#475569', marginBottom: '0.5rem' }}>Password</label>
+                                        <div style={{ position: 'relative' }}>
+                                            <div style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }}><Lock size={18} /></div>
+                                            <input type={showPassword ? "text" : "password"} value={newOrganizer.password} onChange={(e) => setNewOrganizer({ ...newOrganizer, password: e.target.value })} required placeholder="Create a strong password" style={{ width: '100%', padding: '0.875rem 3rem 0.875rem 2.8rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', transition: 'all 0.2s' }} onFocus={(e) => e.target.style.borderColor = '#F97316'} onBlur={(e) => e.target.style.borderColor = '#E2E8F0'} />
+                                            <button type="button" onClick={() => setShowPassword(!showPassword)} style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                             </button>
                                         </div>
-                                    )}
-                                </>
-                            )}
+                                    </div>
+                                    <div style={{ marginTop: '1rem', display: 'flex', gap: '1rem' }}>
+                                        <button type="button" onClick={() => setShowAddOrganizerModal(false)} style={{ flex: 1, padding: '0.875rem', backgroundColor: '#F1F5F9', color: '#475569', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '1rem', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={(e) => e.target.style.backgroundColor = '#E2E8F0'} onMouseOut={(e) => e.target.style.backgroundColor = '#F1F5F9'}>Cancel</button>
+                                        <button type="submit" disabled={isAddingOrganizer} style={{ flex: 1, padding: '0.875rem', backgroundColor: '#F97316', color: 'white', border: 'none', borderRadius: '12px', fontWeight: '700', fontSize: '1rem', cursor: isAddingOrganizer ? 'not-allowed' : 'pointer', opacity: isAddingOrganizer ? 0.7 : 1, transition: 'background 0.2s', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                            {isAddingOrganizer ? <div style={{ width: '20px', height: '20px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /> : 'Create Organizer'}
+                                        </button>
+                                    </div>
+                                </form>
+                            </motion.div>
                         </div>
-                    </motion.div>
-                </div>)}
-                {showSettingsModal && (<div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowSettingsModal(false)}> <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ width: '90%', maxWidth: '450px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }} onClick={e => e.stopPropagation()} > <div style={{ padding: '1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}> <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Event Settings</h2> <button onClick={() => setShowSettingsModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}><XCircle size={20} /></button> </div> <div style={{ padding: '1.5rem' }}> <label style={{ display: 'block', marginBottom: '0.5rem', color: '#475569', fontSize: '0.9rem', fontWeight: '600' }}>Organization / Host Name</label> <input type="text" value={settings.organizationName} onChange={e => setSettings({ ...settings, organizationName: e.target.value })} className="saas-input" style={{ width: '100%', padding: '0.75rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', marginBottom: '1.5rem', outline: 'none' }} placeholder="e.g. Acme Corp" /> <button onClick={handleSaveSettings} style={{ width: '100%', padding: '0.75rem', background: '#6366F1', border: 'none', borderRadius: '8px', color: 'white', fontWeight: '600', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(99, 102, 241, 0.2)' }}> {isSavingSettings ? 'Saving...' : 'Save Changes'} </button> </div> </motion.div> </div>)}
+                    )}
+                </AnimatePresence>
 
-                {/* View Attendees Modal */}
-                {showAttendeesModal && (
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowAttendeesModal(false)}>
-                        <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            style={{ width: '90%', maxWidth: '550px', padding: '0', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)', overflow: 'hidden', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}
-                            onClick={e => e.stopPropagation()}
-                        >
-                            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                        <Users size={18} color="#6366F1" />
-                                    </div>
+                {/* View Organizers Modal */}
+                <AnimatePresence>
+                    {showOrganizersModal && (
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+                            <div onClick={() => setShowOrganizersModal(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(8px)' }} />
+                            
+                            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} style={{ backgroundColor: '#F8FAFC', borderRadius: '24px', width: '100%', maxWidth: '900px', maxHeight: '85vh', position: 'relative', zIndex: 101, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+                                <div style={{ background: 'white', padding: '1.5rem 2.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <div>
-                                        <h2 style={{ fontSize: '1.1rem', color: '#1E293B', margin: 0, fontWeight: '700' }}>Registered Attendees</h2>
-                                        <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>{attendeesList.length} total</p>
+                                        <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                            <Users size={24} color="#F97316" /> Registered Organizers
+                                        </h2>
+                                        <p style={{ color: '#64748B', fontSize: '0.9rem', margin: '4px 0 0' }}>Global list of all organizational users.</p>
                                     </div>
-                                </div>
-                                <button onClick={() => setShowAttendeesModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: '0.25rem' }}><X size={20} /></button>
-                            </div>
-                            <div style={{ overflowY: 'auto', flex: 1 }}>
-                                {loadingAttendees ? (
-                                    <div style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>
-                                        <div style={{ width: '32px', height: '32px', border: '3px solid #E2E8F0', borderTopColor: '#6366F1', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem' }} />
-                                        Loading attendees...
-                                    </div>
-                                ) : attendeesList.length === 0 ? (
-                                    <div style={{ padding: '3rem', textAlign: 'center', color: '#94A3B8' }}>
-                                        <Users size={40} style={{ margin: '0 auto 0.75rem', opacity: 0.4 }} />
-                                        <p style={{ fontSize: '0.95rem', fontWeight: '500' }}>No attendees registered yet.</p>
-                                        <p style={{ fontSize: '0.8rem' }}>Share the QR code to let guests register.</p>
-                                    </div>
-                                ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                        {attendeesList.map((attendee, i) => (
-                                            <div key={attendee.id || i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1.5rem', borderBottom: '1px solid #F1F5F9', transition: 'background 0.15s' }}
-                                                onMouseOver={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
-                                                onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                                            >
-                                                <div style={{
-                                                    width: '38px', height: '38px', borderRadius: '50%', flexShrink: 0,
-                                                    background: `hsl(${(attendee.name || '').charCodeAt(0) * 7 % 360}, 60%, 92%)`,
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    fontWeight: '700', fontSize: '0.85rem',
-                                                    color: `hsl(${(attendee.name || '').charCodeAt(0) * 7 % 360}, 50%, 40%)`
-                                                }}>
-                                                    {(attendee.name || '?').charAt(0).toUpperCase()}
-                                                </div>
-                                                <div style={{ flex: 1, minWidth: 0 }}>
-                                                    <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                        {attendee.name || 'Unknown'}
-                                                    </div>
-                                                    <div style={{ fontSize: '0.8rem', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                        {attendee.email || '—'}
-                                                    </div>
-                                                </div>
-                                                {attendee.phone && (
-                                                    <span style={{ fontSize: '0.75rem', color: '#94A3B8', flexShrink: 0 }}>{attendee.phone}</span>
-                                                )}
-                                                {attendee.created_at && (
-                                                    <span style={{ fontSize: '0.7rem', color: '#CBD5E1', flexShrink: 0, whiteSpace: 'nowrap' }}>
-                                                        {new Date(attendee.created_at).toLocaleDateString()}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-                        </motion.div>
-                    </div>
-                )}
-
-                {showTransactionsModal && (
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'white', display: 'flex', flexDirection: 'column' }}>
-                        <motion.div
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 30 }}
-                            style={{
-                                width: '100vw',
-                                height: '100vh',
-                                background: '#F8FAFC',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                overflow: 'hidden'
-                            }}
-                        >
-                            <div style={{
-                                padding: '1.2rem 2.5rem',
-                                background: 'white',
-                                borderBottom: '1px solid #E2E8F0',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                                zIndex: 10
-                            }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                                    <button
-                                        onClick={() => setShowTransactionsModal(false)}
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '0.5rem',
-                                            background: '#F1F5F9',
-                                            border: 'none',
-                                            padding: '0.6rem 1rem',
-                                            borderRadius: '10px',
-                                            color: '#475569',
-                                            fontWeight: '700',
-                                            fontSize: '0.85rem',
-                                            cursor: 'pointer',
-                                            transition: 'all 0.2s'
-                                        }}
-                                        onMouseOver={e => e.currentTarget.style.background = '#E2E8F0'}
-                                        onMouseOut={e => e.currentTarget.style.background = '#F1F5F9'}
-                                    >
-                                        <ArrowLeft size={16} /> Back to Dashboard
+                                    <button onClick={() => setShowOrganizersModal(false)} style={{ background: '#F1F5F9', border: 'none', width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = '#E2E8F0'; e.currentTarget.style.color = '#1E293B'; }} onMouseOut={(e) => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = '#64748B'; }}>
+                                        <X size={18} />
                                     </button>
-                                    <div style={{ width: '1px', height: '24px', background: '#E2E8F0' }} />
-                                    <div>
-                                        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>Financial Transactions</h2>
-                                        <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>System-wide billing history and event payments</p>
-                                    </div>
                                 </div>
 
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                    <div style={{ position: 'relative' }}>
-                                        <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                                        <input
-                                            type="text"
-                                            placeholder="Search transactions..."
-                                            onChange={(e) => {
-                                                const term = e.target.value.toLowerCase();
-                                                const filtered = transactions.filter(t =>
-                                                    (t.billing_name || '').toLowerCase().includes(term) ||
-                                                    (t.event_display_name || '').toLowerCase().includes(term) ||
-                                                    (t.billing_email || '').toLowerCase().includes(term)
-                                                );
-                                                // Note: This local search is basic, would normally use a separate state
-                                                // but for this full-screen requirement, we'll keep it simple or just show UI
-                                            }}
-                                            style={{
-                                                padding: '0.6rem 1rem 0.6rem 2.5rem',
-                                                borderRadius: '10px',
-                                                border: '1px solid #E2E8F0',
-                                                width: '280px',
-                                                fontSize: '0.85rem',
-                                                outline: 'none'
-                                            }}
-                                        />
-                                    </div>
-                                    <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#10B981', background: '#DCFCE7', padding: '0.5rem 1rem', borderRadius: '8px' }}>
-                                        {transactions.length} Records Found
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 2.5rem' }}>
-                                {loadingTransactions ? (
-                                    <div style={{ padding: '8rem 0', textAlign: 'center' }}>
-                                        <div style={{
-                                            width: '48px',
-                                            height: '48px',
-                                            border: '4px solid #E2E8F0',
-                                            borderTopColor: '#6366F1',
-                                            borderRadius: '50%',
-                                            animation: 'spin 1s linear infinite',
-                                            margin: '0 auto 1.5rem'
-                                        }} />
-                                        <p style={{ color: '#64748B', fontWeight: '600', fontSize: '1rem' }}>Loading global transaction records...</p>
-                                    </div>
-                                ) : transactions.length > 0 ? (
-                                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '20px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
-                                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.95rem' }}>
-                                            <thead>
-                                                <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0' }}>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '20%' }}>Billing Name</th>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '25%' }}>Event Details</th>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '20%' }}>Owner Details</th>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '15%' }}>Organizer</th>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569' }}>Amount</th>
-                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', textAlign: 'right' }}>Date</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {transactions.map((txn, i) => (
-                                                    <tr
-                                                        key={txn.id}
-                                                        style={{
-                                                            borderBottom: i === transactions.length - 1 ? 'none' : '1px solid #F1F5F9',
-                                                            transition: 'background 0.2s'
-                                                        }}
-                                                        onMouseOver={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
-                                                        onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                                                    >
-                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{ fontWeight: '700', color: '#1E293B' }}>{txn.billing_name || 'Anonymous'}</div>
-                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px' }}>REF: TXN-{txn.id + 1000}</div>
-                                                        </td>
-                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{ color: '#4338CA', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                                <CircleDot size={12} />
-                                                                {txn.event_display_name || `Event #${txn.event_id}`}
-                                                            </div>
-                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px', marginLeft: '1rem' }}>Backend ID: {txn.event_id}</div>
-                                                        </td>
-                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#334155' }}>{txn.owner_display || '—'}</div>
-                                                            <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{txn.billing_email}</div>
-                                                        </td>
-                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#475569', fontWeight: '600' }}>
-                                                                <User size={14} color="#94A3B8" />
-                                                                {txn.organizer_name || 'System'}
-                                                            </div>
-                                                        </td>
-                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{
-                                                                display: 'inline-block',
-                                                                padding: '0.4rem 1rem',
-                                                                background: '#F0FDF4',
-                                                                color: '#166534',
-                                                                borderRadius: '12px',
-                                                                fontWeight: '800',
-                                                                fontSize: '0.9rem',
-                                                                border: '1px solid #DCFCE7'
-                                                            }}>
-                                                                {txn.amount}
-                                                            </div>
-                                                        </td>
-                                                        <td style={{ padding: '1.5rem 1.5rem', color: '#64748B', textAlign: 'right', fontWeight: '500', fontVariantNumeric: 'tabular-nums' }}>
-                                                            {new Date(txn.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                ) : (
-                                    <div style={{ padding: '10rem 0', textAlign: 'center', color: '#94A3B8' }}>
-                                        <div style={{
-                                            width: '80px',
-                                            height: '80px',
-                                            background: '#F1F5F9',
-                                            borderRadius: '24px',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            margin: '0 auto 2rem',
-                                            transform: 'rotate(-5deg)'
-                                        }}>
-                                            <DollarSign size={40} color="#CBD5E1" />
+                                <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 2.5rem' }}>
+                                    {loadingOrganizers ? (
+                                        <div style={{ padding: '4rem 0', textAlign: 'center' }}>
+                                            <div style={{ width: '48px', height: '48px', border: '4px solid #E2E8F0', borderTopColor: '#F97316', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }} />
+                                            <p style={{ color: '#64748B', fontWeight: '600' }}>Loading organizers...</p>
                                         </div>
-                                        <h3 style={{ fontSize: '1.5rem', color: '#1E293B', marginBottom: '0.5rem', fontWeight: '800' }}>Empty Ledger</h3>
-                                        <p style={{ maxWidth: '400px', margin: '0 auto', fontSize: '1rem', color: '#64748B' }}>There are no financial transactions recorded in the system yet. Once organizers create events with billing info, they will automatically populate here.</p>
-                                    </div>
-                                )}
-                            </div>
+                                    ) : organizers.length > 0 ? (
+                                        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden' }}>
+                                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                                                <thead>
+                                                    <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0' }}>
+                                                        <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Name</th>
+                                                        <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Organization</th>
+                                                        <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Email & Username</th>
+                                                        <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Joined</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {organizers.map((org, i) => (
+                                                        <tr key={org.id} style={{ borderBottom: i === organizers.length - 1 ? 'none' : '1px solid #F1F5F9' }}>
+                                                            <td style={{ padding: '1.25rem 1.5rem', fontWeight: '600', color: '#1E293B' }}>{org.full_name}</td>
+                                                            <td style={{ padding: '1.25rem 1.5rem', color: '#475569' }}>{org.organization || '—'}</td>
+                                                            <td style={{ padding: '1.25rem 1.5rem' }}>
+                                                                <div style={{ color: '#1E293B', fontWeight: '500' }}>{org.email}</div>
+                                                                <div style={{ fontSize: '0.8rem', color: '#94A3B8' }}>{org.username}</div>
+                                                            </td>
+                                                            <td style={{ padding: '1.25rem 1.5rem', color: '#64748B', fontSize: '0.9rem' }}>
+                                                                {new Date(org.created_at).toLocaleDateString()}
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    ) : (
+                                        <div style={{ padding: '6rem 0', textAlign: 'center', color: '#94A3B8' }}>
+                                            <Users size={48} color="#CBD5E1" style={{ margin: '0 auto 1.5rem' }} />
+                                            <h3 style={{ fontSize: '1.25rem', color: '#1E293B', marginBottom: '0.5rem', fontWeight: '700' }}>No Organizers Found</h3>
+                                            <p>Create an organizer to see them listed here.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </motion.div>
                         </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            <ConfirmationModal
-                isOpen={confirmationModal.isOpen}
-                onClose={closeConfirmationModal}
-                onConfirm={confirmationModal.onConfirm}
-                title={confirmationModal.title}
-                message={confirmationModal.message}
-                type={confirmationModal.type}
-                confirmText={confirmationModal.confirmText}
-                isLoading={isConfirmProcessing}
-            />
+                    )}
+                </AnimatePresence>
+            </div>
         </div>
     );
 };
-
-const dashboardStyles = `
-.dashboard-main-grid {
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 2rem;
-    align-items: start;
-}
-.dashboard-sidebar {
-    position: sticky;
-    top: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-}
-.dashboard-metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-}
-@media (max-width: 1280px) {
-    .dashboard-main-grid {
-        grid-template-columns: 1fr 300px;
-        gap: 1.5rem;
-    }
-}
-@media (max-width: 1024px) {
-    .dashboard-main-grid {
-        grid-template-columns: 1fr;
-    }
-    .dashboard-sidebar {
-        position: static;
-    }
-    .dashboard-metrics-grid {
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    }
-}
-`;
-
-// Inject styles
-const styleSheet = document.createElement("style");
-styleSheet.innerText = dashboardStyles;
-document.head.appendChild(styleSheet);
 
 export default AdminDashboard;

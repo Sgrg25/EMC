@@ -443,6 +443,10 @@ export const organizerAPI = {
         return apiCall(`/organizer/events/${userId}`);
     },
 
+    getAllOrganizers: async () => {
+        return apiCall(`/organizer/all`);
+    },
+
     updateEventStatus: async (eventId, status) => {
         const formData = new FormData();
         formData.append('status', status);

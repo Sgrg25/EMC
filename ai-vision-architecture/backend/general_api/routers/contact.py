@@ -13,7 +13,7 @@ def send_contact_email(name: str, email: str, message: str):
     try:
         msg = MIMEMultipart()
         msg['From'] = f"Contact Form <{MAIL_USERNAME}>"
-        msg['To'] = "sales@aidenaitechnologies.com"
+        msg['To'] = "events-contact@aidenaitechnologies.com"
         msg['Subject'] = f"New Contact Form Submission: {name}"
 
         body = f"""
@@ -27,10 +27,15 @@ def send_contact_email(name: str, email: str, message: str):
         """
         msg.attach(MIMEText(body, 'plain'))
 
-        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
-            server.starttls()
-            server.login(MAIL_USERNAME, MAIL_PASSWORD)
-            server.send_message(msg)
+        if SMTP_PORT in [465, 993, 995]:
+            with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT) as server:
+                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(SMTP_SERVER, SMTP_PORT) as server:
+                server.starttls()
+                server.login(MAIL_USERNAME, MAIL_PASSWORD)
+                server.send_message(msg)
             
         logger.info(f"Contact email sent successfully for {name}")
         return True

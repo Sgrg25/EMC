@@ -19,6 +19,18 @@ async def get_organizer_events(user_id: int):
     events = execute_query(query, (user_id,))
     return {"status": "success", "events": events}
 
+@router.get("/all")
+async def get_all_organizers():
+    """Get list of all registered organizers"""
+    query = """
+        SELECT id, full_name, email, organization, username, created_at FROM users 
+        WHERE username NOT LIKE '%%photographer%%' AND username NOT LIKE '%%staff%%' AND email NOT LIKE '%%photographer%%' AND id != 999
+        AND is_active = TRUE
+        ORDER BY created_at DESC
+    """
+    organizers = execute_query(query)
+    return {"status": "success", "organizers": organizers}
+
 @router.get("/photographers")
 async def get_all_photographers():
     """Get list of all registered photographers"""
