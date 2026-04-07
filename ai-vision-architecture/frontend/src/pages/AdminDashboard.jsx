@@ -17,7 +17,7 @@ import { validateEmail, validateEmailList } from '../utils/validation';
 
 
 // --- Constants ---
-
+// Test
 
 // --- Components ---
 
@@ -1224,38 +1224,38 @@ const AdminDashboard = () => {
                             initial={{ opacity: 0, y: 30 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 30 }}
-                            style={{ 
-                                width: '100vw', 
-                                height: '100vh', 
-                                background: '#F8FAFC', 
-                                display: 'flex', 
+                            style={{
+                                width: '100vw',
+                                height: '100vh',
+                                background: '#F8FAFC',
+                                display: 'flex',
                                 flexDirection: 'column',
                                 overflow: 'hidden'
                             }}
                         >
-                            <div style={{ 
-                                padding: '1.2rem 2.5rem', 
+                            <div style={{
+                                padding: '1.2rem 2.5rem',
                                 background: 'white',
-                                borderBottom: '1px solid #E2E8F0', 
-                                display: 'flex', 
-                                justifyContent: 'space-between', 
+                                borderBottom: '1px solid #E2E8F0',
+                                display: 'flex',
+                                justifyContent: 'space-between',
                                 alignItems: 'center',
                                 boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
                                 zIndex: 10
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                                    <button 
+                                    <button
                                         onClick={() => setShowTransactionsModal(false)}
-                                        style={{ 
-                                            display: 'flex', 
-                                            alignItems: 'center', 
-                                            gap: '0.5rem', 
-                                            background: '#F1F5F9', 
-                                            border: 'none', 
-                                            padding: '0.6rem 1rem', 
-                                            borderRadius: '10px', 
-                                            color: '#475569', 
-                                            fontWeight: '700', 
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.5rem',
+                                            background: '#F1F5F9',
+                                            border: 'none',
+                                            padding: '0.6rem 1rem',
+                                            borderRadius: '10px',
+                                            color: '#475569',
+                                            fontWeight: '700',
                                             fontSize: '0.85rem',
                                             cursor: 'pointer',
                                             transition: 'all 0.2s'
@@ -1275,27 +1275,27 @@ const AdminDashboard = () => {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                     <div style={{ position: 'relative' }}>
                                         <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                                        <input 
-                                            type="text" 
-                                            placeholder="Search transactions..." 
+                                        <input
+                                            type="text"
+                                            placeholder="Search transactions..."
                                             onChange={(e) => {
                                                 const term = e.target.value.toLowerCase();
-                                                const filtered = transactions.filter(t => 
-                                                    (t.billing_name || '').toLowerCase().includes(term) || 
+                                                const filtered = transactions.filter(t =>
+                                                    (t.billing_name || '').toLowerCase().includes(term) ||
                                                     (t.event_display_name || '').toLowerCase().includes(term) ||
                                                     (t.billing_email || '').toLowerCase().includes(term)
                                                 );
                                                 // Note: This local search is basic, would normally use a separate state
                                                 // but for this full-screen requirement, we'll keep it simple or just show UI
                                             }}
-                                            style={{ 
-                                                padding: '0.6rem 1rem 0.6rem 2.5rem', 
-                                                borderRadius: '10px', 
-                                                border: '1px solid #E2E8F0', 
+                                            style={{
+                                                padding: '0.6rem 1rem 0.6rem 2.5rem',
+                                                borderRadius: '10px',
+                                                border: '1px solid #E2E8F0',
                                                 width: '280px',
                                                 fontSize: '0.85rem',
                                                 outline: 'none'
-                                            }} 
+                                            }}
                                         />
                                     </div>
                                     <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#10B981', background: '#DCFCE7', padding: '0.5rem 1rem', borderRadius: '8px' }}>
@@ -1307,14 +1307,14 @@ const AdminDashboard = () => {
                             <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 2.5rem' }}>
                                 {loadingTransactions ? (
                                     <div style={{ padding: '8rem 0', textAlign: 'center' }}>
-                                        <div style={{ 
-                                            width: '48px', 
-                                            height: '48px', 
-                                            border: '4px solid #E2E8F0', 
-                                            borderTopColor: '#6366F1', 
-                                            borderRadius: '50%', 
-                                            animation: 'spin 1s linear infinite', 
-                                            margin: '0 auto 1.5rem' 
+                                        <div style={{
+                                            width: '48px',
+                                            height: '48px',
+                                            border: '4px solid #E2E8F0',
+                                            borderTopColor: '#6366F1',
+                                            borderRadius: '50%',
+                                            animation: 'spin 1s linear infinite',
+                                            margin: '0 auto 1.5rem'
                                         }} />
                                         <p style={{ color: '#64748B', fontWeight: '600', fontSize: '1rem' }}>Loading global transaction records...</p>
                                     </div>
@@ -1333,9 +1333,9 @@ const AdminDashboard = () => {
                                             </thead>
                                             <tbody>
                                                 {transactions.map((txn, i) => (
-                                                    <tr 
-                                                        key={txn.id} 
-                                                        style={{ 
+                                                    <tr
+                                                        key={txn.id}
+                                                        style={{
                                                             borderBottom: i === transactions.length - 1 ? 'none' : '1px solid #F1F5F9',
                                                             transition: 'background 0.2s'
                                                         }}
@@ -1364,12 +1364,12 @@ const AdminDashboard = () => {
                                                             </div>
                                                         </td>
                                                         <td style={{ padding: '1.5rem 1.5rem' }}>
-                                                            <div style={{ 
+                                                            <div style={{
                                                                 display: 'inline-block',
-                                                                padding: '0.4rem 1rem', 
-                                                                background: '#F0FDF4', 
-                                                                color: '#166534', 
-                                                                borderRadius: '12px', 
+                                                                padding: '0.4rem 1rem',
+                                                                background: '#F0FDF4',
+                                                                color: '#166534',
+                                                                borderRadius: '12px',
                                                                 fontWeight: '800',
                                                                 fontSize: '0.9rem',
                                                                 border: '1px solid #DCFCE7'
@@ -1387,14 +1387,14 @@ const AdminDashboard = () => {
                                     </div>
                                 ) : (
                                     <div style={{ padding: '10rem 0', textAlign: 'center', color: '#94A3B8' }}>
-                                        <div style={{ 
-                                            width: '80px', 
-                                            height: '80px', 
-                                            background: '#F1F5F9', 
-                                            borderRadius: '24px', 
-                                            display: 'flex', 
-                                            alignItems: 'center', 
-                                            justifyContent: 'center', 
+                                        <div style={{
+                                            width: '80px',
+                                            height: '80px',
+                                            background: '#F1F5F9',
+                                            borderRadius: '24px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
                                             margin: '0 auto 2rem',
                                             transform: 'rotate(-5deg)'
                                         }}>
