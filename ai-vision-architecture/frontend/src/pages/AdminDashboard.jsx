@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
@@ -98,7 +99,8 @@ const StatBadge = ({ icon: Icon, label, value }) => (
         <Icon size={14} style={{ color: '#6366F1' }} />
         <span style={{ fontSize: '0.9rem', color: '#1E293B', fontWeight: '600' }}>{value}</span>
         <span style={{ fontSize: '0.8rem', color: '#64748B' }}>{label}</span>
-    </div>
+    <AidenBadgeFooter />
+</div>
 );
 
 const AdminDashboard = () => {
@@ -632,8 +634,8 @@ const AdminDashboard = () => {
             fontFamily: '"Inter", -apple-system, sans-serif',
         }}>
             {/* Logo + Home header */}
-            <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.9rem 1.5rem', backgroundColor: 'white', borderBottom: '1px solid #F1F5F9', flexShrink: 0 }}>
-                <img src="/images/logo.png" alt="Logo" style={{ height: '40px', width: 'auto', objectFit: 'contain' }} />
+            <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.9rem 1.5rem', backgroundColor: 'white', borderBottom: '1px solid #F1F5F9', flexShrink: 0 }}>
+                {/* logo removed */}
                 <motion.button whileTap={{ scale: 0.93 }} onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '7px', backgroundColor: '#F97316', color: 'white', padding: '0.52rem 1.1rem', borderRadius: '10px', border: 'none', fontWeight: '700', fontSize: '0.86rem', cursor: 'pointer' }}>
                     <Home size={16} /> Home
                 </motion.button>

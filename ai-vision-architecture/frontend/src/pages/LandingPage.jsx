@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users,
@@ -313,10 +314,10 @@ function LandingPage() {
                             <label>Time<input type="time" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
                             <label>Venue / Location<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
                             <label>Occasion Type<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
-                            
+
                             <AnimatePresence>
                                 {showLoginHint && (
-                                    <motion.div 
+                                    <motion.div
                                         className="form-login-hint"
                                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -439,10 +440,10 @@ function LandingPage() {
                         <button type="submit" className="cta-primary" disabled={contactStatus === 'sending'}>
                             {contactStatus === 'sending' ? 'Sending...' : 'Submit'}
                         </button>
-                        
+
                         <AnimatePresence>
                             {contactStatus === 'success' && (
-                                <motion.p 
+                                <motion.p
                                     className="contact-feedback success"
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -452,7 +453,7 @@ function LandingPage() {
                                 </motion.p>
                             )}
                             {contactStatus === 'error' && (
-                                <motion.p 
+                                <motion.p
                                     className="contact-feedback error"
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -501,7 +502,7 @@ function LandingPage() {
                     </motion.div>
                 </div>
             </footer>
-            <div className="copyright">© 2026 Developed by Aiden</div>
+            <AidenBadgeFooter />
         </div >
     );
 }

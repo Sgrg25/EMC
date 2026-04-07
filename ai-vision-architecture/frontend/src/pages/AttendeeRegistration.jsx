@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2, ShieldAlert, Glasses, Home } from 'lucide-react';
@@ -20,7 +21,8 @@ const StandardCard = ({ children, style = {} }) => (
         ...style
     }}>
         {children}
-    </div>
+    <AidenBadgeFooter />
+</div>
 );
 
 function AttendeeRegistration() {
@@ -366,18 +368,14 @@ function AttendeeRegistration() {
                 left: 0,
                 right: 0,
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
                 padding: '1.5rem 2.5rem',
                 zIndex: 100,
                 background: 'transparent'
             }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <img
-                        src="/images/logo.png"
-                        alt="Logo"
-                        style={{ height: '45px', width: 'auto', objectFit: 'contain' }}
-                    />
+                    {/* logo removed */}
                 </div>
                 {/* <button
                     onClick={() => navigate('/')}

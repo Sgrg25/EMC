@@ -38,6 +38,8 @@ import PhotographerEventPage from './pages/PhotographerEventPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ClusteringDemoPage from './pages/ClusteringDemoPage';
 
+import AidenBadgeFooter from './components/layout/AidenBadgeFooter';
+
 function AppLayout({ children, isLanding, className, showNavbar = true }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -61,7 +63,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           style={{
             position: 'fixed',
             top: '20px',
-            left: '105px', // Brought even closer to the logo as requested
+            left: '20px', // Fixed to left corner
             zIndex: 9999,
             padding: '0.35rem 0.8rem',
             borderRadius: '100px',
@@ -88,6 +90,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           {children}
         </AnimatePresence>
       </main>
+      <AidenBadgeFooter />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,7 +24,8 @@ const SkeletonMetric = () => (
       <div className="animate-pulse" style={{ height: '20px', width: '60%', background: '#FFEDD5', borderRadius: '4px', marginBottom: '0.25rem' }} />
       <div className="animate-pulse" style={{ height: '12px', width: '40%', background: '#FFEDD5', borderRadius: '4px' }} />
     </div>
-  </div>
+  <AidenBadgeFooter />
+</div>
 );
 
 const AIProcessingVisualizer = () => (
@@ -375,11 +377,7 @@ const PhotoClusteringPage = () => {
       {/* Header */}
       <header className="page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <img
-            src="/images/logo.png"
-            alt="Logo"
-            style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
-          />
+          {/* logo removed */}
           <button
             onClick={() => navigate(-1)}
             style={{

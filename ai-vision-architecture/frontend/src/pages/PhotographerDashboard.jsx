@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -42,7 +43,8 @@ const StatCard = ({ label, value, icon: Icon, color = 'blue' }) => {
             <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#1E293B', letterSpacing: '-0.02em' }}>
                 {value}
             </div>
-        </div>
+        <AidenBadgeFooter />
+</div>
     );
 };
 

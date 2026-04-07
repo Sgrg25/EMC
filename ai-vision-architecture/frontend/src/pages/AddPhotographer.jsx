@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, User, Building, Camera, ArrowLeft, Home, XCircle, CheckCircle2 } from 'lucide-react';
@@ -230,23 +231,14 @@ const AddPhotographer = () => {
                 {/* Top Most Header with Logo and Home */}
                 <header className="ap-header" style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
+                    justifyContent: 'flex-end',
                     alignItems: 'center',
                     padding: '1.5rem 2.5rem',
                     backgroundColor: 'white',
                     zIndex: 20
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <img
-                            src="/images/logo.png"
-                            alt="Logo"
-                            className="ap-header-logo"
-                            style={{
-                                height: '45px',
-                                width: 'auto',
-                                objectFit: 'contain'
-                            }}
-                        />
+                        {/* logo removed */}
                     </div>
                     <button
                         onClick={() => navigate('/')}
@@ -448,7 +440,9 @@ const AddPhotographer = () => {
                         </form>
                     </motion.div>
                 </div>
-            </div>
+            
+            <AidenBadgeFooter />
+        </div>
         </>
     );
 };

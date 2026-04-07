@@ -177,11 +177,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
         {/* Header */}
         <header className="cluster-grid-header">
           <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <img
-              src="/images/logo.png"
-              alt="Logo"
-              style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
-            />
+            {/* logo removed */}
             <button
               onClick={() => navigate(-1)}
               style={{

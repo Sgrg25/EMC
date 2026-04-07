@@ -43,16 +43,7 @@ const Navbar = () => {
                         onClick={() => navigate('/')}
                     >
                         <div className="brand-logo-custom">
-                            <img 
-                                src="../../../images/logo.png" 
-                                alt="Logo" 
-                                style={{ 
-                                    width: '143.75px', 
-                                    height: '100px', 
-                                    objectFit: 'contain',
-                                    borderRadius: '9.375px'
-                                }} 
-                            />
+                            {/* logo removed */}
                         </div>
                     </div>
 

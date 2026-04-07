@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, ChevronDown, UploadCloud } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -82,7 +83,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         e.preventDefault();
         setSubmitAttempted(true);
         const { email, fullName, streetAddress, city, pincode, state, amount, dataRetention, eventSize } = billingData;
-        
+
         if (!email || !fullName || !streetAddress || !city || !pincode || !state) {
             return;
         }
@@ -93,7 +94,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
             // 1. Generate and download a receipt image FIRST
             const htmlToImage = await import('html-to-image');
             const { jsPDF } = await import('jspdf');
-            
+
             // Wait for any potential layout shifts
             await new Promise(resolve => setTimeout(resolve, 300));
 
@@ -119,11 +120,11 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         unit: 'px',
                         format: [800, 1132] // A4-ish pixels
                     });
-                    
+
                     const imgProps = pdf.getImageProperties(dataUrl);
                     const pdfWidth = pdf.internal.pageSize.getWidth();
                     const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-                    
+
                     pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
                     pdf.save(`receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
 
@@ -136,7 +137,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
             if (onSuccess) {
                 await onSuccess(billingData);
             }
-            
+
             // Transition to the success view
             setCurrentStep(1);
         } catch (error) {
@@ -295,18 +296,14 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
             <header className="pv-header" style={{
                 width: '100%',
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
                 padding: '1.5rem 2.5rem',
                 backgroundColor: 'white',
                 zIndex: 20
             }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <img
-                        src="/images/logo.png"
-                        alt="Logo"
-                        style={{ height: '45px', width: 'auto', objectFit: 'contain' }}
-                    />
+                    {/* logo removed */}
                 </div>
                 <button
                     onClick={() => navigate('/')}
@@ -525,8 +522,8 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         transition: 'all 0.2s',
                                         minWidth: '320px'
                                     }}
-                                    onMouseOver={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(-2px)' }}
-                                    onMouseOut={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(0)' }}
+                                    onMouseOver={(e) => { if (!isProcessing) e.currentTarget.style.transform = 'translateY(-2px)' }}
+                                    onMouseOut={(e) => { if (!isProcessing) e.currentTarget.style.transform = 'translateY(0)' }}
                                 >
                                     {isProcessing ? 'Processing...' : 'Record Transaction'}
                                 </button>
@@ -704,7 +701,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
             {/* Hidden Receipt Template for Image Generation */}
             <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
-                <div 
+                <div
                     ref={receiptRef}
                     style={{
                         width: '800px',
@@ -743,12 +740,12 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                     </div>
 
                     {/* Event Name Banner */}
-                    <div style={{ 
-                        margin: '8px 0', 
-                        padding: '16px 20px', 
-                        backgroundColor: '#FFF7ED', 
-                        borderRadius: '8px', 
-                        borderLeft: '4px solid #F97316' 
+                    <div style={{
+                        margin: '8px 0',
+                        padding: '16px 20px',
+                        backgroundColor: '#FFF7ED',
+                        borderRadius: '8px',
+                        borderLeft: '4px solid #F97316'
                     }}>
                         <div style={{ fontSize: '12px', fontWeight: '800', color: '#C2410C', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Event Name</div>
                         <div style={{ fontSize: '24px', fontWeight: '800', color: '#000', marginTop: '4px' }}>{formData?.eventName || 'Private Event'}</div>
@@ -785,7 +782,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         <div style={{ fontSize: '14px', color: '#64748B' }}>Thank you for choosing Event Management Company to capture your memories.</div>
                         <div style={{ fontSize: '12px', color: '#CBD5E1', marginTop: '8px' }}>This is an electronically generated receipt.</div>
                     </div>
-                    
+
                     {/* Decorative Corner Accent */}
                     <div style={{
                         position: 'absolute',
@@ -798,7 +795,9 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         borderRadius: '50%'
                     }} />
                 </div>
-            </div>
+            
+            <AidenBadgeFooter />
+        </div>
         </motion.div>
     );
 };

@@ -110,17 +110,7 @@ const OrganizerLogin = () => {
                 left: '2rem',
                 zIndex: 50
             }}>
-                <img
-                    src="/images/logo.png"
-                    alt="Logo"
-                    style={{
-                        height: '45px',
-                        width: 'auto',
-                        objectFit: 'contain',
-                        cursor: 'pointer'
-                    }}
-                    onClick={() => navigate('/')}
-                />
+                {/* logo removed */}
             </div>
 
             {/* Secondary Bottom-Right Glow (Soft Violet) */}

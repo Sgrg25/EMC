@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Link as LinkIcon, Upload, BarChart2, Share2, CircleDot, Home } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -94,10 +95,10 @@ const NewUploadPage = () => {
             flexDirection: 'column'
         }}>
             {/* Branded Header */}
-            <header style={{
+            <header className="nu-header" style={{
                 width: '100%',
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
                 padding: '1.5rem 2.5rem',
                 backgroundColor: 'white',
@@ -105,11 +106,7 @@ const NewUploadPage = () => {
                 zIndex: 20
             }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <img
-                        src="/images/logo.png"
-                        alt="Logo"
-                        style={{ height: '45px', width: 'auto', objectFit: 'contain' }}
-                    />
+                    {/* logo removed */}
                 </div>
                 <button
                     onClick={() => navigate('/')}
@@ -400,7 +397,8 @@ const NewUploadPage = () => {
                     </div>
                 </div>
             </div>
-        </div>
+        <AidenBadgeFooter />
+</div>
     );
 };
 

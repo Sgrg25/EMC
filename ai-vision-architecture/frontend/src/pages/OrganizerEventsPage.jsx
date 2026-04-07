@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -138,22 +139,14 @@ const OrganizerEventsPage = () => {
             {/* Top Most Header with Logo and Home */}
             <header className="oe-top-header" style={{
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
                 padding: '1.5rem 2.5rem',
                 backgroundColor: 'white',
                 zIndex: 20
             }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <img
-                        src="/images/logo.png"
-                        alt="Logo"
-                        style={{
-                            height: '45px',
-                            width: 'auto',
-                            objectFit: 'contain'
-                        }}
-                    />
+                    {/* logo removed */}
                 </div>
                 <motion.button
                     onClick={() => navigate('/')}
@@ -507,7 +500,8 @@ const OrganizerEventsPage = () => {
                     isLoading={isDeleting}
                 />
             </div>
-        </div>
+        <AidenBadgeFooter />
+</div>
     );
 };
 
