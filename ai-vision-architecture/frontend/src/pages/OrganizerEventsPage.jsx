@@ -469,9 +469,6 @@ const OrganizerEventsPage = () => {
                                         }}>
                                             {event.name}
                                         </h3>
-                                        <div style={{ display: 'flex', alignItems: 'center', color: '#F97316', gap: '0.25rem' }}>
-                                            <Trash2 size={14} />
-                                        </div>
                                     </div>
 
                                     <div style={{ color: '#64748B', fontSize: '0.85rem', fontWeight: '500', marginBottom: '1rem' }}>

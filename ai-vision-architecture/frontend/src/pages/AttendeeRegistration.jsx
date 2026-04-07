@@ -317,11 +317,7 @@ function AttendeeRegistration() {
     if (submitted) {
         return (
             <div style={{ minHeight: '100vh', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
-                <div style={{
-                    position: 'absolute',
-                    top: '5%', bottom: '5%', left: '5%', right: '5%',
-                    border: '1px solid #FED7AA', borderRadius: '24px', pointerEvents: 'none'
-                }} />
+
 
                 <StandardCard style={{ maxWidth: '540px', width: '90%', padding: '3.5rem', textAlign: 'center' }}>
                     <div style={{ display: 'inline-flex', padding: '1.25rem', borderRadius: '50%', background: '#FFF7ED', color: '#F97316', marginBottom: '2rem' }}>
@@ -359,15 +355,8 @@ function AttendeeRegistration() {
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
 
-            {/* Background Decoration */}
+            {/* Background removed to reduce container clutter */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0, backgroundColor: '#FFFFFF' }}>
-                <div style={{
-                    position: 'absolute',
-                    top: '5%', bottom: '5%', left: '5%', right: '5%',
-                    border: '1px solid #FED7AA', // Light orange border
-                    borderRadius: '24px',
-                    pointerEvents: 'none'
-                }} />
             </div>
 
             {/* Top Header */}
@@ -414,7 +403,7 @@ function AttendeeRegistration() {
             <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1rem', overflowY: 'auto' }}>
 
                 {/* Return Button */}
-                <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>
+                {/* <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>
                     <button
                         onClick={() => navigate(eventIdParam ? `/event/${eventIdParam}` : '/demo')}
                         style={{
@@ -437,7 +426,7 @@ function AttendeeRegistration() {
                         <ArrowLeft size={18} />
                         {eventIdParam ? 'Back to Event Details' : 'Back to Demo'}
                     </button>
-                </div>
+                </div> */}
 
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', width: '100%', maxWidth: '500px', paddingBottom: '2rem' }}>
                     <AnimatePresence mode="wait">
@@ -499,8 +488,8 @@ function AttendeeRegistration() {
 
                                         <div style={{ marginBottom: '1.5rem' }}>
                                             <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Email Address</label>
-                                            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                                                <div style={{ position: 'relative', flex: 1 }}>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                                <div style={{ position: 'relative', width: '100%' }}>
                                                     <input
                                                         type="email"
                                                         name="email"
@@ -526,6 +515,7 @@ function AttendeeRegistration() {
                                                         onClick={handleSendOtp}
                                                         disabled={!formData.email || isOtpSending}
                                                         style={{
+                                                            width: '100%',
                                                             padding: '1rem 2rem',
                                                             borderRadius: '100px',
                                                             background: '#F97316',
@@ -538,7 +528,7 @@ function AttendeeRegistration() {
                                                             whiteSpace: 'nowrap'
                                                         }}
                                                     >
-                                                        {isOtpSending ? <Loader2 size={20} className="spin-slow" /> : (isOtpSent ? "Resend" : "Send OTP")}
+                                                        {isOtpSending ? <Loader2 size={20} className="spin-slow" /> : (isOtpSent ? "Resend OTP" : "Send OTP")}
                                                     </button>
                                                 )}
                                             </div>
@@ -552,8 +542,8 @@ function AttendeeRegistration() {
                                         {isOtpSent && !isEmailVerified && (
                                             <div style={{ marginBottom: '1.5rem' }}>
                                                 <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Enter OTP</label>
-                                                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                                                    <div style={{ position: 'relative', flex: 1 }}>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                                                    <div style={{ position: 'relative', width: '100%' }}>
                                                         <input
                                                             type="text"
                                                             value={otp}
@@ -579,6 +569,7 @@ function AttendeeRegistration() {
                                                         onClick={handleVerifyOtp}
                                                         disabled={!otp || otp.length < 6}
                                                         style={{
+                                                            width: '100%',
                                                             padding: '1rem 2rem',
                                                             borderRadius: '100px',
                                                             background: '#4F46E5', // Keeping Blue for Verify Button as per standard or should I change to orange? Mockup doesn't show OTP verify. I'll use orange for consistency.
