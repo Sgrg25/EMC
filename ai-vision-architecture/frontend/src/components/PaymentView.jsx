@@ -575,7 +575,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     onMouseOver={(e) => { if (!isProcessing) e.currentTarget.style.transform = 'translateY(-2px)' }}
                                     onMouseOut={(e) => { if (!isProcessing) e.currentTarget.style.transform = 'translateY(0)' }}
                                 >
-                                    {isProcessing ? 'Processing...' : 'Record Transaction'}
+                                    {isProcessing ? 'Processing...' : 'Process Payment'}
                                 </button>
                             </div>
                         </div>

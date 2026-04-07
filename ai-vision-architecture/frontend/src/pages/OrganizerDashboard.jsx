@@ -916,9 +916,10 @@ const OrganizerDashboard = () => {
                                             onClick={async () => {
                                                 if (!activeEvent) return;
 
-                                                const { isValid, invalidEmails } = validateEmailList(inviteEmails);
+                                                const { isValid, errors } = validateEmailList(inviteEmails);
                                                 if (!isValid) {
-                                                    addToast(`Invalid emails found: ${invalidEmails.join(', ')}`, 'error');
+                                                    const errorMessage = errors.map(err => `${err.email}: ${err.error}`).join(' | ');
+                                                    addToast(`Invalid emails: ${errorMessage}`, 'error');
                                                     return;
                                                 }
 
