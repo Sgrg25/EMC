@@ -195,7 +195,31 @@ async def get_event_by_id(event_id: int):
 
 @router.delete("/{event_id}")
 async def delete_event(event_id: int):
-    # Delete folder from S3
+    logger.info(f"Deleting event {event_id}")
+
+    # Step 1: Detach transactions (preserve billing history, just sever the FK link)
+    # Use execute_update (not _safely) so failures are surfaced
+    try:
+        execute_update("UPDATE transactions SET event_id = NULL WHERE event_id = %s", (event_id,))
+        logger.info(f"Detached transactions for event {event_id}")
+    except Exception as e:
+        logger.error(f"Could not detach transactions for event {event_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to detach transactions: {str(e)}")
+
+    # Step 2: Delete related data in dependency order to avoid other FK violations
+    try:
+        # Faces reference photos, so delete faces first
+        execute_update_safely("DELETE FROM faces WHERE photo_id IN (SELECT id FROM photos WHERE event_id = %s)", (event_id,))
+        execute_update_safely("DELETE FROM upload_jobs WHERE event_id = %s", (event_id,))
+        execute_update_safely("DELETE FROM photos WHERE event_id = %s", (event_id,))
+        execute_update_safely("DELETE FROM attendees WHERE event_id = %s", (event_id,))
+        execute_update_safely("DELETE FROM event_photographers WHERE event_id = %s", (event_id,))
+        execute_update_safely("DELETE FROM user_events WHERE event_id = %s", (event_id,))
+    except Exception as e:
+        logger.error(f"Error cleaning up related data for event {event_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to clean up event data: {str(e)}")
+
+    # Step 3: Delete folder from S3
     bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
     prefix = f"uploads/{event_id}/"
     try:
@@ -205,8 +229,9 @@ async def delete_event(event_id: int):
     except Exception as e:
         logger.error(f"Error deleting S3 folder for event {event_id}: {e}")
 
-    # Logic from face_api.py (already analyzed)
+    # Step 4: Finally delete the event itself
     execute_update("DELETE FROM events WHERE id = %s", (event_id,))
+    logger.info(f"Event {event_id} deleted successfully")
     return {"status": "success", "message": f"Event {event_id} deleted"}
 
 @router.put("/{event_id}/status")

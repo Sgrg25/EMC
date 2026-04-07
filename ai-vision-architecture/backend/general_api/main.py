@@ -151,16 +151,23 @@ def startup_db_migration():
                 logger.info("organizer_name column missing in transactions. Adding it...")
                 execute_update_safely("ALTER TABLE transactions ADD COLUMN organizer_name VARCHAR(255)")
             
-            # Remove ON DELETE CASCADE if it exists (by dropping and re-adding)
-            # This is safer than trying to rename it. 
-            # We assume it's either transactions_event_id_fkey or something else.
-            # We will try to drop it safely.
+            # Ensure event_id is nullable (required for SET NULL on delete)
+            try:
+                execute_update_safely("ALTER TABLE transactions ALTER COLUMN event_id DROP NOT NULL")
+                logger.info("Ensured transactions.event_id is nullable.")
+            except Exception as ce:
+                logger.warning(f"Could not alter transactions.event_id nullability: {ce}")
+
+            # Re-add FK with ON DELETE SET NULL so deleting an event auto-nulls the reference
             try:
                 execute_update_safely("ALTER TABLE transactions DROP CONSTRAINT IF EXISTS transactions_event_id_fkey")
-                execute_update_safely("ALTER TABLE transactions ADD CONSTRAINT transactions_event_id_fkey FOREIGN KEY (event_id) REFERENCES events(id)")
-                logger.info("Successfully removed ON DELETE CASCADE constraint from transactions.")
+                execute_update_safely(
+                    "ALTER TABLE transactions ADD CONSTRAINT transactions_event_id_fkey "
+                    "FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE SET NULL"
+                )
+                logger.info("transactions FK updated to ON DELETE SET NULL.")
             except Exception as ce:
-                logger.warning(f"Could not update transactions constraint: {ce}")
+                logger.warning(f"Could not update transactions FK constraint: {ce}")
 
         logger.info("Schema checks completed.")
     except Exception as e:

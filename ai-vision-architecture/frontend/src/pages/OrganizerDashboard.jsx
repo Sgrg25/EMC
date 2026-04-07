@@ -339,6 +339,7 @@ const OrganizerDashboard = () => {
 
     // Share Modal State
     const [showShareModal, setShowShareModal] = useState(false);
+    const [showQRMaxModal, setShowQRMaxModal] = useState(false);
     const [selectedEventForQR, setSelectedEventForQR] = useState(null);
     const [inviteEmails, setInviteEmails] = useState('');
     const [isSendingInvites, setIsSendingInvites] = useState(false);
@@ -693,7 +694,7 @@ const OrganizerDashboard = () => {
                             {activeEvent && <img src={activeEvent.qr_code_path ? `https://api.digitalnexusai.com${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
                         </div>
                         <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || '\u2014'}</strong></div>
-                        <button onClick={() => { setSelectedEventForQR(activeEvent); setShowShareModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
+                        <button onClick={() => { setSelectedEventForQR(activeEvent); setShowQRMaxModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
                     </div>
                     <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                         <div style={{ background: '#FED7AA', padding: '1rem 1.25rem' }}>
@@ -783,6 +784,37 @@ const OrganizerDashboard = () => {
 
             {/* Modals - (Kept same as before, simplified for brevity here) */}
             <AnimatePresence>
+                {showQRMaxModal && activeEvent && (
+                    <div style={{ position: 'fixed', inset: 0, zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }} onClick={() => setShowQRMaxModal(false)}>
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            style={{ padding: '2.5rem', background: 'white', borderRadius: '24px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '90vw', maxHeight: '90vh' }}
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: '1.5rem', alignItems: 'center' }}>
+                                <h2 style={{ fontSize: '1.5rem', color: '#1E293B', fontWeight: '800', margin: 0 }}>Event QR Code</h2>
+                                <button onClick={() => setShowQRMaxModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', display: 'flex', padding: '0.25rem' }}><X size={24} /></button>
+                            </div>
+                            
+                            <div style={{ background: '#F8FAFC', padding: '2rem', borderRadius: '16px', border: '2px dashed #E2E8F0', marginBottom: '1.5rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                <img 
+                                    src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} 
+                                    style={{ width: '100%', maxWidth: '350px', height: 'auto', aspectRatio: '1/1', mixBlendMode: 'multiply' }} 
+                                    alt="QR Maximum" 
+                                />
+                            </div>
+                            
+                            <p style={{ color: '#64748B', fontSize: '1rem', textAlign: 'center', margin: 0, maxWidth: '400px' }}>
+                                Scan this QR code to register for <strong style={{ color: '#1E293B' }}>{activeEvent.name}</strong>
+                            </p>
+                            <p style={{ color: '#1E293B', fontSize: '1.25rem', fontWeight: '700', marginTop: '0.5rem', textAlign: 'center' }}>
+                                Event ID: {activeEvent.event_id}
+                            </p>
+                        </motion.div>
+                    </div>
+                )}
                 {showShareModal && (
                     <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowShareModal(false)}>
                         <motion.div
