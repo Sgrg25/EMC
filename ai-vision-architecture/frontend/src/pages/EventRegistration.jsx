@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Calendar, MapPin, Mail, Phone, Camera, CheckCircle,
@@ -98,8 +97,7 @@ const StandardCard = ({ children, style = {} }) => (
         ...style
     }}>
         {children}
-    <AidenBadgeFooter />
-</div>
+    </div>
 );
 
 const BackgroundDecoration = () => (
@@ -377,7 +375,8 @@ function EventRegistration() {
                 city: billingData?.city || '',
                 state: billingData?.state || '',
                 pincode: billingData?.pincode || '',
-                amount: billingData?.amount || '0'
+                amount: billingData?.amount || '0',
+                owner_phone: billingData?.phone || formData.ownerPhone || ''
             });
 
             const newEventId = result?.event_uuid || result?.event_id || result?.id || 'EVT-' + Date.now().toString(36).toUpperCase();

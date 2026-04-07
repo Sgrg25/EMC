@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Camera, User, Mail, Shield, CheckCircle, ArrowRight, Aperture, ArrowLeft, Loader2, ShieldAlert, Glasses, Home } from 'lucide-react';
@@ -21,8 +20,7 @@ const StandardCard = ({ children, style = {} }) => (
         ...style
     }}>
         {children}
-    <AidenBadgeFooter />
-</div>
+    </div>
 );
 
 function AttendeeRegistration() {

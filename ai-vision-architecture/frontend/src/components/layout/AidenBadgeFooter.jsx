@@ -12,7 +12,7 @@ const AidenBadgeFooter = () => (
         flexShrink: 0,
         zIndex: 10
     }}>
-        designed and developed by aiden
+    © 2026 Designed and Developed by AIDEN
     </div>
 );
 

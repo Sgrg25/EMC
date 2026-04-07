@@ -99,6 +99,7 @@ export const eventAPI = {
         if (eventData.pincode) formData.append('pincode', eventData.pincode || '');
         if (eventData.amount) formData.append('amount', eventData.amount.toString() || '0');
         if (eventData.owner_name) formData.append('owner_name', eventData.owner_name || '');
+        if (eventData.owner_phone) formData.append('owner_phone', eventData.owner_phone || '');
 
         return apiCall('/events/create', {
             method: 'POST',

@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
@@ -26,8 +25,7 @@ const StandardCard = ({ children, style = {} }) => (
         ...style
     }}>
         {children}
-    <AidenBadgeFooter />
-</div>
+    </div>
 );
 
 const UploadActionCard = ({ title, description, icon: Icon, onClick, color = 'indigo', disabled = false, style = {} }) => {

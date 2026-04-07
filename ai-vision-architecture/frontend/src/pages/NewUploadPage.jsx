@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Link as LinkIcon, Upload, BarChart2, Share2, CircleDot, Home } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -397,8 +396,7 @@ const NewUploadPage = () => {
                     </div>
                 </div>
             </div>
-        <AidenBadgeFooter />
-</div>
+        </div>
     );
 };
 

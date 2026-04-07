@@ -28,6 +28,7 @@ import OrganizerRegister from './pages/OrganizerRegister';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import OrganizerEventsPage from './pages/OrganizerEventsPage';
+import OrganizerPaymentPage from './pages/OrganizerPaymentPage';
 import AddPhotographer from './pages/AddPhotographer';
 import ClusterViewer from './components/photoClustering/ui/ClusterViewer';
 import ClusterGrid from './components/photoClustering/ui/ClusterGrid';
@@ -108,6 +109,7 @@ function App() {
   const isLanding = path === '/' || path === '/events' || path === '/landing' ||
     path === '/organizer/login' || path === '/organizer/register' ||
     path === '/organizer/events' ||
+    path === '/organizer/payment' ||
     path === '/create' ||
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
@@ -136,6 +138,7 @@ function App() {
     path !== '/attendee-registration' &&
     path !== '/organizer/login' &&
     path !== '/organizer/events' &&
+    path !== '/organizer/payment' &&
     path !== '/organizer/add-photographer' &&
     !path.includes('/admin/dashboard') &&
     path !== '/photo-clustering' &&
@@ -191,6 +194,11 @@ function App() {
         <Route path="/organizer/add-photographer" element={
           <ProtectedRoute>
             <AddPhotographer />
+          </ProtectedRoute>
+        } />
+        <Route path="/organizer/payment" element={
+          <ProtectedRoute>
+            <OrganizerPaymentPage />
           </ProtectedRoute>
         } />
         <Route path="/organizer/dashboard" element={

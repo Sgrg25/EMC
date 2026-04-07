@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, ChevronDown, UploadCloud } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -7,11 +6,13 @@ import { useNavigate } from 'react-router-dom';
 const PaymentView = ({ onBack, onSuccess, formData }) => {
     const navigate = useNavigate();
     const receiptRef = useRef(null);
+    const fileInputRef = useRef(null);
     const [currentStep, setCurrentStep] = useState(0); // 0: Billing, 1: Success/Receipt
     const [isUploaded, setIsUploaded] = useState(false);
+    const [previewUrl, setPreviewUrl] = useState(null);
     const [billingData, setBillingData] = useState({
         email: formData?.ownerEmail || '',
-        fullName: formData?.ownerName || '',
+        fullName: formData?.ownerName || 'John Abraham',
         streetAddress: '',
         city: '',
         pincode: '',
@@ -19,7 +20,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         dataRetention: formData?.dataRetention === '3' ? '3 Days' : (formData?.dataRetention || '3 Days'),
         eventSize: formData?.eventSize || '1-300',
         amount: '100',
-        phone: formData?.ownerPhone || ''
+        phone: ''
     });
 
     const [showRetentionDropdown, setShowRetentionDropdown] = useState(false);
@@ -82,24 +83,24 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
     const handleRecordTransaction = async (e) => {
         e.preventDefault();
         setSubmitAttempted(true);
-        const { email, fullName, streetAddress, city, pincode, state, amount, dataRetention, eventSize } = billingData;
+        const { email, fullName, streetAddress, city, pincode, state, amount, dataRetention, eventSize, phone } = billingData;
 
-        if (!email || !fullName || !streetAddress || !city || !pincode || !state) {
+        if (!email || !fullName || !streetAddress || !city || !pincode || !state || !phone) {
             return;
         }
 
         setIsProcessing(true);
 
         try {
-            // 1. Generate and download a receipt image FIRST
-            const htmlToImage = await import('html-to-image');
-            const { jsPDF } = await import('jspdf');
-
-            // Wait for any potential layout shifts
-            await new Promise(resolve => setTimeout(resolve, 300));
-
+            // 1. Generate and download a receipt image FIRST (Optional)
             if (receiptRef.current) {
                 try {
+                    const htmlToImage = await import('html-to-image');
+                    const { jsPDF } = await import('jspdf');
+
+                    // Wait for any potential layout shifts
+                    await new Promise(resolve => setTimeout(resolve, 300));
+
                     const dataUrl = await htmlToImage.toPng(receiptRef.current, {
                         cacheBust: true,
                         pixelRatio: 2.0,
@@ -127,28 +128,44 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
                     pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
                     pdf.save(`receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
-
                 } catch (imgError) {
                     console.error("Receipt generation failed", imgError);
                 }
             }
 
-            // 2. Trigger parent event creation and DB insertion
-            if (onSuccess) {
-                await onSuccess(billingData);
-            }
-
-            // Transition to the success view
+            // Transition to the success view (Step 1: Upload Receipt / Recorded Details)
             setCurrentStep(1);
         } catch (error) {
-            console.error("Recording transaction failed", error);
+            console.error("Recording transaction info failed", error);
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleFileUpload = () => {
-        setIsUploaded(true);
+    const handleFileUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            // Cleanup old preview URL if it exists
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+            const url = URL.createObjectURL(file);
+            setPreviewUrl(url);
+            setIsUploaded(true);
+        }
+    };
+
+    // Cleanup on unmount
+    useEffect(() => {
+        return () => {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+        };
+    }, [previewUrl]);
+
+    const triggerFilePicker = () => {
+        fileInputRef.current?.click();
     };
 
     const handleFinalSuccess = () => {
@@ -159,12 +176,20 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         navigate('/organizer/events');
     };
 
-    const triggerPaymentSuccess = () => {
+    const triggerPaymentSuccess = async () => {
         setIsUploaded(true);
+        // Trigger parent event creation and DB insertion at the final step
+        if (onSuccess) {
+            try {
+                await onSuccess(billingData);
+            } catch (err) {
+                console.error("Final payment record failed", err);
+            }
+        }
         // Delay the final "Payment Done Successfully" modal to show the green toast first
         setTimeout(() => {
             setShowSuccessModal(true);
-        }, 1200);
+        }, 800);
     };
 
     return (
@@ -184,6 +209,13 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                 position: 'relative'
             }}
         >
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileUpload} 
+                accept="image/*" 
+                style={{ display: 'none' }} 
+            />
             {/* Payment Success Modal */}
             <AnimatePresence>
                 {showSuccessModal && (
@@ -360,10 +392,10 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             flexDirection: 'column',
                             gap: '2rem'
                         }}>
-                            {/* Row 1: Email and Name */}
-                            <div className="pv-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem' }}>
+                            {/* Row 1: Email, Name, Phone */}
+                            <div className="pv-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '2.5rem' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Email Address</label>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Email Address <span style={{ color: '#EF4444' }}>*</span></label>
                                     <input
                                         name="email"
                                         value={billingData.email}
@@ -372,7 +404,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Full Name</label>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Full Name <span style={{ color: '#EF4444' }}>*</span></label>
                                     <input
                                         name="fullName"
                                         value={billingData.fullName}
@@ -380,11 +412,29 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         style={{ width: '100%', padding: '1rem', borderRadius: '8px', border: submitAttempted && !billingData.fullName ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', background: submitAttempted && !billingData.fullName ? '#FEF2F2' : '#fff', fontSize: '1rem', outline: 'none' }}
                                     />
                                 </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Phone Number <span style={{ color: '#EF4444' }}>*</span></label>
+                                    <input
+                                        name="phone"
+                                        value={billingData.phone}
+                                        onChange={handleChange}
+                                        placeholder="Enter Phone Number"
+                                        style={{ 
+                                            width: '100%', 
+                                            padding: '1rem', 
+                                            borderRadius: '8px', 
+                                            border: submitAttempted && !billingData.phone ? '1.5px solid #EF4444' : '1.5px solid #FED7AA', 
+                                            background: submitAttempted && !billingData.phone ? '#FEF2F2' : '#fff', 
+                                            fontSize: '1rem', 
+                                            outline: 'none' 
+                                        }}
+                                    />
+                                </div>
                             </div>
 
                             {/* Row 2: Street Address */}
                             <div>
-                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Street Address</label>
+                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Street Address <span style={{ color: '#EF4444' }}>*</span></label>
                                 <input
                                     name="streetAddress"
                                     value={billingData.streetAddress}
@@ -396,7 +446,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             {/* Row 3: City, Pincode, State */}
                             <div className="pv-grid-3col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '2rem' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>City</label>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>City <span style={{ color: '#EF4444' }}>*</span></label>
                                     <input
                                         name="city"
                                         value={billingData.city}
@@ -405,7 +455,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Pincode</label>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Pincode <span style={{ color: '#EF4444' }}>*</span></label>
                                     <input
                                         name="pincode"
                                         value={billingData.pincode}
@@ -414,7 +464,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>State</label>
+                                    <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>State <span style={{ color: '#EF4444' }}>*</span></label>
                                     <input
                                         name="state"
                                         value={billingData.state}
@@ -595,8 +645,37 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     transition: 'all 0.3s',
                                     boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
                                 }}>
-                                    {isUploaded ? (
-                                        <h3 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>Receipt Uploaded</h3>
+                                    {isUploaded && previewUrl ? (
+                                        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                                            <img 
+                                                src={previewUrl} 
+                                                alt="Receipt Preview" 
+                                                style={{ 
+                                                    width: '100%', 
+                                                    height: '100%', 
+                                                    objectFit: 'contain',
+                                                    borderRadius: '12px'
+                                                }} 
+                                            />
+                                            <button 
+                                                onClick={triggerFilePicker}
+                                                style={{
+                                                    position: 'absolute',
+                                                    bottom: '10px',
+                                                    right: '10px',
+                                                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                                                    border: '1px solid #FED7AA',
+                                                    padding: '4px 12px',
+                                                    borderRadius: '8px',
+                                                    fontSize: '0.8rem',
+                                                    fontWeight: '700',
+                                                    color: '#F97316',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                Change
+                                            </button>
+                                        </div>
                                     ) : (
                                         <>
                                             <div style={{ color: '#F97316' }}>
@@ -605,8 +684,11 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                             <p style={{ fontSize: '1.2rem', fontWeight: '600', color: '#475569', margin: 0, textAlign: 'center' }}>
                                                 Upload a photo of your transaction receipt
                                             </p>
+                                            <p style={{ fontSize: '0.9rem', fontWeight: '500', color: '#EF4444', margin: '-10px 0 0 0', textAlign: 'center', opacity: 0.8 }}>
+                                                Please upload the image of the Receipt that was downloaded in the previous step
+                                            </p>
                                             <button
-                                                onClick={handleFileUpload}
+                                                onClick={triggerFilePicker}
                                                 style={{
                                                     padding: '0.85rem 2.5rem',
                                                     borderRadius: '100px',
@@ -627,25 +709,26 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
                                 <p style={{ color: '#000', fontWeight: '600', fontSize: '1.1rem', textAlign: 'center', margin: 0 }}>Record Photos transaction</p>
 
-                                <button
+                                {/* <button
                                     onClick={triggerPaymentSuccess}
+                                    disabled={!isUploaded}
                                     className="pv-button"
                                     style={{
                                         padding: '1rem 3.5rem',
                                         borderRadius: '100px',
-                                        backgroundColor: '#F97316',
+                                        backgroundColor: !isUploaded ? '#CBD5E1' : '#F97316',
                                         color: 'white',
                                         border: 'none',
                                         fontWeight: '800',
                                         fontSize: '1.2rem',
-                                        cursor: 'pointer',
+                                        cursor: !isUploaded ? 'not-allowed' : 'pointer',
                                         alignSelf: 'center',
-                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)',
+                                        boxShadow: !isUploaded ? 'none' : '0 10px 15px -3px rgba(249, 115, 22, 0.3)',
                                         minWidth: '240px'
                                     }}
                                 >
-                                    Skip Upload
-                                </button>
+                                    Skip Upload (Admin only)
+                                </button> */}
                             </div>
 
                             {/* Right Column: Transaction Recorded */}
@@ -677,17 +760,18 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
                                 <button
                                     onClick={triggerPaymentSuccess}
+                                    disabled={!isUploaded}
                                     style={{
                                         marginTop: '1rem',
                                         padding: '1.1rem 5rem',
                                         borderRadius: '100px',
-                                        backgroundColor: '#F97316',
+                                        backgroundColor: !isUploaded ? '#CBD5E1' : '#F97316',
                                         color: 'white',
                                         border: 'none',
                                         fontWeight: '800',
                                         fontSize: '1.25rem',
-                                        cursor: 'pointer',
-                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
+                                        cursor: !isUploaded ? 'not-allowed' : 'pointer',
+                                        boxShadow: !isUploaded ? 'none' : '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
                                         alignSelf: 'center'
                                     }}
                                 >
@@ -795,9 +879,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         borderRadius: '50%'
                     }} />
                 </div>
-            
-            <AidenBadgeFooter />
-        </div>
+            </div>
         </motion.div>
     );
 };

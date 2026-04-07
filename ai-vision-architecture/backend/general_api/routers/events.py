@@ -58,7 +58,8 @@ async def create_event(
     state: Optional[str] = Form(None),
     pincode: Optional[str] = Form(None),
     amount: Optional[str] = Form(None),
-    owner_name: Optional[str] = Form(None)
+    owner_name: Optional[str] = Form(None),
+    owner_phone: Optional[str] = Form(None)
 ):
     logger.info(f"Creating event: {name} by admin {admin_id}")
     try:
@@ -104,20 +105,20 @@ async def create_event(
         primary_p_id = p_ids_int[0] if p_ids_int else None
         query = """
             INSERT INTO events 
-            (name, date, location, description, event_time, photography_service, data_retention, event_size, owner_email, photographer_id, created_by, status, banner_path, event_uuid)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s)
+            (name, date, location, description, event_time, photography_service, data_retention, event_size, owner_email, photographer_id, created_by, status, banner_path, event_uuid, owner_phone)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s, %s)
         """
-        params = (name, date, location, description, time, photography_service, data_retention, event_size, owner_email, primary_p_id, admin_id_int, banner_path, event_uuid)
+        params = (name, date, location, description, time, photography_service, data_retention, event_size, owner_email, primary_p_id, admin_id_int, banner_path, event_uuid, owner_phone)
         event_id = execute_insert(query, params)
 
         # Insert Transaction
         if amount and billing_email:
             txn_query = """
                 INSERT INTO transactions 
-                (event_id, amount, event_name, event_owner, organizer_name, billing_email, billing_name, street_address, city, state, pincode)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                (event_id, amount, event_name, event_owner, organizer_name, billing_email, billing_name, street_address, city, state, pincode, owner_phone)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
-            txn_params = (event_id, amount, name, owner_name or owner_email, organizer_name, billing_email, billing_name, street_address, city, state, pincode)
+            txn_params = (event_id, amount, name, owner_name or owner_email, organizer_name, billing_email, billing_name, street_address, city, state, pincode, owner_phone)
             execute_insert(txn_query, txn_params)
 
         # Link Users

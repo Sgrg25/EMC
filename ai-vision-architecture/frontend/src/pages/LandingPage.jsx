@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users,
@@ -502,7 +501,6 @@ function LandingPage() {
                     </motion.div>
                 </div>
             </footer>
-            <AidenBadgeFooter />
         </div >
     );
 }

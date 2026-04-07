@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getClusterFaces, updateClusterName, getPhotoUrl, getAttendeeDetails } from '../utils/photoClusteringApi';
@@ -27,8 +26,7 @@ const StandardCard = ({ children, style = {} }) => (
         ...style
     }}>
         {children}
-    <AidenBadgeFooter />
-</div>
+    </div>
 );
 
 const AttendeeDashboard = () => {

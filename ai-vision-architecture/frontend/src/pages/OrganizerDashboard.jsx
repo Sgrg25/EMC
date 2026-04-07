@@ -1,5 +1,4 @@
-import React, { useState, useRef } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
@@ -99,8 +98,7 @@ const StatBadge = ({ icon: Icon, label, value }) => (
         <Icon size={14} style={{ color: '#6366F1' }} />
         <span style={{ fontSize: '0.9rem', color: '#1E293B', fontWeight: '600' }}>{value}</span>
         <span style={{ fontSize: '0.8rem', color: '#64748B' }}>{label}</span>
-    <AidenBadgeFooter />
-</div>
+    </div>
 );
 
 const OrganizerDashboard = () => {

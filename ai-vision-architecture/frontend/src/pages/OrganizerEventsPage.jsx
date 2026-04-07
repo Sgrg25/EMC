@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -500,7 +499,6 @@ const OrganizerEventsPage = () => {
                     isLoading={isDeleting}
                 />
             </div>
-        <AidenBadgeFooter />
 </div>
     );
 };

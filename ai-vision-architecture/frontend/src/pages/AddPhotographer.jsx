@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import AidenBadgeFooter from '../components/layout/AidenBadgeFooter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, User, Building, Camera, ArrowLeft, Home, XCircle, CheckCircle2 } from 'lucide-react';
@@ -440,9 +439,7 @@ const AddPhotographer = () => {
                         </form>
                     </motion.div>
                 </div>
-            
-            <AidenBadgeFooter />
-        </div>
+            </div>
         </>
     );
 };
