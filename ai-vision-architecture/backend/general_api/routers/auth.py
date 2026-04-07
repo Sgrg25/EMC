@@ -156,17 +156,40 @@ async def send_invitations(
     """
     Send invitations to a list of emails for a specific event.
     """
-    # 1. Fetch event details to get name and QR code
-    event = execute_query("SELECT name, qr_code_path FROM events WHERE id = %s", (event_id,))
+    # 1. Fetch event details and current attendee count
+    event_query = """
+        SELECT e.name, e.qr_code_path, e.event_size, 
+               (SELECT COUNT(*) FROM attendees WHERE event_id = e.id) as current_attendees
+        FROM events e 
+        WHERE e.id = %s
+    """
+    event = execute_query(event_query, (event_id,))
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     
     event_data = event[0]
     event_name = event_data['name']
     qr_code_path = event_data.get('qr_code_path')
+    event_size = event_data.get('event_size', '1-300')
+    current_count = event_data.get('current_attendees', 0)
+
+    # 2. Parse capacity from event_size (e.g., '1-300' -> 300)
+    try:
+        capacity = int(event_size.split('-')[-1])
+    except (ValueError, IndexError):
+        capacity = 300
     
-    # 2. Parse emails
+    # 3. Parse and validate new emails
     email_list = [e.strip() for e in emails.split(',') if e.strip()]
+    new_invites_count = len(email_list)
+
+    if current_count + new_invites_count > capacity:
+        remaining = max(0, capacity - current_count)
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Capacity exceeded. This event has a limit of {capacity} guests. "
+                   f"Currently {current_count} registered. You can only invite {remaining} more."
+        )
     
     # 3. Queue background tasks for sending emails
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 

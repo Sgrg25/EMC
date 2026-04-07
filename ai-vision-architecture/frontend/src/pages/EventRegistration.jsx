@@ -784,17 +784,39 @@ function EventRegistration() {
                     <AnimatePresence>
                         {showInviteModal && (
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                                <div style={{ width: '100%', maxWidth: '480px', background: 'white', padding: '2.5rem', borderRadius: '16px', position: 'relative' }}>
-                                    <button onClick={() => { setShowInviteModal(false); setInviteErrors([]); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}>
+                                <div style={{ 
+                                    width: '100%', 
+                                    maxWidth: '540px', 
+                                    background: 'white', 
+                                    padding: '3rem', 
+                                    borderRadius: '24px', 
+                                    position: 'relative',
+                                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+                                }}>
+                                    <button onClick={() => { setShowInviteModal(false); setInviteErrors([]); }} style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: '#F8FAFC', border: 'none', color: '#64748B', cursor: 'pointer', padding: '0.5rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}>
                                         <X size={24} />
                                     </button>
-                                    <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Invite Guests</h3>
-                                    <p style={{ color: '#64748B', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
-                                        Send registration links directly to emails. 
-                                        <span style={{ display: 'block', color: '#F97316', fontWeight: '600', marginTop: '0.5rem' }}>
-                                            Note: Emails must be comma-separated. Do not use spaces, colons, or other delimiters.
+                                    <h3 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.75rem' }}>Invite Guests</h3>
+                                    <p style={{ color: '#64748B', marginBottom: '2rem', fontSize: '1rem', lineHeight: '1.6' }}>
+                                        Send registration links directly to your guest list. 
+                                        <span style={{ display: 'block', color: '#F97316', fontWeight: '600', marginTop: '0.75rem', fontSize: '0.9rem', backgroundColor: '#FFF7ED', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #FFEDD5' }}>
+                                            ⚠️ Note: Emails must be comma-separated. Do not use spaces or other delimiters.
                                         </span>
                                     </p>
+                                    
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                                        <label style={{ fontSize: '0.9rem', fontWeight: '700', color: '#475569' }}>Guest Emails</label>
+                                        <span style={{ 
+                                            fontSize: '0.85rem', 
+                                            fontWeight: '700', 
+                                            color: (inviteEmails.split(',').filter(e => e.trim()).length > (parseInt(formData.eventSize?.split('-')[1]) || 300)) ? '#EF4444' : '#64748B',
+                                            backgroundColor: '#F1F5F9',
+                                            padding: '0.25rem 0.75rem',
+                                            borderRadius: '100px'
+                                        }}>
+                                            {inviteEmails.split(',').filter(e => e.trim()).length} / {parseInt(formData.eventSize?.split('-')[1]) || 300} selected
+                                        </span>
+                                    </div>
                                     <textarea
                                         style={{ width: '100%', height: '120px', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#F8FAFC', marginBottom: '1.5rem', outline: 'none', fontSize: '0.9rem' }}
                                         placeholder="Comma separated emails..."
@@ -818,6 +840,14 @@ function EventRegistration() {
                                     <button
                                         disabled={isSendingInvites || !inviteEmails.trim()}
                                         onClick={async () => {
+                                            const capacity = parseInt(formData.eventSize?.split('-')[1]) || 300;
+                                            const emails = inviteEmails.split(',').filter(e => e.trim());
+                                            
+                                            if (emails.length > capacity) {
+                                                setInviteErrors([{ email: 'Limit Exceeded', error: `You can only invite up to ${capacity} guests for this event size.` }]);
+                                                return;
+                                            }
+
                                             const { isValid, errors } = validateEmailList(inviteEmails);
                                             if (!isValid) {
                                                 setInviteErrors(errors);

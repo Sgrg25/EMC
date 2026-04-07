@@ -80,7 +80,7 @@ deploy_general_api_ec2:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
     - eval $(ssh-agent -s)
-    - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
+    - echo "$EC2_GENERAL_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |
@@ -178,7 +178,7 @@ deploy_ai_api_ec2:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
     - eval $(ssh-agent -s)
-    - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
+    - echo "$EC2_AI_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |

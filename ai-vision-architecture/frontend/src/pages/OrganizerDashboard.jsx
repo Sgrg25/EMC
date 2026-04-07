@@ -844,10 +844,39 @@ const OrganizerDashboard = () => {
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
-                            style={{ width: '90%', maxWidth: '450px', padding: '2rem', background: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)' }}
+                            style={{ 
+                                width: '95%', 
+                                maxWidth: '540px', 
+                                padding: '3rem', 
+                                background: 'white', 
+                                borderRadius: '24px', 
+                                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                                position: 'relative'
+                            }}
                             onClick={e => e.stopPropagation()}
                         >
-                            <h2 style={{ fontSize: '1.5rem', color: '#1E293B', fontWeight: '800', marginBottom: '1.5rem', textAlign: 'center' }}>Share</h2>
+                            <button 
+                                onClick={() => setShowShareModal(false)}
+                                style={{
+                                    position: 'absolute',
+                                    top: '1.5rem',
+                                    right: '1.5rem',
+                                    background: '#F8FAFC',
+                                    border: 'none',
+                                    color: '#64748B',
+                                    cursor: 'pointer',
+                                    padding: '0.5rem',
+                                    borderRadius: '50%',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    zIndex: 10
+                                }}
+                            >
+                                <X size={20} />
+                            </button>
+
+                            <h2 style={{ fontSize: '1.75rem', color: '#1E293B', fontWeight: '800', marginBottom: '1.5rem', textAlign: 'center' }}>Share & Invite</h2>
                             {activeEvent && (
                                 <div style={{ textAlign: 'center' }}>
                                     {/* Social Icons Row (Step 1957 Redesign) */}
@@ -896,9 +925,21 @@ const OrganizerDashboard = () => {
                                     </p>
 
                                     <div style={{ marginTop: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem', textAlign: 'left' }}>
-                                        <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#1E293B', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <Mail size={16} /> Send via Email
-                                        </h3>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                                            <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                                                <Mail size={16} /> Send via Email
+                                            </h3>
+                                            <span style={{ 
+                                                fontSize: '0.8rem', 
+                                                fontWeight: '700', 
+                                                color: (stats.guests + (inviteEmails.split(',').filter(e => e.trim()).length)) > (parseInt(activeEvent.event_size?.split('-')[1]) || 300) ? '#EF4444' : '#64748B',
+                                                backgroundColor: '#F1F5F9',
+                                                padding: '0.2rem 0.6rem',
+                                                borderRadius: '100px'
+                                            }}>
+                                                {stats.guests + (inviteEmails.split(',').filter(e => e.trim()).length)} / {parseInt(activeEvent.event_size?.split('-')[1]) || 300} capacity
+                                            </span>
+                                        </div>
                                         <textarea
                                             placeholder="Enter email addresses (comma separated)..."
                                             value={inviteEmails}
@@ -930,6 +971,15 @@ const OrganizerDashboard = () => {
                                         <button
                                             onClick={async () => {
                                                 if (!activeEvent) return;
+
+                                                const capacity = parseInt(activeEvent.event_size?.split('-')[1]) || 300;
+                                                const currentGuests = stats.guests || 0;
+                                                const newEmails = inviteEmails.split(',').filter(e => e.trim());
+
+                                                if (currentGuests + newEmails.length > capacity) {
+                                                    setInviteErrors([{ email: 'Limit Exceeded', error: `You have ${capacity - currentGuests} slots remaining. Adding ${newEmails.length} more exceeds the limit.` }]);
+                                                    return;
+                                                }
 
                                                 const { isValid, errors } = validateEmailList(inviteEmails);
                                                 if (!isValid) {
