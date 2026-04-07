@@ -34,22 +34,34 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
         });
         qrHtml = `
             <!-- Digital Access Key Card -->
-            <div style="background-color: #FFF7ED; padding: 30px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
+            <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
                 <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
-                <div style="background-color: #ffffff; padding: 20px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.1); border: 1px solid #FFEDD5; margin-bottom: 20px;">
-                    <img src="cid:qrcode" alt="Event QR Code" style="width: 200px; height: 200px; display: block;" />
-                </div>
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                    <tr>
+                        <td align="center">
+                            <div style="background-color: #ffffff; padding: 15px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.1); border: 1px solid #FFEDD5; margin-bottom: 20px;">
+                                <img src="cid:qrcode" alt="Event QR Code" style="width: 200px; height: 200px; max-width: 100%; display: block;" />
+                            </div>
+                        </td>
+                    </tr>
+                </table>
                 <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
             </div>
         `;
     } else {
         // Fallback placeholder if no QR path provided
         qrHtml = `
-            <div style="background-color: #FFF7ED; padding: 30px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
+            <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
                 <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
-                <div style="background-color: #F8FAFC; width: 200px; height: 200px; border-radius: 20px; display: inline-block; border: 2px dashed #CBD5E1; margin-bottom: 20px; position: relative;">
-                     <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #94A3B8; font-size: 12px; font-weight: 600;">QR CODE READY</span>
-                </div>
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                    <tr>
+                        <td align="center">
+                            <div style="background-color: #F8FAFC; width: 200px; height: 200px; border-radius: 20px; border: 2px dashed #CBD5E1; margin-bottom: 20px; display: flex; align-items: center; justify-content: center;">
+                                 <span style="color: #94A3B8; font-size: 12px; font-weight: 600; text-align: center;">QR CODE READY</span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
                 <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
             </div>
         `;

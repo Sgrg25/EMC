@@ -355,7 +355,7 @@ const AttendeeWelcome = () => {
                         </p>
                     </div>
 
-                    <motion.button
+                    {/* <motion.button
                         whileHover={{ scale: 1.02, translateY: -2 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setShowVideo(true)}
@@ -376,7 +376,7 @@ const AttendeeWelcome = () => {
                     >
                         <Play size={20} fill="currentColor" />
                         Attend Event
-                    </motion.button>
+                    </motion.button> */}
 
                     {!buttonDisabled && (
                         <motion.button

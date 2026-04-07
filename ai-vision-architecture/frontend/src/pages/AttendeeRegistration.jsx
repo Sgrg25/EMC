@@ -379,7 +379,7 @@ function AttendeeRegistration() {
                         style={{ height: '45px', width: 'auto', objectFit: 'contain' }}
                     />
                 </div>
-                <button
+                {/* <button
                     onClick={() => navigate('/')}
                     style={{
                         display: 'flex',
@@ -397,7 +397,7 @@ function AttendeeRegistration() {
                     }}
                 >
                     <Home size={18} /> Home
-                </button>
+                </button> */}
             </header>
 
             <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1rem', overflowY: 'auto' }}>
@@ -685,7 +685,44 @@ function AttendeeRegistration() {
                                         <p style={{ fontSize: '1rem', color: '#64748B', margin: 0, fontWeight: '500' }}>Please take a clear selfie for best results</p>
                                     </div>
 
-                                    {/* Center Camera Panel with Overlaid Guidelines */}
+                                    {/* Guidelines Row (Above the Camera) */}
+                                    <div style={{
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: '2rem',
+                                        marginBottom: '2rem',
+                                        width: '100%',
+                                        maxWidth: '480px'
+                                    }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <div style={{ width: '64px', height: '64px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
+                                                <User size={28} strokeWidth={1.5} />
+                                            </div>
+                                            <span style={{ color: '#F97316', fontSize: '0.875rem', fontWeight: '700' }}>Only 1 face</span>
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <div style={{ width: '64px', height: '64px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
+                                                <Aperture size={28} strokeWidth={1.5} />
+                                            </div>
+                                            <span style={{ color: '#F97316', fontSize: '0.875rem', fontWeight: '700' }}>No blur</span>
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <div style={{ width: '64px', height: '64px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
+                                                <ShieldAlert size={28} strokeWidth={1.5} />
+                                            </div>
+                                            <span style={{ color: '#F97316', fontSize: '0.875rem', fontWeight: '700' }}>No Mask</span>
+                                        </div>
+                                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+                                            <div style={{ width: '64px', height: '64px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
+                                                <Glasses size={28} strokeWidth={1.5} />
+                                            </div>
+                                            <span style={{ color: '#F97316', fontSize: '0.875rem', fontWeight: '700' }}>No spectacles</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Center Camera Panel */}
                                     <div style={{
                                         position: 'relative',
                                         width: '100%',
@@ -718,24 +755,6 @@ function AttendeeRegistration() {
                                                 </button>
                                             </div>
                                         )}
-
-                                        {/* Overlaid Guidelines */}
-                                        <div style={{ position: 'absolute', top: '1rem', left: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
-                                            <User size={14} color="#FFF" />
-                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>1 Face</span>
-                                        </div>
-                                        <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
-                                            <Aperture size={14} color="#FFF" />
-                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Blur</span>
-                                        </div>
-                                        <div style={{ position: 'absolute', bottom: '1rem', left: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
-                                            <ShieldAlert size={14} color="#FFF" />
-                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Mask</span>
-                                        </div>
-                                        <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
-                                            <Glasses size={14} color="#FFF" />
-                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Glass</span>
-                                        </div>
                                     </div>
 
                                     {/* Footer Button Section */}
