@@ -168,6 +168,7 @@ function EventRegistration() {
     const [showLocationsDropdown, setShowLocationsDropdown] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [submitAttempted, setSubmitAttempted] = useState(false);
+    const [inviteErrors, setInviteErrors] = useState([]);
 
     const inputRef = React.useRef(null);
     const autocompleteRef = React.useRef(null);
@@ -784,7 +785,7 @@ function EventRegistration() {
                         {showInviteModal && (
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
                                 <div style={{ width: '100%', maxWidth: '480px', background: 'white', padding: '2.5rem', borderRadius: '16px', position: 'relative' }}>
-                                    <button onClick={() => setShowInviteModal(false)} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}>
+                                    <button onClick={() => { setShowInviteModal(false); setInviteErrors([]); }} style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}>
                                         <X size={24} />
                                     </button>
                                     <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Invite Guests</h3>
@@ -798,17 +799,31 @@ function EventRegistration() {
                                         style={{ width: '100%', height: '120px', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#F8FAFC', marginBottom: '1.5rem', outline: 'none', fontSize: '0.9rem' }}
                                         placeholder="Comma separated emails..."
                                         value={inviteEmails}
-                                        onChange={(e) => setInviteEmails(e.target.value)}
+                                        onChange={(e) => {
+                                            setInviteEmails(e.target.value);
+                                            if (inviteErrors.length > 0) setInviteErrors([]);
+                                        }}
                                     />
+
+                                    {inviteErrors.length > 0 && (
+                                        <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '12px', maxHeight: '150px', overflowY: 'auto' }}>
+                                            <p style={{ color: '#EF4444', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.5rem' }}>Please fix the following errors:</p>
+                                            <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#B91C1C', fontSize: '0.8rem', lineHeight: '1.5' }}>
+                                                {inviteErrors.map((err, idx) => (
+                                                    <li key={idx}><strong>{err.email}</strong>: {err.error}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
                                     <button
                                         disabled={isSendingInvites || !inviteEmails.trim()}
                                         onClick={async () => {
                                             const { isValid, errors } = validateEmailList(inviteEmails);
                                             if (!isValid) {
-                                                const errorMessage = errors.map(err => `${err.email}: ${err.error}`).join(' | ');
-                                                addToast(`Invalid emails: ${errorMessage}`, 'error');
+                                                setInviteErrors(errors);
                                                 return;
                                             }
+                                            setInviteErrors([]);
                                             if (!eventDbId) {
                                                 addToast('Cannot send invites: API Event ID missing', 'error');
                                                 return;

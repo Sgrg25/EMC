@@ -37,7 +37,7 @@ RUN npm install --production || true \
 # ---------- Python Dependencies (cached layer) ----------
 # Copy the AI API specific requirements
 
-COPY ai_api/requirements.txt requirements.txt
+COPY requirements.txt requirements.txt
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip \
@@ -56,4 +56,4 @@ RUN mkdir -p \
     /app/banners \
     /app/embeddings
 
-CMD ["python", "-m", "uvicorn", "ai_api.main:app", "--host", "0.0.0.0", "--port", "5001"]
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5001"]

@@ -343,6 +343,7 @@ const OrganizerDashboard = () => {
     const [selectedEventForQR, setSelectedEventForQR] = useState(null);
     const [inviteEmails, setInviteEmails] = useState('');
     const [isSendingInvites, setIsSendingInvites] = useState(false);
+    const [inviteErrors, setInviteErrors] = useState([]);
 
     // Staff Modal State
     const [showStaffModal, setShowStaffModal] = useState(false);
@@ -901,7 +902,10 @@ const OrganizerDashboard = () => {
                                         <textarea
                                             placeholder="Enter email addresses (comma separated)..."
                                             value={inviteEmails}
-                                            onChange={(e) => setInviteEmails(e.target.value)}
+                                            onChange={(e) => {
+                                                setInviteEmails(e.target.value);
+                                                if (inviteErrors.length > 0) setInviteErrors([]);
+                                            }}
                                             style={{
                                                 width: '100%', padding: '0.75rem', borderRadius: '8px',
                                                 border: '1px solid #E2E8F0', fontSize: '0.9rem', minHeight: '80px',
@@ -912,16 +916,27 @@ const OrganizerDashboard = () => {
                                         <p style={{ fontSize: '0.8rem', color: '#F97316', fontWeight: '600', marginBottom: '1rem', marginTop: '-0.25rem' }}>
                                             Note: Emails must be comma-separated. Do not use spaces, colons, or other delimiters.
                                         </p>
+
+                                        {inviteErrors.length > 0 && (
+                                            <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#FEF2F2', border: '1px solid #FEE2E2', borderRadius: '12px', maxHeight: '150px', overflowY: 'auto' }}>
+                                                <p style={{ color: '#EF4444', fontSize: '0.85rem', fontWeight: '700', marginBottom: '0.5rem' }}>Please fix the following errors:</p>
+                                                <ul style={{ margin: 0, paddingLeft: '1.2rem', color: '#B91C1C', fontSize: '0.8rem', lineHeight: '1.5' }}>
+                                                    {inviteErrors.map((err, idx) => (
+                                                        <li key={idx}><strong>{err.email}</strong>: {err.error}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
                                         <button
                                             onClick={async () => {
                                                 if (!activeEvent) return;
 
                                                 const { isValid, errors } = validateEmailList(inviteEmails);
                                                 if (!isValid) {
-                                                    const errorMessage = errors.map(err => `${err.email}: ${err.error}`).join(' | ');
-                                                    addToast(`Invalid emails: ${errorMessage}`, 'error');
+                                                    setInviteErrors(errors);
                                                     return;
                                                 }
+                                                setInviteErrors([]);
 
                                                 setIsSendingInvites(true);
                                                 try {
@@ -953,7 +968,7 @@ const OrganizerDashboard = () => {
                                             {isSendingInvites ? 'Sending...' : 'Send Invitations'}
                                         </button>
                                     </div>
-                                    <button onClick={() => setShowShareModal(false)} style={{
+                                    <button onClick={() => { setShowShareModal(false); setInviteErrors([]); }} style={{
                                         marginTop: '1.5rem',
                                         width: '100%',
                                         padding: '0.75rem',

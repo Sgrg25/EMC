@@ -36,7 +36,7 @@ RUN npm install --production || true \
 # ---------- Python Dependencies (cached layer) ----------
 # Copy General API specific requirements
 
-COPY general_api/requirements.txt requirements.txt
+COPY requirements.txt requirements.txt
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --upgrade pip \
@@ -53,4 +53,4 @@ RUN mkdir -p \
     /app/downloads \
     /app/banners
 
-CMD ["python", "-m", "uvicorn", "general_api.main:app", "--host", "0.0.0.0", "--port", "3001"]
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3001"]
