@@ -84,23 +84,23 @@ deploy_general_api_ec2:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |
-      if [ -z "$EC2_HOST" ]; then
-        echo "❌ EC2_HOST is not set! Please add it in GitLab CI/CD Variables."
+      if [ -z "$EC2_GENERAL_HOST" ]; then
+        echo "❌ EC2_GENERAL_HOST is not set! Please add it in GitLab CI/CD Variables."
         exit 1
       fi
-    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+    - ssh-keyscan -H $EC2_GENERAL_HOST >> ~/.ssh/known_hosts
   script:
     - echo "🚀 Deploying GENERAL API + DB..."
-    - ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
-    - scp -r backend_build/* $EC2_USER@$EC2_HOST:/home/ubuntu/general_api/
+    - ssh $EC2_USER@$EC2_GENERAL_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
+    - scp -r backend_build/* $EC2_USER@$EC2_GENERAL_HOST:/home/ubuntu/general_api/
     - |
-        ssh $EC2_USER@$EC2_HOST << EOF
+        ssh $EC2_USER@$EC2_GENERAL_HOST << EOF
         set -e
         cd /home/ubuntu/general_api
       
         echo "🐘 Starting DB..."
-        docker stop photo-clustering-db 2>/dev/null || true
-        docker rm photo-clustering-db 2>/dev/null || true
+        docker rm -f photo-clustering-db 2>/dev/null || true
+        docker rm -f photo-clustering-general-api 2>/dev/null || true
       
         docker run -d \
           --name photo-clustering-db \
@@ -182,17 +182,17 @@ deploy_ai_api_ec2:
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - |
-      if [ -z "$EC2_HOST" ]; then
-        echo "❌ EC2_HOST is not set! Please add it in GitLab CI/CD Variables."
+      if [ -z "$EC2_AI_HOST" ]; then
+        echo "❌ EC2_AI_HOST is not set! Please add it in GitLab CI/CD Variables."
         exit 1
       fi
-    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+    - ssh-keyscan -H $EC2_AI_HOST >> ~/.ssh/known_hosts
   script:
     - echo "🚀 Deploying AI API..."
-    - ssh $EC2_USER@$EC2_HOST "rm -rf /home/ubuntu/ai_api && mkdir -p /home/ubuntu/ai_api"
-    - scp -r ai_api_build/* $EC2_USER@$EC2_HOST:/home/ubuntu/ai_api/
+    - ssh $EC2_USER@$EC2_AI_HOST "rm -rf /home/ubuntu/ai_api && mkdir -p /home/ubuntu/ai_api"
+    - scp -r ai_api_build/* $EC2_USER@$EC2_AI_HOST:/home/ubuntu/ai_api/
     - |
-        ssh $EC2_USER@$EC2_HOST << EOF
+        ssh $EC2_USER@$EC2_AI_HOST << EOF
         set -e
         cd /home/ubuntu/ai_api
       

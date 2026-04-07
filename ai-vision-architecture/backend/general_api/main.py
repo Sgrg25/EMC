@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import logging
-# CI/CD Trigger Test - General API
+# CI/CD Trigger Test 2 - General API
 import os
 import sys
 import uvicorn

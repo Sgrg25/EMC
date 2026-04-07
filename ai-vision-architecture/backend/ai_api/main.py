@@ -1,4 +1,4 @@
-# CI/CD Trigger Test - AI API
+# CI/CD Trigger Test 2 - AI API
 import os
 import sys
 import cv2
