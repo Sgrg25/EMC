@@ -671,102 +671,75 @@ function AttendeeRegistration() {
                                 transition={{ duration: 0.3 }}
                                 style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}
                             >
-                                <StandardCard style={{ padding: '2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'white' }}>
+                                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
 
                                     {/* Header Section */}
-                                    <div style={{ textAlign: 'center', marginBottom: '2.5rem', width: '100%', position: 'relative' }}>
+                                    <div style={{ textAlign: 'center', marginBottom: '2rem', width: '100%', position: 'relative', maxWidth: '480px' }}>
                                         <button
                                             onClick={handleBackStep}
-                                            style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#F97316', display: 'flex', alignItems: 'center' }}
+                                            style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', background: 'rgba(255,255,255,0.8)', border: 'none', cursor: 'pointer', color: '#F97316', display: 'flex', alignItems: 'center', borderRadius: '50%', padding: '0.5rem', backdropFilter: 'blur(4px)' }}
                                         >
-                                            <ArrowLeft size={28} strokeWidth={2.5} />
+                                            <ArrowLeft size={24} strokeWidth={2.5} />
                                         </button>
-                                        <h2 style={{ fontSize: '2.25rem', fontWeight: '800', color: '#000000', margin: '0 0 0.5rem 0' }}>Click a Selfie</h2>
-                                        <p style={{ fontSize: '1.1rem', color: '#64748B', margin: 0, fontWeight: '500' }}>Please take a clear selfie for best results</p>
+                                        <h2 style={{ fontSize: '2rem', fontWeight: '800', color: '#000000', margin: '0 0 0.5rem 0' }}>Click a Selfie</h2>
+                                        <p style={{ fontSize: '1rem', color: '#64748B', margin: 0, fontWeight: '500' }}>Please take a clear selfie for best results</p>
                                     </div>
 
-                                    {/* Main Content Area: 3 Columns (Icons - Camera - Icons) */}
+                                    {/* Center Camera Panel with Overlaid Guidelines */}
                                     <div style={{
-                                        display: 'flex',
-                                        flexDirection: window.innerWidth > 768 ? 'row' : 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '3rem',
-                                        width: '100%'
+                                        position: 'relative',
+                                        width: '100%',
+                                        maxWidth: '480px',
+                                        aspectRatio: '3/4',
+                                        background: '#000',
+                                        borderRadius: '24px',
+                                        overflow: 'hidden',
+                                        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
                                     }}>
+                                        {cameraActive ? (
+                                            <video
+                                                ref={videoRef}
+                                                autoPlay
+                                                playsInline
+                                                muted
+                                                onLoadedMetadata={handleVideoLoaded}
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                                            />
+                                        ) : selfie ? (
+                                            <img
+                                                src={selfie}
+                                                alt="Scan"
+                                                style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+                                            />
+                                        ) : (
+                                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FFF7ED' }}>
+                                                <button onClick={startCamera} style={{ background: '#F97316', color: 'white', padding: '1rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '1.1rem', boxShadow: '0 4px 12px rgba(249, 115, 22, 0.2)' }}>
+                                                    Enable Camera
+                                                </button>
+                                            </div>
+                                        )}
 
-                                        {/* Left Icons */}
-                                        <div style={{ display: 'flex', flexDirection: window.innerWidth > 768 ? 'column' : 'row', gap: '2.5rem', alignItems: 'center', justifyContent: 'center' }}>
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                                                <div style={{ width: '80px', height: '80px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
-                                                    <User size={36} strokeWidth={1.5} />
-                                                </div>
-                                                <span style={{ color: '#F97316', fontSize: '1rem', fontWeight: '700' }}>Only 1 face</span>
-                                            </div>
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                                                <div style={{ width: '80px', height: '80px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
-                                                    <Aperture size={36} strokeWidth={1.5} />
-                                                </div>
-                                                <span style={{ color: '#F97316', fontSize: '1rem', fontWeight: '700' }}>No blur</span>
-                                            </div>
+                                        {/* Overlaid Guidelines */}
+                                        <div style={{ position: 'absolute', top: '1rem', left: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
+                                            <User size={14} color="#FFF" />
+                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>1 Face</span>
                                         </div>
-
-                                        {/* Center Camera Panel */}
-                                        <div style={{
-                                            position: 'relative',
-                                            width: '100%',
-                                            maxWidth: '380px',
-                                            aspectRatio: '3/4',
-                                            background: '#F1F5F9',
-                                            borderRadius: '20px',
-                                            overflow: 'hidden',
-                                            border: '3px solid #FED7AA',
-                                            boxShadow: '0 20px 25px -5px rgba(249, 115, 22, 0.1)'
-                                        }}>
-                                            {cameraActive ? (
-                                                <video
-                                                    ref={videoRef}
-                                                    autoPlay
-                                                    playsInline
-                                                    muted
-                                                    onLoadedMetadata={handleVideoLoaded}
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                                                />
-                                            ) : selfie ? (
-                                                <img
-                                                    src={selfie}
-                                                    alt="Scan"
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
-                                                />
-                                            ) : (
-                                                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FFF7ED' }}>
-                                                    <button onClick={startCamera} style={{ background: '#F97316', color: 'white', padding: '1rem 2rem', borderRadius: '100px', border: 'none', cursor: 'pointer', fontWeight: '700', fontSize: '1.1rem', boxShadow: '0 4px 12px rgba(249, 115, 22, 0.2)' }}>
-                                                        Enable Camera
-                                                    </button>
-                                                </div>
-                                            )}
+                                        <div style={{ position: 'absolute', top: '1rem', right: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
+                                            <Aperture size={14} color="#FFF" />
+                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Blur</span>
                                         </div>
-
-                                        {/* Right Icons */}
-                                        <div style={{ display: 'flex', flexDirection: window.innerWidth > 768 ? 'column' : 'row', gap: '2.5rem', alignItems: 'center', justifyContent: 'center' }}>
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                                                <div style={{ width: '80px', height: '80px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
-                                                    <ShieldAlert size={36} strokeWidth={1.5} />
-                                                </div>
-                                                <span style={{ color: '#F97316', fontSize: '1rem', fontWeight: '700' }}>No Mask</span>
-                                            </div>
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-                                                <div style={{ width: '80px', height: '80px', borderRadius: '50%', border: '2px solid #F97316', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F97316', background: '#FFF7ED' }}>
-                                                    <Glasses size={36} strokeWidth={1.5} />
-                                                </div>
-                                                <span style={{ color: '#F97316', fontSize: '1rem', fontWeight: '700' }}>No spectacles</span>
-                                            </div>
+                                        <div style={{ position: 'absolute', bottom: '1rem', left: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
+                                            <ShieldAlert size={14} color="#FFF" />
+                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Mask</span>
                                         </div>
-
+                                        <div style={{ position: 'absolute', bottom: '1rem', right: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(0,0,0,0.6)', padding: '0.4rem 0.8rem', borderRadius: '100px', backdropFilter: 'blur(4px)' }}>
+                                            <Glasses size={14} color="#FFF" />
+                                            <span style={{ color: '#FFF', fontSize: '0.75rem', fontWeight: '600' }}>No Glass</span>
+                                        </div>
                                     </div>
 
                                     {/* Footer Button Section */}
-                                    <div style={{ marginTop: '3.5rem', width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+                                    <div style={{ marginTop: '2rem', width: '100%', maxWidth: '480px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
                                         {!selfie ? (
                                             <button
                                                 type="button"
@@ -774,7 +747,7 @@ function AttendeeRegistration() {
                                                 disabled={!videoReady}
                                                 style={{
                                                     background: '#F97316', color: 'white', border: 'none',
-                                                    padding: '1.1rem 5rem', borderRadius: '100px',
+                                                    padding: '1.1rem 0', width: '100%', borderRadius: '100px',
                                                     fontSize: '1.25rem', fontWeight: '700', cursor: videoReady ? 'pointer' : 'not-allowed',
                                                     boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)',
                                                     opacity: videoReady ? 1 : 0.7,
@@ -783,12 +756,12 @@ function AttendeeRegistration() {
                                                 Click
                                             </button>
                                         ) : (
-                                            <div style={{ display: 'flex', gap: '1.5rem' }}>
+                                            <div style={{ display: 'flex', gap: '1rem', width: '100%' }}>
                                                 <button
                                                     onClick={retakeSelfie}
                                                     style={{
-                                                        background: 'white', color: '#64748B', border: '2px solid #FED7AA',
-                                                        padding: '1rem 3rem', borderRadius: '100px',
+                                                        background: 'white', color: '#64748B', border: '2px solid #E2E8F0',
+                                                        padding: '1rem 0', flex: 1, borderRadius: '100px',
                                                         fontSize: '1.1rem', fontWeight: '700', cursor: 'pointer'
                                                     }}
                                                 >
@@ -799,19 +772,19 @@ function AttendeeRegistration() {
                                                     disabled={isSubmitting}
                                                     style={{
                                                         background: '#F97316', color: 'white', border: 'none',
-                                                        padding: '1rem 3rem', borderRadius: '100px',
+                                                        padding: '1rem 0', flex: 1.5, borderRadius: '100px',
                                                         fontSize: '1.1rem', fontWeight: '700', cursor: 'pointer',
-                                                        display: 'flex', alignItems: 'center', gap: '0.75rem',
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
                                                         boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)'
                                                     }}
                                                 >
-                                                    {isSubmitting ? <><Loader2 size={24} className="spin-slow" /> Processing...</> : 'Submit Photo'}
+                                                    {isSubmitting ? <><Loader2 size={24} className="spin-slow" /> Processing...</> : 'Submit'}
                                                 </button>
                                             </div>
                                         )}
                                     </div>
 
-                                </StandardCard>
+                                </div>
                             </motion.div>
                         )}
                     </AnimatePresence>
