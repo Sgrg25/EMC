@@ -3,13 +3,15 @@ import uuid
 import shutil
 import logging
 import asyncio
+import io
 from datetime import datetime
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
 from typing import List, Optional
 
 from general_api.config import BASE_DIR, UPLOADS_DIR
-from general_api.database import execute_query, execute_insert, execute_update
+from general_api.database import execute_query, execute_insert, execute_update, execute_many
 from general_api.services.notification_service import notification_service
+from general_api.services.s3_service import upload_file_to_s3
 
 logger = logging.getLogger("photos_router")
 
@@ -53,8 +55,6 @@ async def upload_folder(
             content = await file.read()
             size = len(content)
             
-            from services.s3_service import upload_file_to_s3
-            import io
             file_obj = io.BytesIO(content)
             bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
             
@@ -80,7 +80,6 @@ async def upload_folder(
 
             # Process batch if full
             if len(photo_data_batch) >= batch_size:
-                from database import execute_many
                 execute_many(
                     "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
                     photo_data_batch
@@ -100,7 +99,6 @@ async def upload_folder(
 
     # Process remaining items in batch
     if photo_data_batch:
-        from database import execute_many
         execute_many(
             "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date) VALUES (%s, %s, %s, 's3', %s, %s, %s, %s)",
             photo_data_batch

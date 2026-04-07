@@ -8,9 +8,11 @@ import zipfile
 import uuid
 
 import sys
+import io
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from config import BASE_DIR, FRONTEND_URL
-from database import execute_query, execute_insert, execute_update
+from config import BASE_DIR, FRONTEND_URL, UPLOADS_DIR
+from database import execute_query, execute_insert, execute_update, execute_many
+from services.s3_service import upload_file_to_s3
 import numpy as np
 import cv2
 from services.face_service import face_service
@@ -183,7 +185,6 @@ async def upload_attendee_photos(
             (event_id, attendee_id, folder_name, 'in_progress', len(files), datetime.now())
         ) 
 
-        from ..config import UPLOADS_DIR
         event_path = os.path.join(UPLOADS_DIR, f"event_{event_id}", "attendee_uploads", folder_name)
         os.makedirs(event_path, exist_ok=True)
 
@@ -199,13 +200,11 @@ async def upload_attendee_photos(
                     continue
                 
                 unique_name = f"{uuid.uuid4()}{ext}"
-                s3_key = f"uploads/{event_id}/{unique_name}"
+                s3_key = f"uploads/{event_id}/attendee_uploads/{unique_name}"
                 
                 content = await file.read()
                 size = len(content)
                 
-                from ..services.s3_service import upload_file_to_s3
-                import io
                 file_obj = io.BytesIO(content)
                 bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
                 
@@ -231,7 +230,6 @@ async def upload_attendee_photos(
         
         logger.info(photo_data_batch)
         if photo_data_batch:
-            from ..database import execute_many
             execute_many(
                 "INSERT INTO photos (event_id, user_id, file_path, storage_type, original_filename, mime_type, file_size, upload_date, attendee_id) VALUES (%s, NULL, %s, 's3', %s, %s, %s, %s, %s)",
                 photo_data_batch
