@@ -788,7 +788,12 @@ function EventRegistration() {
                                         <X size={24} />
                                     </button>
                                     <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem' }}>Invite Guests</h3>
-                                    <p style={{ color: '#64748B', marginBottom: '2rem' }}>Send registration links directly to emails.</p>
+                                    <p style={{ color: '#64748B', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+                                        Send registration links directly to emails. 
+                                        <span style={{ display: 'block', color: '#F97316', fontWeight: '600', marginTop: '0.5rem' }}>
+                                            Note: Emails must be comma-separated. Do not use spaces, colons, or other delimiters.
+                                        </span>
+                                    </p>
                                     <textarea
                                         style={{ width: '100%', height: '120px', padding: '1rem', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#F8FAFC', marginBottom: '1.5rem', outline: 'none', fontSize: '0.9rem' }}
                                         placeholder="Comma separated emails..."

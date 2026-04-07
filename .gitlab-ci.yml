@@ -79,9 +79,15 @@ deploy_general_api_ec2:
   before_script:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
+    - eval $(ssh-agent -s)
     - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    - |
+      if [ -z "$EC2_GENERAL_HOST" ]; then
+        echo "❌ EC2_GENERAL_HOST is not set! Please add it in GitLab CI/CD Variables."
+        exit 1
+      fi
     - ssh-keyscan -H $EC2_GENERAL_HOST >> ~/.ssh/known_hosts
   script:
     - echo "🚀 Deploying GENERAL API + DB..."
@@ -171,9 +177,15 @@ deploy_ai_api_ec2:
   before_script:
     - apt-get update -y && apt-get install -y openssh-client
     - eval $(ssh-agent -s)
+    - eval $(ssh-agent -s)
     - echo "$EC2_SSH_KEY" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    - |
+      if [ -z "$EC2_AI_HOST" ]; then
+        echo "❌ EC2_AI_HOST is not set! Please add it in GitLab CI/CD Variables."
+        exit 1
+      fi
     - ssh-keyscan -H $EC2_AI_HOST >> ~/.ssh/known_hosts
   script:
     - echo "🚀 Deploying AI API..."

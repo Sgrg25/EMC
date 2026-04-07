@@ -905,10 +905,13 @@ const OrganizerDashboard = () => {
                                             style={{
                                                 width: '100%', padding: '0.75rem', borderRadius: '8px',
                                                 border: '1px solid #E2E8F0', fontSize: '0.9rem', minHeight: '80px',
-                                                fontFamily: 'inherit', marginBottom: '1rem', outline: 'none',
+                                                fontFamily: 'inherit', marginBottom: '0.5rem', outline: 'none',
                                                 background: '#F8FAFC'
                                             }}
                                         />
+                                        <p style={{ fontSize: '0.8rem', color: '#F97316', fontWeight: '600', marginBottom: '1rem', marginTop: '-0.25rem' }}>
+                                            Note: Emails must be comma-separated. Do not use spaces, colons, or other delimiters.
+                                        </p>
                                         <button
                                             onClick={async () => {
                                                 if (!activeEvent) return;
