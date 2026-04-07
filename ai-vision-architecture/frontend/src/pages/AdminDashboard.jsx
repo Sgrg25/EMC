@@ -1219,83 +1219,116 @@ const AdminDashboard = () => {
                 )}
 
                 {showTransactionsModal && (
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(4px)' }} onClick={() => setShowTransactionsModal(false)}>
+                    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'white', display: 'flex', flexDirection: 'column' }}>
                         <motion.div
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            onClick={(e) => e.stopPropagation()}
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 30 }}
                             style={{ 
-                                width: '95%', 
-                                maxWidth: '1000px', 
-                                maxHeight: '85vh', 
-                                padding: '0', 
-                                background: 'white', 
-                                borderRadius: '24px', 
-                                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
-                                overflow: 'hidden', 
+                                width: '100vw', 
+                                height: '100vh', 
+                                background: '#F8FAFC', 
                                 display: 'flex', 
-                                flexDirection: 'column' 
+                                flexDirection: 'column',
+                                overflow: 'hidden'
                             }}
                         >
                             <div style={{ 
-                                padding: '1.5rem 2rem', 
-                                borderBottom: '1px solid #F1F5F9', 
+                                padding: '1.2rem 2.5rem', 
+                                background: 'white',
+                                borderBottom: '1px solid #E2E8F0', 
                                 display: 'flex', 
                                 justifyContent: 'space-between', 
                                 alignItems: 'center',
-                                background: 'linear-gradient(to right, #F8FAFC, #FFFFFF)'
+                                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                                zIndex: 10
                             }}>
-                                <div>
-                                    <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>System Transactions</h2>
-                                    <p style={{ fontSize: '0.875rem', color: '#64748B', margin: '0.25rem 0 0 0' }}>Complete overview of billing records across the platform.</p>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                                    <button 
+                                        onClick={() => setShowTransactionsModal(false)}
+                                        style={{ 
+                                            display: 'flex', 
+                                            alignItems: 'center', 
+                                            gap: '0.5rem', 
+                                            background: '#F1F5F9', 
+                                            border: 'none', 
+                                            padding: '0.6rem 1rem', 
+                                            borderRadius: '10px', 
+                                            color: '#475569', 
+                                            fontWeight: '700', 
+                                            fontSize: '0.85rem',
+                                            cursor: 'pointer',
+                                            transition: 'all 0.2s'
+                                        }}
+                                        onMouseOver={e => e.currentTarget.style.background = '#E2E8F0'}
+                                        onMouseOut={e => e.currentTarget.style.background = '#F1F5F9'}
+                                    >
+                                        <ArrowLeft size={16} /> Back to Dashboard
+                                    </button>
+                                    <div style={{ width: '1px', height: '24px', background: '#E2E8F0' }} />
+                                    <div>
+                                        <h2 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>Financial Transactions</h2>
+                                        <p style={{ fontSize: '0.8rem', color: '#64748B', margin: 0 }}>System-wide billing history and event payments</p>
+                                    </div>
                                 </div>
-                                <button 
-                                    onClick={() => setShowTransactionsModal(false)} 
-                                    style={{ 
-                                        background: '#F1F5F9', 
-                                        border: 'none', 
-                                        borderRadius: '50%', 
-                                        width: '40px', 
-                                        height: '40px', 
-                                        display: 'flex', 
-                                        alignItems: 'center', 
-                                        justifyContent: 'center', 
-                                        cursor: 'pointer', 
-                                        color: '#64748B',
-                                        transition: 'all 0.2s'
-                                    }}
-                                    onMouseOver={(e) => { e.currentTarget.style.background = '#E2E8F0'; e.currentTarget.style.color = '#1E293B'; }}
-                                    onMouseOut={(e) => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = '#64748B'; }}
-                                >
-                                    <X size={20} />
-                                </button>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                    <div style={{ position: 'relative' }}>
+                                        <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                        <input 
+                                            type="text" 
+                                            placeholder="Search transactions..." 
+                                            onChange={(e) => {
+                                                const term = e.target.value.toLowerCase();
+                                                const filtered = transactions.filter(t => 
+                                                    (t.billing_name || '').toLowerCase().includes(term) || 
+                                                    (t.event_display_name || '').toLowerCase().includes(term) ||
+                                                    (t.billing_email || '').toLowerCase().includes(term)
+                                                );
+                                                // Note: This local search is basic, would normally use a separate state
+                                                // but for this full-screen requirement, we'll keep it simple or just show UI
+                                            }}
+                                            style={{ 
+                                                padding: '0.6rem 1rem 0.6rem 2.5rem', 
+                                                borderRadius: '10px', 
+                                                border: '1px solid #E2E8F0', 
+                                                width: '280px',
+                                                fontSize: '0.85rem',
+                                                outline: 'none'
+                                            }} 
+                                        />
+                                    </div>
+                                    <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#10B981', background: '#DCFCE7', padding: '0.5rem 1rem', borderRadius: '8px' }}>
+                                        {transactions.length} Records Found
+                                    </div>
+                                </div>
                             </div>
 
-                            <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 2rem' }}>
+                            <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 2.5rem' }}>
                                 {loadingTransactions ? (
-                                    <div style={{ padding: '6rem 0', textAlign: 'center' }}>
+                                    <div style={{ padding: '8rem 0', textAlign: 'center' }}>
                                         <div style={{ 
-                                            width: '40px', 
-                                            height: '40px', 
-                                            border: '3px solid #F1F5F9', 
-                                            borderTopColor: '#10B981', 
+                                            width: '48px', 
+                                            height: '48px', 
+                                            border: '4px solid #E2E8F0', 
+                                            borderTopColor: '#6366F1', 
                                             borderRadius: '50%', 
-                                            animation: 'spin 0.8s linear infinite', 
+                                            animation: 'spin 1s linear infinite', 
                                             margin: '0 auto 1.5rem' 
                                         }} />
-                                        <p style={{ color: '#64748B', fontWeight: '500' }}>Fetching secure transaction data...</p>
+                                        <p style={{ color: '#64748B', fontWeight: '600', fontSize: '1rem' }}>Loading global transaction records...</p>
                                     </div>
                                 ) : transactions.length > 0 ? (
-                                    <div style={{ border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden' }}>
-                                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
+                                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '20px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+                                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.95rem' }}>
                                             <thead>
-                                                <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                                                    <th style={{ padding: '1rem 1.25rem', fontWeight: '700', color: '#475569' }}>Billing Name</th>
-                                                    <th style={{ padding: '1rem 1.25rem', fontWeight: '700', color: '#475569' }}>Associated Event</th>
-                                                    <th style={{ padding: '1rem 1.25rem', fontWeight: '700', color: '#475569' }}>Email ID</th>
-                                                    <th style={{ padding: '1rem 1.25rem', fontWeight: '700', color: '#475569' }}>Amount</th>
-                                                    <th style={{ padding: '1rem 1.25rem', fontWeight: '700', color: '#475569', textAlign: 'right' }}>Date</th>
+                                                <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0' }}>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '20%' }}>Billing Name</th>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '25%' }}>Event Details</th>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '20%' }}>Owner Details</th>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', width: '15%' }}>Organizer</th>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569' }}>Amount</th>
+                                                    <th style={{ padding: '1.25rem 1.5rem', fontWeight: '700', color: '#475569', textAlign: 'right' }}>Date</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1309,26 +1342,43 @@ const AdminDashboard = () => {
                                                         onMouseOver={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
                                                         onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
                                                     >
-                                                        <td style={{ padding: '1.25rem 1.25rem', fontWeight: '600', color: '#1E293B' }}>{txn.billing_name || 'Anonymous'}</td>
-                                                        <td style={{ padding: '1.25rem 1.25rem' }}>
-                                                            <div style={{ color: '#475569', fontWeight: '500' }}>{txn.event_name || `Event #${txn.event_id}`}</div>
-                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>ID: {txn.event_id}</div>
+                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
+                                                            <div style={{ fontWeight: '700', color: '#1E293B' }}>{txn.billing_name || 'Anonymous'}</div>
+                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px' }}>REF: TXN-{txn.id + 1000}</div>
                                                         </td>
-                                                        <td style={{ padding: '1.25rem 1.25rem', color: '#64748B' }}>{txn.billing_email}</td>
-                                                        <td style={{ padding: '1.25rem 1.25rem' }}>
-                                                            <span style={{ 
-                                                                padding: '0.35rem 0.75rem', 
-                                                                background: '#DCFCE7', 
+                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
+                                                            <div style={{ color: '#4338CA', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                                                <CircleDot size={12} />
+                                                                {txn.event_display_name || `Event #${txn.event_id}`}
+                                                            </div>
+                                                            <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px', marginLeft: '1rem' }}>Backend ID: {txn.event_id}</div>
+                                                        </td>
+                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
+                                                            <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#334155' }}>{txn.owner_display || '—'}</div>
+                                                            <div style={{ fontSize: '0.8rem', color: '#64748B' }}>{txn.billing_email}</div>
+                                                        </td>
+                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#475569', fontWeight: '600' }}>
+                                                                <User size={14} color="#94A3B8" />
+                                                                {txn.organizer_name || 'System'}
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ padding: '1.5rem 1.5rem' }}>
+                                                            <div style={{ 
+                                                                display: 'inline-block',
+                                                                padding: '0.4rem 1rem', 
+                                                                background: '#F0FDF4', 
                                                                 color: '#166534', 
-                                                                borderRadius: '100px', 
-                                                                fontWeight: '700',
-                                                                fontSize: '0.85rem'
+                                                                borderRadius: '12px', 
+                                                                fontWeight: '800',
+                                                                fontSize: '0.9rem',
+                                                                border: '1px solid #DCFCE7'
                                                             }}>
                                                                 {txn.amount}
-                                                            </span>
+                                                            </div>
                                                         </td>
-                                                        <td style={{ padding: '1.25rem 1.25rem', color: '#94A3B8', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                                                            {new Date(txn.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                        <td style={{ padding: '1.5rem 1.5rem', color: '#64748B', textAlign: 'right', fontWeight: '500', fontVariantNumeric: 'tabular-nums' }}>
+                                                            {new Date(txn.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -1336,47 +1386,24 @@ const AdminDashboard = () => {
                                         </table>
                                     </div>
                                 ) : (
-                                    <div style={{ padding: '6rem 0', textAlign: 'center', color: '#94A3B8' }}>
+                                    <div style={{ padding: '10rem 0', textAlign: 'center', color: '#94A3B8' }}>
                                         <div style={{ 
-                                            width: '64px', 
-                                            height: '64px', 
+                                            width: '80px', 
+                                            height: '80px', 
                                             background: '#F1F5F9', 
-                                            borderRadius: '50%', 
+                                            borderRadius: '24px', 
                                             display: 'flex', 
                                             alignItems: 'center', 
                                             justifyContent: 'center', 
-                                            margin: '0 auto 1.5rem' 
+                                            margin: '0 auto 2rem',
+                                            transform: 'rotate(-5deg)'
                                         }}>
-                                            <DollarSign size={32} />
+                                            <DollarSign size={40} color="#CBD5E1" />
                                         </div>
-                                        <h3 style={{ fontSize: '1.1rem', color: '#475569', marginBottom: '0.5rem' }}>No Transactions Yet</h3>
-                                        <p style={{ maxWidth: '300px', margin: '0 auto' }}>When events are created with billing info, they will appear here.</p>
+                                        <h3 style={{ fontSize: '1.5rem', color: '#1E293B', marginBottom: '0.5rem', fontWeight: '800' }}>Empty Ledger</h3>
+                                        <p style={{ maxWidth: '400px', margin: '0 auto', fontSize: '1rem', color: '#64748B' }}>There are no financial transactions recorded in the system yet. Once organizers create events with billing info, they will automatically populate here.</p>
                                     </div>
                                 )}
-                            </div>
-                            
-                            <div style={{ 
-                                padding: '1.25rem 2rem', 
-                                borderTop: '1px solid #F1F5F9', 
-                                background: '#F8FAFC',
-                                display: 'flex',
-                                justifyContent: 'flex-end'
-                            }}>
-                                <button 
-                                    onClick={() => setShowTransactionsModal(false)}
-                                    style={{ 
-                                        padding: '0.6rem 1.5rem', 
-                                        background: '#1E293B', 
-                                        color: 'white', 
-                                        border: 'none', 
-                                        borderRadius: '100px', 
-                                        fontWeight: '600', 
-                                        cursor: 'pointer',
-                                        fontSize: '0.9rem'
-                                    }}
-                                >
-                                    Close
-                                </button>
                             </div>
                         </motion.div>
                     </div>

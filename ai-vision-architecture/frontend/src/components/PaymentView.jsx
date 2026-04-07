@@ -198,13 +198,15 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             alignItems: 'center',
                             justifyContent: 'center',
                             zIndex: 1000,
-                            backdropFilter: 'blur(4px)'
+                            backdropFilter: 'blur(4px)',
+                            padding: '1rem'
                         }}
                     >
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            className="pv-modal"
                             style={{
                                 backgroundColor: 'white',
                                 borderRadius: '24px',
@@ -215,11 +217,12 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
                             }}
                         >
-                            <h2 style={{ fontSize: '2.5rem', fontWeight: '700', color: '#1E293B', marginBottom: '2.5rem' }}>
+                            <h2 className="pv-modal-title" style={{ fontSize: '2.5rem', fontWeight: '700', color: '#1E293B', marginBottom: '2.5rem' }}>
                                 Payment Done Successfully
                             </h2>
                             <button
                                 onClick={handleFinalSuccess}
+                                className="pv-button"
                                 style={{
                                     backgroundColor: '#F97316',
                                     color: 'white',
@@ -230,7 +233,8 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     fontWeight: '700',
                                     cursor: 'pointer',
                                     boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
-                                    transition: 'transform 0.2s'
+                                    transition: 'transform 0.2s',
+                                    minWidth: '240px'
                                 }}
                                 onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
                                 onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
@@ -242,8 +246,53 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                 )}
             </AnimatePresence>
 
+            <style>
+                {`
+                    @media (max-width: 1024px) {
+                        .pv-container { padding: 2rem 1.5rem !important; }
+                    }
+                    @media (max-width: 768px) {
+                        .pv-header { padding: 1rem 1.25rem !important; }
+                        .pv-title { font-size: 1.8rem !important; padding: 0 1rem !important; }
+                        .pv-container { padding: 1rem 0 !important; }
+                        .pv-card { 
+                            padding: 1.25rem !important; 
+                            border-radius: 0 !important; 
+                            background-color: transparent !important;
+                            border: none !important;
+                            box-shadow: none !important;
+                            boxShadow: none !important;
+                        }
+                        .pv-form-grid { grid-template-columns: 1fr !important; gap: 1.25rem !important; }
+                        .pv-summary-card { 
+                            padding: 1.25rem !important; 
+                            border-radius: 0 !important; 
+                            background-color: transparent !important;
+                            border: none !important;
+                            box-shadow: none !important;
+                        }
+                        .pv-button { width: 100% !important; min-width: unset !important; padding: 1rem 2rem !important; font-size: 1.1rem !important; }
+                        .pv-modal { padding: 2.5rem 1.5rem !important; border-radius: 20px !important; }
+                        .pv-modal-title { font-size: 1.8rem !important; margin-bottom: 2rem !important; }
+                        .pv-flex-row { flex-direction: column !important; align-items: stretch !important; gap: 1.5rem !important; padding: 0 1rem !important; }
+                        .pv-flex-row > div { width: 100% !important; }
+                        .pv-grid-3col { grid-template-columns: 1fr !important; gap: 1.25rem !important; }
+                        .pv-amount-row { flex-direction: column !important; align-items: stretch !important; gap: 1.5rem !important; padding: 0 1rem !important; }
+                        .pv-amount-row > div { width: 100% !important; }
+                        .pv-success-grid { grid-template-columns: 1fr !important; gap: 2.5rem !important; padding: 0 1rem !important; }
+
+                        /* Ensure inputs don't overflow */
+                        .pv-card input, .pv-card select {
+                            width: 100% !important;
+                            box-sizing: border-box !important;
+                            min-width: 0 !important;
+                        }
+                    }
+                `}
+            </style>
+
             {/* Header with Logo and Home */}
-            <header style={{
+            <header className="pv-header" style={{
                 width: '100%',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -281,7 +330,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                 </button>
             </header>
 
-            <main style={{
+            <main className="pv-container" style={{
                 flex: 1,
                 width: '100%',
                 display: 'grid',
@@ -298,11 +347,11 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                         alignItems: 'center',
                         margin: '0 auto'
                     }}>
-                        <h1 style={{ fontSize: '2rem', fontWeight: '800', color: '#000', marginBottom: '2.5rem', textAlign: 'center' }}>
+                        <h1 className="pv-title" style={{ fontSize: '2rem', fontWeight: '800', color: '#000', marginBottom: '2.5rem', textAlign: 'center' }}>
                             Billing Summary
                         </h1>
 
-                        <div style={{
+                        <div className="pv-card" style={{
                             width: '100%',
                             margin: '0 auto',
                             backgroundColor: 'white',
@@ -315,7 +364,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             gap: '2rem'
                         }}>
                             {/* Row 1: Email and Name */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem' }}>
+                            <div className="pv-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem' }}>
                                 <div>
                                     <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Email Address</label>
                                     <input
@@ -348,7 +397,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             </div>
 
                             {/* Row 3: City, Pincode, State */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '2rem' }}>
+                            <div className="pv-grid-3col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '2rem' }}>
                                 <div>
                                     <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>City</label>
                                     <input
@@ -379,7 +428,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             </div>
 
                             {/* Data Retention Policy Row */}
-                            <div style={{
+                            <div className="pv-flex-row" style={{
                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                 padding: '1.5rem 2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: 'white'
                             }}>
@@ -414,7 +463,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             </div>
 
                             {/* Size of the Event Row */}
-                            <div style={{
+                            <div className="pv-flex-row" style={{
                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                                 padding: '1.5rem 2rem', borderRadius: '12px', border: '1.5px solid #FED7AA', background: 'white'
                             }}>
@@ -449,7 +498,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             </div>
 
                             {/* Amount and Record Button */}
-                            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: '1rem' }}>
+                            <div className="pv-amount-row" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: '1rem' }}>
                                 <div style={{ width: '320px' }}>
                                     <label style={{ display: 'block', fontSize: '1.25rem', fontWeight: '800', color: '#000', marginBottom: '0.75rem' }}>$ Amount</label>
                                     <input
@@ -462,6 +511,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                 <button
                                     onClick={handleRecordTransaction}
                                     disabled={isProcessing}
+                                    className="pv-button"
                                     style={{
                                         padding: '1rem 3rem',
                                         borderRadius: '100px',
@@ -472,7 +522,8 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         fontSize: '1.2rem',
                                         cursor: isProcessing ? 'not-allowed' : 'pointer',
                                         boxShadow: isProcessing ? 'none' : '0 10px 20px -5px rgba(249, 115, 22, 0.4)',
-                                        transition: 'all 0.2s'
+                                        transition: 'all 0.2s',
+                                        minWidth: '320px'
                                     }}
                                     onMouseOver={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(-2px)' }}
                                     onMouseOut={(e) => { if(!isProcessing) e.currentTarget.style.transform = 'translateY(0)' }}
@@ -517,9 +568,9 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                             )}
                         </AnimatePresence>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem', width: '100%', marginTop: '2rem' }}>
+                        <div className="pv-success-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem', width: '100%', marginTop: '2rem' }}>
                             {/* Left Column: Upload Receipt */}
-                            <div style={{
+                            <div className="pv-summary-card" style={{
                                 backgroundColor: 'white',
                                 borderRadius: '16px',
                                 border: '1.5px solid #FFEDD5',
@@ -581,6 +632,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
                                 <button
                                     onClick={triggerPaymentSuccess}
+                                    className="pv-button"
                                     style={{
                                         padding: '1rem 3.5rem',
                                         borderRadius: '100px',
@@ -591,7 +643,8 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                         fontSize: '1.2rem',
                                         cursor: 'pointer',
                                         alignSelf: 'center',
-                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)'
+                                        boxShadow: '0 10px 15px -3px rgba(249, 115, 22, 0.3)',
+                                        minWidth: '240px'
                                     }}
                                 >
                                     Skip Upload

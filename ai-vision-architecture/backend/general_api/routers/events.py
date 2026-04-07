@@ -57,7 +57,8 @@ async def create_event(
     city: Optional[str] = Form(None),
     state: Optional[str] = Form(None),
     pincode: Optional[str] = Form(None),
-    amount: Optional[str] = Form(None)
+    amount: Optional[str] = Form(None),
+    owner_name: Optional[str] = Form(None)
 ):
     logger.info(f"Creating event: {name} by admin {admin_id}")
     try:
@@ -69,6 +70,11 @@ async def create_event(
                 p_ids_int = [int(pid) for pid in p_ids_raw] if isinstance(p_ids_raw, list) else [int(p_ids_raw)]
             except:
                 p_ids_int = [int(pid.strip()) for pid in photographer_ids.split(',') if pid.strip()]
+        # Fetch organizer name
+        organizer_name = "Unknown Organizer"
+        admin_data = execute_query("SELECT full_name FROM users WHERE id = %s", (admin_id_int,))
+        if admin_data:
+            organizer_name = admin_data[0]['full_name']
 
         # Banner Selection
         banner_path = None
@@ -108,10 +114,10 @@ async def create_event(
         if amount and billing_email:
             txn_query = """
                 INSERT INTO transactions 
-                (event_id, amount, billing_email, billing_name, street_address, city, state, pincode)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                (event_id, amount, event_name, event_owner, organizer_name, billing_email, billing_name, street_address, city, state, pincode)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
-            txn_params = (event_id, amount, billing_email, billing_name, street_address, city, state, pincode)
+            txn_params = (event_id, amount, name, owner_name or owner_email, organizer_name, billing_email, billing_name, street_address, city, state, pincode)
             execute_insert(txn_query, txn_params)
 
         # Link Users
@@ -154,9 +160,12 @@ async def create_event(
 
 @router.get("/transactions/all")
 async def get_all_transactions():
-    """Get all transactions with event names"""
+    """Get all transactions with event names (even if deleted)"""
     query = """
-        SELECT t.*, e.name as event_name
+        SELECT 
+            t.*, 
+            COALESCE(e.name, t.event_name) as event_display_name,
+            COALESCE(t.event_owner, e.owner_email) as owner_display
         FROM transactions t
         LEFT JOIN events e ON t.event_id = e.id
         ORDER BY t.created_at DESC

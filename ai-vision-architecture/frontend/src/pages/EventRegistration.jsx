@@ -501,7 +501,7 @@ function EventRegistration() {
                 position: 'relative'
             }}>
                 {/* Header with Logo and Home */}
-                <header className="success-header" style={{
+                <header className="er-header" style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -537,7 +537,60 @@ function EventRegistration() {
                 </header>
                 <style>
                     {`
+                        .er-container * {
+                            box-sizing: border-box !important;
+                        }
+
+                        @media (max-width: 1024px) {
+                            .er-container { padding: 2rem 2.5rem !important; }
+                        }
                         @media (max-width: 768px) {
+                            .er-header { padding: 1rem 1.25rem !important; }
+                            .er-container { padding: 1rem 0 !important; width: 100% !important; max-width: 100% !important; }
+                            .er-title { font-size: 1.8rem !important; padding: 0 1rem !important; }
+                            .er-card { 
+                                padding: 1.25rem !important; 
+                                border-radius: 0 !important; 
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                margin: 0 !important;
+                                box-sizing: border-box !important;
+                                background-color: transparent !important;
+                                border: none !important;
+                                boxShadow: none !important;
+                                box-shadow: none !important;
+                            }
+                            .er-grid-2col { grid-template-columns: 1fr !important; gap: 1.25rem !important; width: 100% !important; }
+                            .er-button-row { flex-direction: column !important; gap: 1.5rem !important; padding: 0 1rem !important; }
+                            .er-button-row button { min-width: 100% !important; width: 100% !important; }
+                            .er-tab-btn { font-size: 1.1rem !important; }
+                            .er-tabs { padding: 0 1rem !important; }
+                            
+                            /* Force inputs/selects to respect container width */
+                            .er-card input, .er-card select, .er-card textarea {
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                box-sizing: border-box !important;
+                                padding-left: 2.8rem !important;
+                                padding-right: 0.75rem !important;
+                                min-width: 0 !important;
+                                display: block !important;
+                            }
+
+                            .er-card input[type="text"], .er-card select {
+                                padding-left: 1rem !important;
+                            }
+
+                            /* Occasion Type / Venue dropdown fixes */
+                            .er-card select {
+                                background-position: right 0.75rem center !important;
+                            }
+                            
+                            /* Adjust icon spacing for mobile icons */
+                            .er-card div[style*="position: relative"] svg:not(.lucide-chevron-down) {
+                                left: 0.75rem !important;
+                            }
+
                             .success-outer-pad { padding: 1.5rem 1rem !important; }
                             .success-flex { flex-direction: column !important; gap: 2rem !important; }
                             .success-right-col { padding-top: 0 !important; }
@@ -920,47 +973,22 @@ function EventRegistration() {
                     <div
                         ref={hiddenPosterRef}
                         style={{
-                            width: '1000px',
+                            width: '800px',
+                            minHeight: '1200px',
                             backgroundColor: '#FFFFFF',
-                            padding: '60px',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
                             fontFamily: '"Inter", "Outfit", sans-serif',
-                            boxSizing: 'border-box'
+                            boxSizing: 'border-box',
+                            position: 'relative'
                         }}
                     >
-                        {/* Header: Logo and Home Button */}
-                        <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '60px' }}>
-                            <img
-                                src="/images/logo.png"
-                                alt="Logo"
-                                crossOrigin="anonymous"
-                                style={{ height: '70px', width: 'auto' }}
-                            />
-                            <div style={{
-                                backgroundColor: '#F97316',
-                                color: 'white',
-                                padding: '12px 24px',
-                                borderRadius: '10px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                fontWeight: '700',
-                                fontSize: '20px'
-                            }}>
-                                <Home size={22} /> Home
-                            </div>
-                        </div>
-
-                        {/* Main Event Image */}
+                        {/* Top Image with Fade */}
                         <div style={{
-                            width: '800px',
-                            height: '600px',
-                            borderRadius: '32px',
-                            overflow: 'hidden',
-                            marginBottom: '40px',
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.08)'
+                            width: '100%',
+                            height: '450px',
+                            position: 'relative'
                         }}>
                             <img
                                 src={bannerUrl || 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80'}
@@ -968,75 +996,136 @@ function EventRegistration() {
                                 crossOrigin="anonymous"
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
+                            {/* Fade gradient */}
+                            <div style={{
+                                position: 'absolute',
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                height: '200px',
+                                background: 'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 100%)'
+                            }} />
                         </div>
 
                         {/* Event Details */}
-                        <div style={{ textAlign: 'center', width: '100%', marginBottom: '50px' }}>
+                        <div style={{ textAlign: 'center', width: '100%', marginTop: '-20px', padding: '0 40px', zIndex: 1 }}>
                             <h1 style={{
-                                fontSize: '72px',
-                                fontWeight: '800',
-                                color: '#000000',
-                                margin: '0 0 10px 0',
-                                letterSpacing: '-0.02em',
-                                lineHeight: '1.1'
+                                fontSize: '64px',
+                                fontWeight: '900',
+                                color: '#111827',
+                                margin: '0 0 15px 0',
+                                lineHeight: '1.2'
                             }}>
                                 {formData.eventName}
                             </h1>
-                            <p style={{
-                                fontSize: '32px',
-                                fontWeight: '700',
-                                color: '#1E293B',
-                                margin: '0 0 20px 0'
+                            <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '12px',
+                                color: '#4B5563',
+                                fontSize: '26px',
+                                fontWeight: '700'
                             }}>
-                                {formData.eventDate ? new Date(formData.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ""}, {formData.eventTime}
-                            </p>
-
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '15px' }}>
-                                <MapPin size={32} color="#000000" strokeWidth={2.5} />
-                                <span style={{ fontSize: '36px', fontWeight: '800', color: '#000000' }}>
-                                    {formData.facility || "Event Venue"}
+                                <Calendar size={28} color="#4F46E5" strokeWidth={2.5} />
+                                <span>
+                                    {formData.eventDate ? new Date(formData.eventDate).toLocaleDateString('en-GB', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ""} • {formData.eventTime}
                                 </span>
                             </div>
-
-                            <p style={{
-                                fontSize: '24px',
-                                color: '#3B82F6',
-                                textDecoration: 'underline',
-                                fontWeight: '600'
-                            }}>
-                                {`https://maps.google.com/?q=${encodeURIComponent(formData.facility || 'Location')}`}
-                            </p>
+                            {formData.facility && (
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '12px',
+                                    color: '#4B5563',
+                                    fontSize: '26px',
+                                    fontWeight: '700',
+                                    marginTop: '15px'
+                                }}>
+                                    <MapPin size={28} color="#4F46E5" strokeWidth={2.5} />
+                                    <span>
+                                        {formData.facility}
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         {/* QR Code Section */}
                         <div style={{
-                            width: '450px',
-                            backgroundColor: 'white',
-                            borderRadius: '30px',
-                            border: '2px solid #F97316',
-                            overflow: 'hidden',
+                            marginTop: '60px',
+                            width: '500px',
+                            border: '2px dashed #CBD5E1',
+                            borderRadius: '32px',
+                            padding: '40px',
                             display: 'flex',
-                            flexDirection: 'column'
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            backgroundColor: '#F8FAFC'
                         }}>
-                            <div style={{ padding: '60px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                            <div style={{
+                                width: '380px',
+                                height: '380px',
+                                backgroundColor: 'white',
+                                borderRadius: '24px',
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                boxShadow: '0 10px 25px rgba(0,0,0,0.05)',
+                                padding: '20px'
+                            }}>
                                 {qrCodeUrl ? (
-                                    <img src={qrCodeUrl} alt="QR" crossOrigin="anonymous" style={{ width: '300px', height: '300px' }} />
+                                    <img src={qrCodeUrl} alt="QR" crossOrigin="anonymous" style={{ width: '100%', height: '100%' }} />
                                 ) : (
-                                    <div style={{ width: '300px', height: '300px', backgroundColor: '#F8FAFC', borderRadius: '20px' }} />
+                                    <div style={{ width: '100%', height: '100%', backgroundColor: '#F1F5F9', borderRadius: '16px' }} />
                                 )}
                             </div>
-                            <div style={{
-                                borderTop: '2px solid #FED7AA',
-                                padding: '30px',
-                                textAlign: 'center',
-                                fontSize: '28px',
-                                fontWeight: '700',
-                                color: '#000',
-                                textTransform: 'uppercase',
-                                backgroundColor: '#FFF7ED'
+                            <p style={{
+                                marginTop: '30px',
+                                fontSize: '24px',
+                                color: '#64748B',
+                                fontWeight: '500',
+                                margin: '30px 0 0 0'
                             }}>
-                                Event ID : {eventId}
-                            </div>
+                                Scan to Experience
+                            </p>
+                        </div>
+
+                        {/* Divider */}
+                        <div style={{
+                            width: '85%',
+                            height: '1px',
+                            background: '#E2E8F0',
+                            margin: '40px 0'
+                        }} />
+
+                        {/* Footer Link */}
+                        <div style={{ textAlign: 'center', paddingBottom: '40px' }}>
+                            <p style={{
+                                fontSize: '18px',
+                                color: '#64748B',
+                                margin: '0 0 15px 0'
+                            }}>
+                                Join us at:
+                            </p>
+                            <p style={{
+                                fontSize: '24px',
+                                color: '#4F46E5',
+                                fontWeight: '700',
+                                margin: '0 0 10px 0',
+                                wordBreak: 'break-all',
+                                padding: '0 40px'
+                            }}>
+                                {`https://events.digitalnexusai.com/attendee-registration?`}
+                            </p>
+                            <p style={{
+                                fontSize: '24px',
+                                color: '#4F46E5',
+                                fontWeight: '700',
+                                margin: 0
+                            }}>
+                                {`eventId=${eventId}`}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -1086,10 +1175,61 @@ function EventRegistration() {
                         display: none !important;
                         -webkit-appearance: none !important;
                     }
+
+                    .er-container * {
+                        box-sizing: border-box !important;
+                    }
+
+                    @media (max-width: 1024px) {
+                        .er-container { padding: 2.5rem 3rem !important; }
+                    }
+                    @media (max-width: 768px) {
+                        .er-header { padding: 1rem 1.25rem !important; }
+                        .er-container { padding: 1.5rem 1rem !important; width: 100% !important; max-width: 100% !important; }
+                        .er-title { font-size: 1.8rem !important; }
+                        .er-card {
+                            padding: 1.25rem !important;
+                            border-radius: 12px !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                        }
+                        .er-grid-2col { grid-template-columns: 1fr !important; gap: 1.25rem !important; width: 100% !important; }
+                        .er-button-row { flex-direction: column !important; gap: 1rem !important; align-items: stretch !important; padding: 0 !important; }
+                        .er-button-row button { min-width: unset !important; width: 100% !important; }
+                        .er-tabs { gap: 1.5rem !important; padding-bottom: 0 !important; }
+                        .er-tab-btn { font-size: 1.1rem !important; }
+
+                        /* Force inputs/selects to respect container width */
+                        .er-card input, .er-card select, .er-card textarea {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                            min-width: 0 !important;
+                        }
+
+                        /* Success page */
+                        .er-header { padding: 1rem 1.25rem !important; }
+                        .success-outer-pad { padding: 1.5rem 1rem !important; }
+                        .success-flex { flex-direction: column !important; gap: 2rem !important; }
+                        .success-right-col { padding-top: 0 !important; }
+                        .success-qr-card { min-height: 320px !important; }
+                        .success-event-title { font-size: 1.8rem !important; }
+                        .success-actions { max-width: 100% !important; }
+                        .success-banner { min-width: 100px !important; }
+                    }
+                    @media (max-width: 480px) {
+                        .er-container { padding: 1rem 0.75rem !important; }
+                        .er-title { font-size: 1.5rem !important; }
+                        .er-card { padding: 1rem !important; border-radius: 10px !important; }
+                        .er-tabs { gap: 1rem !important; }
+                        .success-event-title { font-size: 1.5rem !important; }
+                        .success-actions-row { flex-direction: column !important; }
+                    }
                 `}
             </style>
             {/* Top Most Header with Logo and Home */}
-            <header style={{
+            <header className="er-header" style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -1132,29 +1272,31 @@ function EventRegistration() {
                 </button>
             </header>
 
-            <div style={{
+            <div className="er-container" style={{
                 flex: 1,
                 display: 'flex',
                 flexDirection: 'column',
-                padding: '4rem 6rem',
+                padding: '3rem 5rem',
                 maxWidth: '1200px',
                 margin: '0 auto',
                 width: '100%',
                 position: 'relative',
-                zIndex: 1
+                zIndex: 1,
+                boxSizing: 'border-box'
             }}>
                 <div style={{ marginBottom: '2.5rem' }}>
-                    <h1 style={{ fontSize: '2.5rem', fontWeight: '800', margin: '0 0 8px 0', color: '#1E293B' }}>New Event</h1>
+                    <h1 className="er-title" style={{ fontSize: '2.5rem', fontWeight: '800', margin: '0 0 8px 0', color: '#1E293B' }}>New Event</h1>
                     <p style={{ color: '#64748B', fontSize: '0.95rem', fontWeight: '600', margin: 0 }}>Configure The Details For Your Upcoming Event.</p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '3rem', marginBottom: '2rem', borderBottom: '1px solid #F1F5F9' }}>
+                <div className="er-tabs" style={{ display: 'flex', gap: '2.5rem', marginBottom: '2rem', borderBottom: '1px solid #F1F5F9', overflowX: 'auto', whiteSpace: 'nowrap' }}>
                     {["Basic Info", "Additional Details"].map((tab, idx) => {
                         const isActive = activeTab === idx;
                         return (
                             <button
                                 type="button"
                                 key={idx}
+                                className="er-tab-btn"
                                 onClick={() => handleTabClick(idx === 0 ? 0 : 1)}
                                 style={{
                                     padding: '0.75rem 0',
@@ -1165,7 +1307,8 @@ function EventRegistration() {
                                     fontSize: '1.4rem',
                                     cursor: 'pointer',
                                     position: 'relative',
-                                    transition: 'all 0.2s'
+                                    transition: 'all 0.2s',
+                                    flexShrink: 0
                                 }}
                             >
                                 {tab}
@@ -1178,7 +1321,7 @@ function EventRegistration() {
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    <div style={{
+                    <div className="er-card" style={{
                         backgroundColor: 'white',
                         borderRadius: '16px',
                         border: '1.5px solid #FED7AA',
@@ -1199,7 +1342,7 @@ function EventRegistration() {
                                                 </div>
                                             )}
                                         </div>
-                                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+                                        <div className="er-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
                                             <div>
                                                 <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>Date</label>
                                                 <div style={{ position: 'relative' }}>
@@ -1368,8 +1511,8 @@ function EventRegistration() {
                                                             style={{ width: "20px", height: "20px", cursor: "pointer" }}
                                                         />
                                                         <div style={{ overflow: "hidden" }}>
-                                                            <div style={{ fontWeight: "800", fontSize: "1rem", color: "#1E293B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name || p.full_name}</div>
-                                                            <div style={{ fontSize: "0.85rem", color: "#64748B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.studio_name || "Individual"}</div>
+                                                            <div style={{ fontWeight: "800", fontSize: "1rem", color: "#1E293B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.full_name || p.name || p.username || p.email || "Photographer"}</div>
+                                                            <div style={{ fontSize: "0.85rem", color: "#64748B", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.organization || p.studio_name || "Individual"}</div>
                                                         </div>
                                                     </label>
                                                 ))}
@@ -1388,7 +1531,7 @@ function EventRegistration() {
 
                     </div>
 
-                    <div style={{
+                    <div className="er-button-row" style={{
                         display: 'flex',
                         justifyContent: 'center',
                         gap: '2.5rem',

@@ -211,8 +211,11 @@ CREATE TABLE IF NOT EXISTS training_jobs (
 
 CREATE TABLE IF NOT EXISTS transactions (
     id SERIAL PRIMARY KEY,
-    event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+    event_id INTEGER REFERENCES events(id),
     amount VARCHAR(50),
+    event_name VARCHAR(255),
+    event_owner VARCHAR(255),
+    organizer_name VARCHAR(255),
     billing_email VARCHAR(255),
     billing_name VARCHAR(255),
     street_address TEXT,

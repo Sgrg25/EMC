@@ -21,7 +21,7 @@ const OrganizerLogin = () => {
     });
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const { addToast } = useToast();
+    const { addToast, removeToast } = useToast();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -36,11 +36,11 @@ const OrganizerLogin = () => {
         }
 
         setLoading(true);
-        addToast("Authenticating credentials...", "processing");
-
+        const processingToastId = addToast("Authenticating credentials...", "processing", 10000); // Longer timeout to ensure it stays during req
 
         try {
             if (formData.email === 'superadmin@emc.com' && formData.password === 'emc@123#') {
+                removeToast(processingToastId);
                 const adminUser = {
                     id: 999,
                     role: 'admin',
@@ -49,18 +49,19 @@ const OrganizerLogin = () => {
                     username: 'superadmin'
                 };
                 localStorage.setItem('organizer_user', JSON.stringify(adminUser));
-                addToast("Admin Authentication Successful", "success");
+                addToast("Admin Authentication Successful", "success", 2000);
                 setTimeout(() => navigate('/admin/dashboard'), 500);
                 return;
             }
 
             const { organizerAPI } = await import('../services/api.js');
             const result = await organizerAPI.login(formData);
+            removeToast(processingToastId);
 
             if (result.status === 'success') {
                 // Store user session (simple LS for POC)
                 localStorage.setItem('organizer_user', JSON.stringify(result.user));
-                addToast("Authentication Successful. Access Granted.", "success");
+                addToast("Authentication Successful. Access Granted.", "success", 2000);
 
                 const searchParams = new URLSearchParams(location.search);
                 const redirectUrl = searchParams.get('redirect') || '/organizer/events';
@@ -70,6 +71,7 @@ const OrganizerLogin = () => {
             }
         } catch (error) {
             console.error(error);
+            removeToast(processingToastId);
             addToast(error.message || "Authentication Failed. Access Denied.", "error");
         } finally {
             setLoading(false);
@@ -218,9 +220,9 @@ const OrganizerLogin = () => {
                         </button>
                     </form>
 
-                    <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '12px', color: '#666' }}>
+                    {/* <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '12px', color: '#666' }}>
                         Don't have an Account? <Link to="/demo" style={{ color: '#007bff', textDecoration: 'none' }}>Create One</Link>
-                    </div>
+                    </div> */}
 
                 </motion.div>
             </div>

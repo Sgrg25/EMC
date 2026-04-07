@@ -20,27 +20,28 @@ const ValidationErrorOverlay = ({ message, onClose }) => (
             backdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
-            justifyContent: 'flex-end',
-            padding: '2.5rem'
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: '1rem'
         }}
     >
         <motion.div
-            initial={{ x: 50, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="overlay-card"
             onClick={(e) => e.stopPropagation()}
             style={{
                 backgroundColor: 'white',
                 borderRadius: '24px',
-                padding: '1.5rem 2rem',
+                padding: '1.5rem',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '1.5rem',
+                gap: '1rem',
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                 border: '1px solid #FEE2E2',
                 maxWidth: '420px',
-                height: 'fit-content',
-                position: 'relative',
-                marginTop: '1rem'
+                width: '100%',
+                position: 'relative'
             }}
         >
             <div style={{
@@ -89,27 +90,28 @@ const SuccessOverlay = ({ message, onClose }) => (
             backdropFilter: 'blur(4px)',
             zIndex: 9999,
             display: 'flex',
-            justifyContent: 'flex-end',
-            padding: '2.5rem'
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: '1rem'
         }}
     >
         <motion.div
-            initial={{ x: 50, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="overlay-card"
             onClick={(e) => e.stopPropagation()}
             style={{
                 backgroundColor: 'white',
                 borderRadius: '24px',
-                padding: '1.5rem 2rem',
+                padding: '1.5rem',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '1.5rem',
+                gap: '1rem',
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                 border: '1px solid #DCFCE7',
                 maxWidth: '420px',
-                height: 'fit-content',
-                position: 'relative',
-                marginTop: '1rem'
+                width: '100%',
+                position: 'relative'
             }}
         >
             <div style={{
@@ -197,6 +199,19 @@ const AddPhotographer = () => {
 
     return (
         <>
+            <style>{`
+                @media (max-width: 640px) {
+                    .ap-header { padding: 1rem 1.25rem !important; }
+                    .ap-header-logo { height: 35px !important; }
+                    .ap-card { padding: 1.5rem !important; border-radius: 16px !important; border-width: 1px !important; }
+                    .ap-title { font-size: 1.75rem !important; }
+                    .ap-button-container { flex-direction: column !important; gap: 1rem !important; }
+                    .ap-button { min-width: 100% !important; padding: 0.9rem !important; }
+                    .ap-input-label { fontSize: 1rem !important; }
+                    .ap-input { padding: 0.9rem 0.9rem 0.9rem 2.8rem !important; }
+                    .ap-icon { left: 0.9rem !important; }
+                }
+            `}</style>
             <AnimatePresence>
                 {error && <ValidationErrorOverlay message={error} onClose={() => setError(null)} />}
                 {success && <SuccessOverlay onClose={() => setSuccess(false)} />}
@@ -213,7 +228,7 @@ const AddPhotographer = () => {
                 overflowX: 'hidden'
             }}>
                 {/* Top Most Header with Logo and Home */}
-                <header style={{
+                <header className="ap-header" style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
@@ -225,6 +240,7 @@ const AddPhotographer = () => {
                         <img
                             src="/images/logo.png"
                             alt="Logo"
+                            className="ap-header-logo"
                             style={{
                                 height: '45px',
                                 width: 'auto',
@@ -269,6 +285,7 @@ const AddPhotographer = () => {
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
+                        className="ap-card"
                         style={{
                             width: '100%',
                             maxWidth: '640px',
@@ -290,7 +307,7 @@ const AddPhotographer = () => {
                             }}>
                                 <Camera size={48} strokeWidth={2.5} />
                             </div>
-                            <h2 style={{ fontSize: '2.2rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem', fontFamily: '"Outfit", sans-serif' }}>
+                            <h2 className="ap-title" style={{ fontSize: '2.2rem', fontWeight: '800', color: '#1E293B', marginBottom: '0.5rem', fontFamily: '"Outfit", sans-serif' }}>
                                 Add Photographer
                             </h2>
                             <p style={{ color: '#64748B', fontSize: '1rem', fontWeight: '600' }}>
@@ -300,17 +317,18 @@ const AddPhotographer = () => {
 
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
+                                <label className="ap-input-label" style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
                                     Full Name *
                                 </label>
                                 <div style={{ position: 'relative' }}>
-                                    <User size={20} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                    <User size={20} className="ap-icon" style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                     <input
                                         type="text"
                                         name="name"
                                         placeholder="Enter full name"
                                         value={formData.name}
                                         onChange={handleChange}
+                                        className="ap-input"
                                         style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', background: '#fff', outline: 'none', transition: 'all 0.2s' }}
                                         onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }}
                                         onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
@@ -319,17 +337,18 @@ const AddPhotographer = () => {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
+                                <label className="ap-input-label" style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
                                     Organization / Studio *
                                 </label>
                                 <div style={{ position: 'relative' }}>
-                                    <Building size={20} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                    <Building size={20} className="ap-icon" style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                     <input
                                         type="text"
                                         name="organization"
                                         placeholder="Enter organization"
                                         value={formData.organization}
                                         onChange={handleChange}
+                                        className="ap-input"
                                         style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', background: '#fff', outline: 'none', transition: 'all 0.2s' }}
                                         onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }}
                                         onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
@@ -338,17 +357,18 @@ const AddPhotographer = () => {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
+                                <label className="ap-input-label" style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
                                     Email Address *
                                 </label>
                                 <div style={{ position: 'relative' }}>
-                                    <Mail size={20} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                    <Mail size={20} className="ap-icon" style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                     <input
                                         type="email"
                                         name="email"
                                         placeholder="Enter email address"
                                         value={formData.email}
                                         onChange={handleChange}
+                                        className="ap-input"
                                         style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', background: '#fff', outline: 'none', transition: 'all 0.2s' }}
                                         onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }}
                                         onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
@@ -357,17 +377,18 @@ const AddPhotographer = () => {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
+                                <label className="ap-input-label" style={{ display: 'block', fontSize: '1.1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.75rem' }}>
                                     Temporary Password *
                                 </label>
                                 <div style={{ position: 'relative' }}>
-                                    <Lock size={20} style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                    <Lock size={20} className="ap-icon" style={{ position: 'absolute', left: '1.1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
                                     <input
                                         type="password"
                                         name="password"
                                         placeholder="Create a temporary password"
                                         value={formData.password}
                                         onChange={handleChange}
+                                        className="ap-input"
                                         style={{ width: '100%', padding: '1.1rem 1.1rem 1.1rem 3.2rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', fontSize: '1rem', background: '#fff', outline: 'none', transition: 'all 0.2s' }}
                                         onFocus={(e) => { e.target.style.borderColor = '#F97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.1)'; }}
                                         onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = 'none'; }}
@@ -375,13 +396,14 @@ const AddPhotographer = () => {
                                 </div>
                             </div>
 
-                            <div style={{ display: 'flex', gap: '2rem', marginTop: '1rem', justifyContent: 'center' }}>
+                            <div className="ap-button-container" style={{ display: 'flex', gap: '2rem', marginTop: '1rem', justifyContent: 'center' }}>
                                 <button
                                     type="submit"
                                     disabled={loading}
+                                    className="ap-button"
                                     style={{
                                         minWidth: '200px',
-                                        padding: '1rem 2rem',
+                                        padding: '1.1rem 2.5rem',
                                         borderRadius: '100px',
                                         backgroundColor: '#F97316',
                                         color: 'white',
@@ -404,9 +426,10 @@ const AddPhotographer = () => {
                                 <button
                                     type="button"
                                     onClick={() => navigate('/organizer/events')}
+                                    className="ap-button"
                                     style={{
                                         minWidth: '200px',
-                                        padding: '1rem 2rem',
+                                        padding: '1.1rem 2.5rem',
                                         borderRadius: '100px',
                                         backgroundColor: 'white',
                                         color: '#F97316',

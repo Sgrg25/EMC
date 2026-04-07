@@ -59,9 +59,10 @@ const Footer = ({ style, className }) => {
           {/* Platform */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ color: '#93C5FD', fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Platform</div>
+            <a href="/organizer/login" style={{ color: '#DBEAFE', textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#fff'} onMouseLeave={e => e.target.style.color = '#DBEAFE'}>Create Event</a>
             <a href="/dashboard" style={{ color: '#DBEAFE', textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#fff'} onMouseLeave={e => e.target.style.color = '#DBEAFE'}>Dashboard</a>
             <a href="/events" style={{ color: '#DBEAFE', textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#fff'} onMouseLeave={e => e.target.style.color = '#DBEAFE'}>Events</a>
-            <a href="/photos" style={{ color: '#DBEAFE', textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#fff'} onMouseLeave={e => e.target.style.color = '#DBEAFE'}>Photo Stream</a>
+            <a href="/gallery" style={{ color: '#DBEAFE', textDecoration: 'none', transition: 'color 0.2s' }} onMouseEnter={e => e.target.style.color = '#fff'} onMouseLeave={e => e.target.style.color = '#DBEAFE'}>Photo Gallery</a>
           </div>
 
           {/* Resources */}
@@ -95,7 +96,7 @@ const Footer = ({ style, className }) => {
             All systems operational
           </p>
           <p style={{ margin: 0, fontSize: '0.75rem', color: '#93C5FD' }}>
-            <span>© 2026 Zummit DNA Group. All rights reserved.</span>
+            <span>© 2026 Developed by Aiden</span>
           </p>
         </div>
       </div>

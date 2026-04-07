@@ -123,8 +123,11 @@ def startup_db_migration():
             execute_update_safely("""
                 CREATE TABLE IF NOT EXISTS transactions (
                     id SERIAL PRIMARY KEY,
-                    event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+                    event_id INTEGER REFERENCES events(id),
                     amount VARCHAR(50),
+                    event_name VARCHAR(255),
+                    event_owner VARCHAR(255),
+                    organizer_name VARCHAR(255),
                     billing_email VARCHAR(255),
                     billing_name VARCHAR(255),
                     street_address TEXT,
@@ -136,6 +139,28 @@ def startup_db_migration():
             """)
             execute_update_safely("CREATE INDEX IF NOT EXISTS idx_transactions_event_id ON transactions(event_id)")
             logger.info("Successfully created transactions table.")
+        else:
+            # Table already exists, but we might need new columns
+            if not _column_exists('transactions', 'event_name'):
+                logger.info("event_name column missing in transactions. Adding it...")
+                execute_update_safely("ALTER TABLE transactions ADD COLUMN event_name VARCHAR(255)")
+            if not _column_exists('transactions', 'event_owner'):
+                logger.info("event_owner column missing in transactions. Adding it...")
+                execute_update_safely("ALTER TABLE transactions ADD COLUMN event_owner VARCHAR(255)")
+            if not _column_exists('transactions', 'organizer_name'):
+                logger.info("organizer_name column missing in transactions. Adding it...")
+                execute_update_safely("ALTER TABLE transactions ADD COLUMN organizer_name VARCHAR(255)")
+            
+            # Remove ON DELETE CASCADE if it exists (by dropping and re-adding)
+            # This is safer than trying to rename it. 
+            # We assume it's either transactions_event_id_fkey or something else.
+            # We will try to drop it safely.
+            try:
+                execute_update_safely("ALTER TABLE transactions DROP CONSTRAINT IF EXISTS transactions_event_id_fkey")
+                execute_update_safely("ALTER TABLE transactions ADD CONSTRAINT transactions_event_id_fkey FOREIGN KEY (event_id) REFERENCES events(id)")
+                logger.info("Successfully removed ON DELETE CASCADE constraint from transactions.")
+            except Exception as ce:
+                logger.warning(f"Could not update transactions constraint: {ce}")
 
         logger.info("Schema checks completed.")
     except Exception as e:

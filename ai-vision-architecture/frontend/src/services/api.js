@@ -98,6 +98,7 @@ export const eventAPI = {
         if (eventData.state) formData.append('state', eventData.state || '');
         if (eventData.pincode) formData.append('pincode', eventData.pincode || '');
         if (eventData.amount) formData.append('amount', eventData.amount.toString() || '0');
+        if (eventData.owner_name) formData.append('owner_name', eventData.owner_name || '');
 
         return apiCall('/events/create', {
             method: 'POST',

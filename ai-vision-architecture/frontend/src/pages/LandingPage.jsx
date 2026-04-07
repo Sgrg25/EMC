@@ -480,28 +480,28 @@ function LandingPage() {
                     </motion.div>
                     <motion.div {...fadeInUp} transition={{ delay: 0.1 }}>
                         <h4>FOR ORGANIZERS</h4>
-                        <a href="#">Birthdays</a>
-                        <a href="#">Weddings</a>
-                        <a href="#">Corporate Events</a>
-                        <a href="#">Convocations</a>
-                        <a href="#">Award Ceremonies</a>
+                        <a href="#features">Birthdays</a>
+                        <a href="#features">Weddings</a>
+                        <a href="#features">Corporate Events</a>
+                        <a href="#features">Convocations</a>
+                        <a href="#features">Award Ceremonies</a>
                     </motion.div>
                     <motion.div {...fadeInUp} transition={{ delay: 0.2 }}>
                         <h4>QUICK LINKS</h4>
-                        <a href="/create">Create Event</a>
-                        <a href="#">How It Works</a>
-                        <a href="#">Contact Us</a>
+                        <a href="/organizer/login">Create Event</a>
+                        <a href="#how-it-works">How It Works</a>
+                        <a href="#contact">Contact Us</a>
                     </motion.div>
                     <motion.div {...fadeInUp} transition={{ delay: 0.3 }}>
                         <h4>SUPPORT</h4>
-                        <a href="#">Help Center</a>
-                        <a href="#">FAQ</a>
+                        <a href="#contact">Help Center</a>
+                        <a href="#faq">FAQ</a>
                         <a href="#">Terms &amp; Condition</a>
                         <a href="#">Privacy Policy</a>
                     </motion.div>
                 </div>
             </footer>
-            <div className="copyright">© 2026 Global PVT Ltd. All rights reserved worldwide.</div>
+            <div className="copyright">© 2026 Developed by Aiden</div>
         </div >
     );
 }

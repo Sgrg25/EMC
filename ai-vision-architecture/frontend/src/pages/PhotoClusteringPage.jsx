@@ -518,7 +518,7 @@ const PhotoClusteringPage = () => {
                     <> <Play size={22} fill="currentColor" /> Start Processing Chain </>
                   )}
                 </button>
-                <p style={{ fontSize: '0.9rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.02em' }}>Neural optimization takes approximately 120 seconds.</p>
+                {/* <p style={{ fontSize: '0.9rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.02em' }}>Neural optimization takes approximately 120 seconds.</p> */}
               </div>
             )}
 
