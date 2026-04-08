@@ -35,7 +35,6 @@ const ClusterViewer = () => {
   const [showCollage, setShowCollage] = useState(false);
   const [showFlipbook, setShowFlipbook] = useState(false);
   const [allPhotos, setAllPhotos] = useState(null);
-  const [allPhotos, setAllPhotos] = useState(null);
   const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
