@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, ArrowRight, CheckCircle, Smartphone, ShieldCheck, Camera, ArrowLeft } from 'lucide-react'; // Using Camera for logo
 import '../landing.css';
-import { authAPI } from '../services/api';
+import { authAPI, eventAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 
@@ -23,6 +23,23 @@ const AttendeeLogin = () => {
     const [email, setEmail] = useState(initialEmail);
     const [otp, setOtp] = useState('');
     const [authStep, setAuthStep] = useState('email'); // 'email' | 'otp'
+    const [eventDetails, setEventDetails] = useState(null);
+
+    useEffect(() => {
+        if (eventId) {
+            const fetchEventDetails = async () => {
+                try {
+                    const response = await eventAPI.getById(eventId);
+                    if (response && response.event) {
+                        setEventDetails(response.event);
+                    }
+                } catch (err) {
+                    console.error("Failed to load event details:", err);
+                }
+            };
+            fetchEventDetails();
+        }
+    }, [eventId]);
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -170,8 +187,32 @@ const AttendeeLogin = () => {
                 transition={{ duration: 0.5, ease: "easeOut" }}
                 style={{ width: '100%', maxWidth: '420px', position: 'relative', zIndex: 10, padding: '1rem' }}
             >
+                {/* Event Banner - Fetched if eventId is present */}
+                {eventDetails?.banner_path && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1 }}
+                        style={{
+                            width: '100%',
+                            height: '140px',
+                            borderRadius: '20px',
+                            overflow: 'hidden',
+                            marginBottom: '1.5rem',
+                            boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)',
+                            border: '1px solid rgba(255,255,255,0.5)'
+                        }}
+                    >
+                        <img
+                            src={eventDetails.banner_path.startsWith('http') ? eventDetails.banner_path : `https://api.digitalnexusai.com${eventDetails.banner_path}`}
+                            alt={eventDetails.name || "Event Banner"}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                    </motion.div>
+                )}
+
                 {/* Brand Logo - Floating above card */}
-                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                <div style={{ textAlign: 'center', marginBottom: '2.5rem', display: eventDetails?.banner_path ? 'none' : 'block' }}>
                     <motion.div
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}

@@ -76,7 +76,7 @@ MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",       
 BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         str(DEFAULT_BLUR_VARIANCE_MIN)))
 MIN_FACE_AREA_RATIO                 = float(os.getenv("MIN_FACE_AREA_RATIO",             str(DEFAULT_FACE_AREA_RATIO_MIN)))
 DUPLICATE_FACE_SIMILARITY_THRESHOLD = float(os.getenv("DUPLICATE_FACE_SIMILARITY_THRESHOLD", "0.95"))
-MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "32"))
+MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "1024"))
 BORDERLINE_ASSIGNMENT_THRESHOLD     = float(os.getenv("BORDERLINE_ASSIGNMENT_THRESHOLD", "0.40"))
 
 VALID_EMBEDDING_DIMS = {128, 512}

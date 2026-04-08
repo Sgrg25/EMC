@@ -304,7 +304,7 @@ const AdminDashboard = () => {
                 backgroundColor: 'white',
                 zIndex: 20
             }}>
-                <div style={{ display: 'flex', alignItems: 'center' }}>
+                {/* <div style={{ display: 'flex', alignItems: 'center' }}>
                     <img
                         src="/images/logo.png"
                         alt="Logo"
@@ -314,7 +314,7 @@ const AdminDashboard = () => {
                             objectFit: 'contain'
                         }}
                     />
-                </div>
+                </div> */}
                 <motion.button
                     onClick={() => navigate('/')}
                     whileTap={{ scale: 0.92 }}

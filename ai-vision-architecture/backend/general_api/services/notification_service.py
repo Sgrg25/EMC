@@ -20,10 +20,13 @@ class NotificationService:
                 ["node", script_path, email, subject, event_name, event_link],
                 capture_output=True, text=True, encoding='utf-8'
             )
+            logger.info(f"Node.js mailer stdout: {result.stdout.strip()}")
+            if result.stderr.strip():
+                logger.error(f"Node.js mailer stderr: {result.stderr.strip()}")
             if result.returncode == 0:
                 logger.info(f"Photographer notification sent to {email}")
             else:
-                logger.error(f"Failed to send photographer notification: {result.stderr}")
+                logger.error(f"Failed to send photographer notification (exit {result.returncode}): {result.stderr}")
         except Exception as e:
             logger.error(f"Error in photographer notification: {e}")
 
@@ -39,10 +42,13 @@ class NotificationService:
                 ["node", script_path, email, subject, event_name, photographer_name, dashboard_url],
                 capture_output=True, text=True, encoding='utf-8'
             )
+            logger.info(f"Node.js mailer stdout: {result.stdout.strip()}")
+            if result.stderr.strip():
+                logger.error(f"Node.js mailer stderr: {result.stderr.strip()}")
             if result.returncode == 0:
                 logger.info(f"Organizer notification sent to {email}")
             else:
-                logger.error(f"Failed to send organizer notification: {result.stderr}")
+                logger.error(f"Failed to send organizer notification (exit {result.returncode}): {result.stderr}")
         except Exception as e:
             logger.error(f"Error in organizer notification: {e}")
 
@@ -91,10 +97,13 @@ class NotificationService:
                 args,
                 capture_output=True, text=True, encoding='utf-8'
             )
+            logger.info(f"Node.js invitation mailer stdout: {result.stdout.strip()}")
+            if result.stderr.strip():
+                logger.error(f"Node.js invitation mailer stderr: {result.stderr.strip()}")
             if result.returncode == 0:
                 logger.info(f"Guest invitation sent to {email}")
             else:
-                logger.error(f"Failed to send guest invitation: {result.stderr}")
+                logger.error(f"Failed to send guest invitation (exit {result.returncode}): {result.stderr}")
         except Exception as e:
             logger.error(f"Error in guest invitation: {e}")
 
@@ -107,6 +116,9 @@ class NotificationService:
                 ["node", script_path, email, subject, otp],
                 capture_output=True, text=True, encoding='utf-8'
             )
+            if result.stderr.strip():
+                logger.error(f"OTP mailer stderr: {result.stderr.strip()}")
+            logger.info(f"OTP mailer stdout: {result.stdout.strip()}")
             return result.returncode == 0
         except Exception as e:
             logger.error(f"Error sending OTP email: {e}")

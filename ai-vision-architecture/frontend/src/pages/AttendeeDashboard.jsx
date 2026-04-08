@@ -79,7 +79,7 @@ const AttendeeDashboard = () => {
                             if (photoData.status === 'success') {
                                 const formattedFaces = (photoData.faces || []).map(f => ({
                                     ...f,
-                                    photo_url: f.photo_url || f.url || f.thumbnail_url
+                                    photo_url: f.photo_url || f.url || f.thumbnail_url || ''
                                 }));
                                 setFaces(formattedFaces);
                                 setTotalFaces(photoData.total || 0);
@@ -141,13 +141,16 @@ const AttendeeDashboard = () => {
                 const attendeeId = clusterId.replace('attendee-', '');
                 const photoData = await attendeeAPI.getPhotos(attendeeId, eventId);
                 fullUrls = (photoData.faces || []).map(f => {
-                    const url = f.photo_url || f.url || f.thumbnail_url;
+                    const url = f.photo_url || f.url || f.thumbnail_url || '';
                     return url.startsWith('http') ? url : getPhotoUrl(url);
                 });
             } else {
                 const targetId = isNaN(parseInt(clusterId)) ? clusterId : parseInt(clusterId);
                 const data = await getClusterFaces(targetId, 1000, 0);
-                fullUrls = (data.faces || []).map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+                fullUrls = (data.faces || []).map(f => {
+                    const url = f.photo_url || '';
+                    return url.startsWith('http') ? url : getPhotoUrl(url);
+                });
             }
             
             setAllPhotos(fullUrls);
@@ -155,7 +158,10 @@ const AttendeeDashboard = () => {
             if (type === 'flipbook') setShowFlipbook(true);
         } catch (err) {
             console.error('Failed to load all photos for view:', err);
-            const fallbackUrls = faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url));
+            const fallbackUrls = faces.map(f => {
+                const url = f.photo_url || '';
+                return url.startsWith('http') ? url : getPhotoUrl(url);
+            });
             setAllPhotos(fallbackUrls);
             if (type === 'collage') setShowCollage(true);
             if (type === 'flipbook') setShowFlipbook(true);
@@ -246,7 +252,7 @@ const AttendeeDashboard = () => {
                 const imgFolder = zip.folder('photos');
                 await Promise.all(faces.map(async (face, index) => {
                     try {
-                        const path = face.photo_url;
+                        const path = face.photo_url || '';
                         let url = path.startsWith('http') ? path : getPhotoUrl(path);
                         
                         try {
@@ -333,7 +339,7 @@ const AttendeeDashboard = () => {
                             <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.75rem' }}>
+                        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
 
                             <button
                                 onClick={() => openPremiumView('flipbook')}
@@ -409,7 +415,7 @@ const AttendeeDashboard = () => {
                             >
                                 <StandardCard style={{ height: '320px', position: 'relative' }}>
                                     <img
-                                        src={face.photo_url.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
+                                        src={face.photo_url?.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
                                         alt="Memory"
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
@@ -467,7 +473,7 @@ const AttendeeDashboard = () => {
                             </button>
 
                             <img
-                                src={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
+                                src={selectedFace.photo_url?.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
                                 style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '12px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', objectFit: 'contain' }}
                             />
                             <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'center', gap: '1rem' }}>
@@ -478,7 +484,7 @@ const AttendeeDashboard = () => {
                                     Close
                                 </button>
                                 <a
-                                    href={selectedFace.photo_url.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
+                                    href={selectedFace.photo_url?.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
                                     download target="_blank" rel="noopener noreferrer"
                                     style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                                 >
@@ -494,26 +500,27 @@ const AttendeeDashboard = () => {
             {showMemories && (
                 <div style={{
                     position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0, 0, 0, 0.85)', zIndex: 100,
+                    background: 'rgba(0, 0, 0, 0.92)', zIndex: 100,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     backdropFilter: 'blur(8px)',
-                    padding: '2rem'
+                    padding: 'clamp(0px, 2vw, 2rem)'
                 }} onClick={() => setShowMemories(false)}>
                     <div
                         style={{
                             position: 'relative',
                             width: '100%',
-                            maxWidth: '1000px',
-                            aspectRatio: '16/9',
+                            maxWidth: 'min(1000px, 100vw)',
+                            height: 'min(calc(100vw * 9 / 16), calc(100dvh - 32px))',
+                            maxHeight: '90dvh',
                             background: '#000',
-                            borderRadius: '16px',
+                            borderRadius: 'clamp(0px, 2vw, 16px)',
                             overflow: 'hidden',
                             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
                         }}
                         onClick={e => e.stopPropagation()}
                     >
                         <CinematicManager
-                            initialPhotos={faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                            initialPhotos={faces.map(f => f.photo_url?.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                             onClose={() => setShowMemories(false)}
                             mode="modal"
                             eventName={cluster?.event_name || cluster?.cluster_name || "Event Memory"}
@@ -525,7 +532,7 @@ const AttendeeDashboard = () => {
             {/* Collage Modal */}
             {showCollage && (
                 <CollageManager
-                    initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                    initialPhotos={allPhotos || faces.map(f => f.photo_url?.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowCollage(false)}
                     backLabel="Back to Dashboard"
                 />
@@ -534,7 +541,7 @@ const AttendeeDashboard = () => {
             {/* Flipbook Modal */}
             {showFlipbook && (
                 <FlipbookManager
-                    initialPhotos={allPhotos || faces.map(f => f.photo_url.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
+                    initialPhotos={allPhotos || faces.map(f => f.photo_url?.startsWith('http') ? f.photo_url : getPhotoUrl(f.photo_url))}
                     onClose={() => setShowFlipbook(false)}
                     backLabel="Back to Dashboard"
                     eventName={cluster?.event_name || cluster?.cluster_name || "Event Photos"}
