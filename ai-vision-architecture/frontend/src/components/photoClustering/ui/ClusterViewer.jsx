@@ -10,7 +10,7 @@ import Footer from '../../layout/Footer';
 import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-/**
+/*
  * ClusterViewer Component
  * 
  * Displays all photos containing a specific person (cluster) with pagination
@@ -321,7 +321,7 @@ const ClusterViewer = () => {
           to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
-      
+
       {/* Ambient Background Glow */}
       <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
@@ -380,8 +380,8 @@ const ClusterViewer = () => {
                 </div>
               </div>
 
-              <button 
-                className="mobile-menu-toggle" 
+              <button
+                className="mobile-menu-toggle"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               >
                 {mobileMenuOpen ? 'Hide Tools' : 'Show Actions & Tools'}
