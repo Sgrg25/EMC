@@ -16,7 +16,7 @@ const SMTP_CONFIG = {
     secure: true,
     auth: {
         user: 'aidenaicommunications@gmail.com',
-        pass: 'xdboyujrsxbiolrw', // special chars are totally fine
+        pass: 'ysnuxtvlpyofloat', // special chars are totally fine
     },
 };
 

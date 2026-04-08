@@ -19,7 +19,7 @@ DB_NAME = os.getenv("DB_NAME", "digitalnexusai_emc_db")
 SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
 MAIL_USERNAME = os.getenv("MAIL_USERNAME", "aidenaicommunications@gmail.com")
-MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "xdboyujrsxbiolrw")
+MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "ysnuxtvlpyofloat")
 
 # Frontend URL
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
