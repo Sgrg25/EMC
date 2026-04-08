@@ -11,12 +11,12 @@ import nodemailer from 'nodemailer';
  */
 
 const SMTP_CONFIG = {
-    host: 'mail.digitalnexusai.com',
-    port: 587,              // 465 → secure:true | 587 → secure:false
-    secure: false,
+    host: 'smtp.gmail.com',
+    port: 465,              // 465 → secure:true | 465 → secure:false
+    secure: true,
     auth: {
-        user: 'admissions@digitalnexusai.com',
-        pass: 'Nanite12#', // special chars are totally fine
+        user: 'aidenaicommunications.com',
+        pass: 'xdboyujrsxbiolrw', // special chars are totally fine
     },
 };
 

@@ -16,10 +16,10 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DB_NAME = os.getenv("DB_NAME", "digitalnexusai_emc_db")
 
 # SMTP / Email Configuration
-SMTP_SERVER = os.getenv("SMTP_SERVER", "mail.digitalnexusai.com")
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-MAIL_USERNAME = os.getenv("MAIL_USERNAME", "admissions@digitalnexusai.com")
-MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "Nanite12#")
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
+MAIL_USERNAME = os.getenv("MAIL_USERNAME", "aidenaicommunications.com")
+MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "xdboyujrsxbiolrw")
 
 # Frontend URL
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://events.digitalnexusai.com")
