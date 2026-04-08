@@ -59,6 +59,7 @@ async def verify_otp(email: str = Form(...), otp: str = Form(...)):
     else:
         raise HTTPException(status_code=401, detail="Invalid OTP")
 
+#sinchana
 @router.post("/verify-attendee")
 async def verify_attendee_status(email: str = Form(...), event_id: Optional[str] = Form(None)):
     """Verify if an email is already registered as an attendee"""
