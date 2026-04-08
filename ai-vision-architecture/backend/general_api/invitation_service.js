@@ -68,19 +68,25 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
     }
 
     const mailOptions = {
-        from: `"Event Management Company" <${SMTP_CONFIG.auth.user}>`,
+        from: `"Digital Nexus AI" <${SMTP_CONFIG.auth.user}>`,
         to,
         subject,
         text: `Invitation: ${eventName}. Access your registration portal: ${registrationUrl}`,
+        headers: {
+            'X-Priority': '1',
+            'X-Mailer': 'DigitalNexusAI-Mailer',
+            'X-Category': 'transactional',
+            'Precedence': 'bulk',
+            'List-Unsubscribe': `<${registrationUrl}>`,
+        },
         html: `
             <!DOCTYPE html>
             <html>
             <head>
                 <meta charset="utf-8">
-                <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-                </style>
-            </head>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+                <title>You're Invited</title>
             <body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
                 <div style="max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
                     
