@@ -495,7 +495,7 @@ function EventRegistration() {
     if (submitted || showSuccess) {
         return (
             <div style={{
-                minHeight: '100vh',
+                minHeight: '80vh',
                 backgroundColor: '#FFFFFF',
                 fontFamily: '"Inter", sans-serif',
                 display: 'flex',
@@ -1196,7 +1196,7 @@ function EventRegistration() {
 
     return (
         <div style={{
-            minHeight: '100vh',
+            minHeight: '80vh',
             width: '100%',
             backgroundColor: '#FFFFFF',
             color: '#1E293B',

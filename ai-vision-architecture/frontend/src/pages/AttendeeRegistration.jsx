@@ -316,7 +316,7 @@ function AttendeeRegistration() {
 
     if (submitted) {
         return (
-            <div style={{ minHeight: '100vh', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
+            <div style={{ minHeight: '80vh', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
 
 
                 <StandardCard style={{ maxWidth: '540px', width: '90%', padding: '3.5rem', textAlign: 'center' }}>
@@ -353,7 +353,7 @@ function AttendeeRegistration() {
     }
 
     return (
-        <div style={{ minHeight: '100dvh', background: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
+        <div style={{ minHeight: '80vh', background: '#F8FAFC', position: 'relative', overflow: 'hidden', fontFamily: '"Inter", sans-serif' }}>
 
             {/* Background removed to reduce container clutter */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0, backgroundColor: '#FFFFFF' }}>
@@ -396,7 +396,7 @@ function AttendeeRegistration() {
                 </button> */}
             </header>
 
-            <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1rem', overflowY: 'auto' }}>
+            <div className="container" style={{ position: 'relative', zIndex: 10, minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '1rem', overflowY: 'auto' }}>
 
                 {/* Return Button */}
                 {/* <div style={{ width: '100%', maxWidth: '500px', padding: '1rem 0 2rem 0', flexShrink: 0 }}>

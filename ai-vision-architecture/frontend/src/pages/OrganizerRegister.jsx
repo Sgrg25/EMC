@@ -70,7 +70,7 @@ const OrganizerRegister = () => {
                 subtext="Provisioning encrypted event space..."
             />
 
-            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 0', position: 'relative', zIndex: 10 }}>
+            <div className="container" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem 0', position: 'relative', zIndex: 10 }}>
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}

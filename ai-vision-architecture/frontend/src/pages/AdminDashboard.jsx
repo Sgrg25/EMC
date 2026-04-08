@@ -269,13 +269,12 @@ const AdminDashboard = () => {
 
     return (
         <div style={{
-            height: '100vh',
+            minHeight: 'calc(100vh - 100px)',
             width: '100%',
             backgroundColor: '#FFFFFF',
             color: '#1E293B',
             display: 'flex',
             flexDirection: 'column',
-            overflow: 'hidden',
             fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
             position: 'relative'
         }}>

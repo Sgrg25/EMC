@@ -80,13 +80,12 @@ const OrganizerLogin = () => {
 
     return (
         <div style={{
-            height: '100vh',
+            minHeight: 'calc(100vh - 100px)', // Leave space for footer
             width: '100%',
             backgroundColor: '#f5f5f5',
             color: '#1E293B',
             display: 'flex',
             flexDirection: 'column',
-            overflow: 'hidden',
             fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
             position: 'relative'
         }}>
@@ -124,7 +123,7 @@ const OrganizerLogin = () => {
                 pointerEvents: 'none',
                 zIndex: 0
             }} />
-            <div className="container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 10 }}>
+            <div className="container" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 10 }}>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}

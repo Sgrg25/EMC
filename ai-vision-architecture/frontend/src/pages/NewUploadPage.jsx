@@ -86,7 +86,7 @@ const NewUploadPage = () => {
 
     return (
         <div style={{
-            minHeight: '100vh',
+            minHeight: '80vh',
             backgroundColor: '#FAFAFA',
             fontFamily: '"Inter", sans-serif',
             color: '#111827',

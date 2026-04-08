@@ -199,7 +199,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
             exit={{ opacity: 0 }}
             style={{
                 width: '100%',
-                minHeight: '100vh',
+                minHeight: '80vh',
                 backgroundColor: '#FFFFFF',
                 color: '#1E293B',
                 fontFamily: '"Inter", sans-serif',

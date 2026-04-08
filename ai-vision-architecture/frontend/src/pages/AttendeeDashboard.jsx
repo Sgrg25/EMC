@@ -282,14 +282,14 @@ const AttendeeDashboard = () => {
 
     if (loading && !faces.length) {
         return (
-            <div style={{ minHeight: '100vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ minHeight: '80vh', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <AILoader active={true} text="RETRIEVING MEMORIES" />
             </div>
         );
     }
 
     return (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', overflowY: 'auto' }}>
+        <div style={{ minHeight: '80vh', zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', position: 'relative' }}>
 
             {/* Ambient Background Elements */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>

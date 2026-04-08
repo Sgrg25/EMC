@@ -217,7 +217,7 @@ const AddPhotographer = () => {
                 {success && <SuccessOverlay onClose={() => setSuccess(false)} />}
             </AnimatePresence>
             <div style={{
-                minHeight: '100vh',
+                minHeight: '80vh',
                 width: '100%',
                 backgroundColor: '#FFFFFF',
                 color: '#1E293B',
