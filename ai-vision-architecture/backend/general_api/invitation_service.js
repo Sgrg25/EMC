@@ -169,13 +169,19 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
 const args = process.argv.slice(2);
 
 if (args.length < 4) {
-    console.error('Usage: node invitation_service.js <to> <subject> <event_name> <registration_url> [qr_code_path]');
+    console.error('Usage: node invitation_service.js <to_emails_csv> <subject> <event_name> <registration_url> [qr_code_path]');
     process.exit(1);
 }
 
-const [to, subject, eventName, registrationUrl, qrCodePath] = args;
+const [toCsv, subject, eventName, registrationUrl, qrCodePath] = args;
+const emailList = toCsv.split(',').map(e => e.trim()).filter(e => e);
 
 (async () => {
-    const success = await sendInvitation(to, subject, eventName, registrationUrl, qrCodePath);
-    process.exit(success ? 0 : 1);
+    let successCount = 0;
+    for (const email of emailList) {
+        console.log(`Sending to ${email}...`);
+        const success = await sendInvitation(email, subject, eventName, registrationUrl, qrCodePath);
+        if (success) successCount++;
+    }
+    process.exit(successCount > 0 ? 0 : 1);
 })();

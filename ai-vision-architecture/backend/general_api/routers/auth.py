@@ -192,22 +192,23 @@ async def send_invitations(
                    f"Currently {current_count} registered. You can only invite {remaining} more."
         )
     
-    # 3. Queue background tasks for sending emails
+    # 3. Queue background task for sending emails
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 
     # or we could make it a config. Using localhost:5173 as verified in other files.
     frontend_origin = FRONTEND_URL 
     
-    count = 0
-    for email in email_list:
+    # Batch processing: Pass a single comma-separated string of validated emails to NodeJS
+    comma_separated_emails = ",".join(email_list)
+    if email_list:
         background_tasks.add_task(
             notification_service.send_guest_invitation,
-            email,
+            comma_separated_emails,
             event_name,
             event_id,
             frontend_origin,
             qr_code_path
         )
-        count += 1
 
-    logger.info(f"Queued {count} invitations for event {event_id}")
-    return {"status": "success", "message": f"{count} invitations queued for sending"}
+
+    logger.info(f"Queued {new_invites_count} invitations for event {event_id}")
+    return {"status": "success", "message": f"{new_invites_count} invitations queued for sending"}
