@@ -64,19 +64,27 @@ const fetchImageSafe = async (url) => {
     try {
         const r = await fetch(url, { mode: 'cors' });
         if (!r.ok) throw new Error(`Primary fetch failed: ${r.status}`);
-        return await r.blob();
+        return { blob: await r.blob() };
     } catch (e) {
-        console.warn('Primary CORS fetch failed, trying proxy 1...', e);
+        console.warn('Primary CORS fetch failed, trying wsrv proxy...', e);
         try {
-            const proxy1Url = `https://corsproxy.io/?url=${encodeURIComponent(url)}`;
+            // Wsrv acts as an edge caching CDN that reliably forwards images with permissive CORS headers.
+            const urlWithoutProtocol = url.replace(/(^\w+:|^)\/\//, '');
+            const proxy1Url = `https://wsrv.nl/?url=${encodeURIComponent(urlWithoutProtocol)}&default=${encodeURIComponent(url)}`;
             const r2 = await fetch(proxy1Url);
             if (!r2.ok) throw new Error(`Proxy 1 failed: ${r2.status}`);
-            return await r2.blob();
+            return { blob: await r2.blob() };
         } catch (e2) {
             console.warn('Proxy 1 failed, trying proxy 2...', e2);
-            const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
-            if (!r3.ok) throw new Error(`All proxies failed: ${r3.status}`);
-            return await r3.blob();
+            try {
+                const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+                if (!r3.ok) throw new Error(`Proxy 2 failed: ${r3.status}`);
+                return { blob: await r3.blob() };
+            } catch (e3) {
+                console.warn('All CORS proxies blocked. Falling back to tainted non-CORS image render.', e3);
+                // Return a directive to bypass fetch and just use raw URL (will taint the canvas export).
+                return { tainted: true, url };
+            }
         }
     }
 };
@@ -454,7 +462,12 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 saveAs(new Blob([ab], { type: 'image/jpeg' }), `collage-${Date.now()}.jpg`);
                 addToast('Exported!', 'success');
             } catch (e) {
-                console.error(e); addToast('Export failed.', 'error');
+                console.error(e); 
+                if (e.name === 'SecurityError' || String(e).includes('Tainted')) {
+                    alert("Export Blocked: The collage contains secure photos that lack CORS permissions from CloudFront. The administrator must enable 'Access-Control-Allow-Origin: *' on the CDN to allow image exporting.");
+                } else {
+                    addToast('Export failed.', 'error');
+                }
             } finally { if (isMountedRef.current) setIsExporting(false); }
         }, 150);
     };
