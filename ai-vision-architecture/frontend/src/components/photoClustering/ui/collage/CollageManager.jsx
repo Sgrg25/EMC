@@ -1127,5 +1127,6 @@ const layoutBtnStyle = {
     color: '#475569', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer',
     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem',
 };
+// export
 
 export default CollageManager;
