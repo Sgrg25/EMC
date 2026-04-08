@@ -765,26 +765,52 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     z-index: 20;
                     flex-shrink: 0;
                 }
-                @media (max-width: 640px) {
+                .collage-step2-wrapper {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                }
+                
+                @media (max-width: 1024px) {
+                    .collage-editor-main { flex-direction: column-reverse !important; }
                     .collage-sidebar {
                         width: 100% !important;
-                        height: auto !important;
-                        max-height: 38vh !important;
+                        height: clamp(220px, 35vh, 320px) !important;
+                        max-height: none !important;
                         border-right: none !important;
                         border-top: 1px solid #E2E8F0 !important;
                         flex-direction: row !important;
                         flex-wrap: nowrap !important;
                         overflow-x: auto !important;
                         overflow-y: hidden !important;
-                        gap: 1rem !important;
-                        padding: 0.75rem 1rem !important;
+                        gap: 1.5rem !important;
+                        padding: 1rem !important;
+                        align-items: flex-start !important;
                     }
-                    .collage-sidebar-section { min-width: 180px; }
-                    .collage-editor-main { flex-direction: column-reverse !important; }
-                    .collage-header-title { display: none !important; }
-                    .collage-header-divider { display: none !important; }
-                    .collage-export-label { display: none !important; }
-                    .collage-photo-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)) !important; }
+                    .collage-step2-wrapper {
+                        display: flex !important;
+                        flex-direction: row !important;
+                        flex-wrap: nowrap !important;
+                        gap: 1.5rem !important;
+                        align-items: flex-start !important;
+                        flex-shrink: 0 !important;
+                    }
+                    .collage-sidebar hr, .collage-step2-wrapper hr {
+                        display: none !important;
+                    }
+                    .collage-sidebar-section { 
+                        min-width: 250px !important; 
+                        flex-shrink: 0 !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                    }
+                    .collage-header-title, .collage-header-divider, .collage-export-label { 
+                        display: none !important; 
+                    }
+                    .collage-photo-grid { 
+                        grid-template-columns: repeat(3, 1fr) !important; 
+                        gap: 0.5rem !important;
+                    }
                 }
             `}</style>
 
@@ -912,8 +938,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     <hr style={hrStyle} />
 
                     {/* ── Step 2: Tools (Locked until photos selected) ───────── */}
-                    <div style={{
-                        display: 'flex', flexDirection: 'column', gap: '2rem',
+                    <div className="collage-step2-wrapper" style={{
                         opacity: images.length === 0 ? 0.4 : 1,
                         pointerEvents: images.length === 0 ? 'none' : 'auto',
                     }}>
