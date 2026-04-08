@@ -775,31 +775,29 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     .collage-editor-main { flex-direction: column-reverse !important; }
                     .collage-sidebar {
                         width: 100% !important;
-                        height: clamp(220px, 35vh, 320px) !important;
+                        height: 45vh !important;
                         max-height: none !important;
                         border-right: none !important;
                         border-top: 1px solid #E2E8F0 !important;
-                        flex-direction: row !important;
+                        flex-direction: column !important;
                         flex-wrap: nowrap !important;
-                        overflow-x: auto !important;
-                        overflow-y: hidden !important;
-                        gap: 1.5rem !important;
-                        padding: 1rem !important;
-                        align-items: flex-start !important;
+                        overflow-x: hidden !important;
+                        overflow-y: auto !important;
+                        gap: 2rem !important;
+                        padding: 1.5rem !important;
                     }
                     .collage-step2-wrapper {
                         display: flex !important;
-                        flex-direction: row !important;
-                        flex-wrap: nowrap !important;
-                        gap: 1.5rem !important;
-                        align-items: flex-start !important;
-                        flex-shrink: 0 !important;
+                        flex-direction: column !important;
+                        gap: 2rem !important;
                     }
                     .collage-sidebar hr, .collage-step2-wrapper hr {
-                        display: none !important;
+                        display: block !important;
+                        width: 100%;
                     }
                     .collage-sidebar-section { 
-                        min-width: 250px !important; 
+                        min-width: 100% !important; 
+                        width: 100% !important;
                         flex-shrink: 0 !important;
                         display: flex !important;
                         flex-direction: column !important;
@@ -808,7 +806,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         display: none !important; 
                     }
                     .collage-photo-grid { 
-                        grid-template-columns: repeat(3, 1fr) !important; 
+                        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)) !important; 
                         gap: 0.5rem !important;
                     }
                 }
