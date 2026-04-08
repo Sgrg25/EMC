@@ -194,22 +194,101 @@ const ClusterViewer = () => {
       flexDirection: 'column',
       position: 'relative'
     }}>
+      <style>{`
+        .cv-header {
+          padding: 1.5rem 2.5rem 1.5rem 12rem;
+        }
+        .cv-header-inner {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 1.5rem;
+        }
+        .cv-title-area {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+        }
+        .cv-actions-container {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+        }
+        .cv-stats-box {
+          align-items: flex-end;
+        }
+        .cv-btn-group {
+          display: flex;
+          gap: 0.75rem;
+        }
+        .cv-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 1.5rem;
+          width: 100%;
+        }
+
+        @media (max-width: 1024px) {
+          .cv-header {
+            padding: 5rem 1.5rem 1.5rem 1.5rem !important; /* Pushes content down on mobile below floating back button */
+          }
+          .cv-header-inner {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1.25rem !important;
+          }
+          .cv-title-area {
+            justify-content: center !important;
+          }
+          .cv-title-area h1 {
+            font-size: 1.7rem !important;
+            text-align: center;
+          }
+          .cv-actions-container {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.8rem !important;
+          }
+          .cv-stats-box {
+            align-items: center !important;
+          }
+          .cv-btn-group {
+            flex-direction: column !important;
+            gap: 0.6rem !important;
+          }
+          .cv-btn-group button {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 1rem !important;
+            padding: 0.9rem !important;
+          }
+          .cv-grid {
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
+            gap: 0.8rem !important;
+          }
+          .cv-main-padding {
+            padding: 1.5rem 1rem !important;
+            padding-bottom: 200px !important;
+          }
+        }
+      `}</style>
+      
       {/* Ambient Background Glow */}
       <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
 
         {/* Header */}
-        <header style={{
-          padding: '1.5rem 2.5rem 1.5rem 12rem', // Increased left padding for global back button
+        <header className="cv-header" style={{
           borderBottom: '1.5px solid #FED7AA',
           backgroundColor: 'rgba(255, 255, 255, 0.9)',
           backdropFilter: 'blur(12px)',
           position: 'sticky', top: 0, zIndex: 50
         }}>
           <div style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+            <div className="cv-header-inner">
+              <div className="cv-title-area">
                 {isEditing ? (
                   <form onSubmit={saveClusterName} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                     <input
@@ -251,13 +330,13 @@ const ClusterViewer = () => {
                 )}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                <div style={{ fontSize: '0.95rem', color: '#EA580C', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', background: '#FFF7ED', padding: '0.6rem 1.25rem', borderRadius: '16px', border: '1.2px solid #FED7AA' }}>
+              <div className="cv-actions-container">
+                <div className="cv-stats-box" style={{ fontSize: '0.95rem', color: '#EA580C', display: 'flex', flexDirection: 'column', background: '#FFF7ED', padding: '0.6rem 1.25rem', borderRadius: '16px', border: '1.2px solid #FED7AA' }}>
                   <span style={{ fontWeight: '900', letterSpacing: '0.02em' }}>{totalFaces} ARCHIVED ASSETS</span>
                   <span style={{ fontSize: '0.75rem', fontWeight: '700', opacity: 0.8 }}>VECTOR: {clusterId.substring(0, 12).toUpperCase()}</span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <div className="cv-btn-group">
                   <button
                     onClick={() => openPremiumView('collage')}
                     disabled={isOpeningPremiumView}
@@ -336,14 +415,9 @@ const ClusterViewer = () => {
           </div>
         </header>
 
-        <div style={{ padding: '3.5rem 2rem', paddingBottom: '400px', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+        <div className="cv-main-padding" style={{ padding: '3.5rem 2rem', paddingBottom: '400px', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
           {/* Photos Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1.5rem',
-            width: '100%'
-          }}>
+          <div className="cv-grid">
             {faces.map(face => {
               const hasBbox = face.bbox && face.bbox.length === 4 && face.photo_width && face.photo_height;
               return (

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Stage, Layer, Image as KonvaImage, Transformer, Rect, Text as KonvaText } from 'react-konva';
 import {
-    Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2,
+    Download, Layout, LayoutGrid, Layers, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
     Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette,
     ChevronUp, ChevronDown, Images, Settings2, ZoomIn, ZoomOut
@@ -602,9 +602,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
             {/* Header */}
             <header style={{ height: HEADER_H, minHeight: HEADER_H, flexShrink: 0, padding: bp.isMobile ? '0 12px' : '0 20px', background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 1px 4px rgba(0,0,0,.06)', zIndex: 30 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <button onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: bp.isMobile ? '6px 10px' : '7px 14px', background: 'white', border: `1px solid ${C.border}`, borderRadius: 8, fontSize: '.82rem', fontWeight: 700, color: C.text, cursor: 'pointer' }}>
-                        <ArrowLeft size={16} />{bp.isMobile ? '' : backLabel}
-                    </button>
+                    {/* Back button removed: User uses an external floating orange back button instead */}
                     {!bp.isMobile && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <div style={{ width: 30, height: 30, borderRadius: 8, background: '#EEF2FF', color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Layers size={16} /></div>
