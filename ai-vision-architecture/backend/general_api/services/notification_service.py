@@ -55,27 +55,27 @@ class NotificationService:
 
     @staticmethod
     def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
-    # def send_guest_invitation(email: str, otp: str):
         try:
-            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mail_service.js")
-            print("email:",email)
-            print("event_name:",event_name)
-            print("event_id:",event_id)
-            print("registration_url_base:",registration_url_base)
-            print("qr_code_path:",qr_code_path)
-            subject = f"Event Access Code: {otp}"
+            script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
+            subject = f"You're Invited: {event_name}"
+            # Construct the registration URL correctly
+            registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}"
+            
+            args = ["node", script_path, email, subject, event_name, registration_url]
+            if qr_code_path:
+                args.append(qr_code_path)
+                
             result = subprocess.run(
-                ["node", script_path, email, subject, otp],
+                args,
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.stderr.strip():
-                logger.error(f"OTP mailer stderr: {result.stderr.strip()}")
-            logger.info(f"OTP mailer stdout: {result.stdout.strip()}")
+                logger.error(f"Invitation mailer stderr: {result.stderr.strip()}")
+            logger.info(f"Invitation mailer stdout: {result.stdout.strip()}")
             return result.returncode == 0
         except Exception as e:
-            logger.error(f"Error sending OTP email: {e}")
+            logger.error(f"Error sending invitation email: {e}")
             return False
-        
 
     @staticmethod
     def send_otp_email(email: str, otp: str):
