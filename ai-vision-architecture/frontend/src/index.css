@@ -115,18 +115,49 @@ body {
 
 /* Sidebar nav styles removed */
 
+/* --- Global Nav Header (Stagnant Back Button Container) --- */
+.global-nav-header {
+  transition: all 0.3s ease;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+}
+
+.back-button-stagnant {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.back-button-stagnant:hover {
+  background-color: #EA580C !important;  /* Orange 600 */
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.25);
+  transform: translateY(-1px);
+}
+
+/* Dashboard / App pages (Header styling) */
+.no-padding .global-nav-header {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+}
+
+.no-padding .back-button-stagnant {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
 /* --- Layout --- */
 .app {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  position: relative; /* Anchors absolute global-nav-header */
 }
 
 .main-content {
   flex: 1;
   margin-left: 0;
   padding: 2rem;
-  padding-top: calc(70px + var(--safe-top)); /* Header height + safe top */
   padding-bottom: calc(2rem + var(--safe-bottom));
   max-width: 100%;
   width: 100%;

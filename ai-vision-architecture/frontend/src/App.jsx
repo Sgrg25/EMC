@@ -53,40 +53,59 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
 
   return (
     <div className="app">
-      {/* Global Floating Back Button */}
-      {showBackButton && (
-        <motion.button
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => navigate(-1)}
-          style={{
-            position: 'fixed',
-            top: '20px',
-            left: '20px', // Fixed to left corner
-            zIndex: 9999,
-            padding: '0.35rem 0.8rem',
-            borderRadius: '100px',
-            backgroundColor: '#F97316',
-            color: 'white',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
-            cursor: 'pointer',
-            fontSize: '0.75rem',
-            fontWeight: '700',
-          }}
-          title="Go Back"
-        >
-          <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
-        </motion.button>
-      )}
+      {/* Global Header Area for Navigation (Stagnant, not floating) */}
+      <header className="global-nav-header" style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        zIndex: 9999,
+        pointerEvents: 'none',
+        height: '80px'
+      }}>
+        <div className="nav-header-container" style={{
+          width: '100%',
+          padding: '1.25rem 2rem', // Generous padding from the left edge
+          display: 'flex',
+          alignItems: 'center',
+          pointerEvents: 'none'
+        }}>
+          {showBackButton && (
+            <motion.button
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => navigate(-1)}
+              className="back-button-stagnant"
+              style={{
+                padding: '0.45rem 1rem',
+                borderRadius: '8px',
+                backgroundColor: '#F97316',
+                color: 'white',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 12px rgba(249, 115, 22, 0.25)',
+                cursor: 'pointer',
+                fontSize: '0.85rem',
+                fontWeight: '700',
+                transition: 'all 0.2s',
+                pointerEvents: 'auto' // Re-enable pointer events for the button only
+              }}
+              title="Go Back"
+            >
+              <ArrowLeft size={16} style={{ marginRight: '6px' }} /> Back
+            </motion.button>
+          )}
+        </div>
+      </header>
 
       {/* {showNavbar && <Navbar />} */}
-      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ paddingTop: showNavbar ? '70px' : '0' }}>
+      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ 
+        paddingTop: showNavbar ? '80px' : '0' 
+      }}>
         <AnimatePresence mode="wait">
           {children}
         </AnimatePresence>
