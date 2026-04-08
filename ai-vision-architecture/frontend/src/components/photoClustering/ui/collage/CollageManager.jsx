@@ -557,6 +557,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     scaleX={scale} scaleY={scale}
                     x={stagePos.x} y={stagePos.y}
                     draggable
+                    dragBoundFunc={pos => {
+                        const minX = 50 - CANVAS_WIDTH * scale;
+                        const maxX = availW - 50;
+                        const minY = 50 - CANVAS_HEIGHT * scale;
+                        const maxY = availH - 50;
+                        return { x: Math.max(minX, Math.min(pos.x, maxX)), y: Math.max(minY, Math.min(pos.y, maxY)) };
+                    }}
                     onDragStart={e => {
                         if (e.target !== e.target.getStage() && e.target.name() !== 'bg') {
                             e.cancelBubble = true;
@@ -589,7 +596,18 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                             });
                         } else {
                             setIsPanned(true);
-                            setStagePos(p => ({ x: p.x - e.evt.deltaX, y: p.y - e.evt.deltaY }));
+                            setStagePos(p => {
+                                const newX = p.x - e.evt.deltaX;
+                                const newY = p.y - e.evt.deltaY;
+                                const minX = 50 - CANVAS_WIDTH * scale;
+                                const maxX = availW - 50;
+                                const minY = 50 - CANVAS_HEIGHT * scale;
+                                const maxY = availH - 50;
+                                return {
+                                    x: Math.max(minX, Math.min(newX, maxX)),
+                                    y: Math.max(minY, Math.min(newY, maxY))
+                                };
+                            });
                         }
                     }}
                     onMouseDown={checkDeselect} onTouchStart={checkDeselect}
