@@ -7,8 +7,8 @@ import nodemailer from 'nodemailer';
  */
 const SMTP_CONFIG = {
     host: 'smtp.gmail.com',
-    port: 587,
-    secure: false,
+    port: 465,
+    secure: true,
     auth: {
         user: 'sagargopinath81@gmail.com',
         pass: 'dmcjdrcddpnnliga',
