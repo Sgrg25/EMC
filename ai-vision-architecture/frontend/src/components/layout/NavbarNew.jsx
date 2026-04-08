@@ -33,6 +33,19 @@ const Navbar = () => {
         { path: '#contact', label: 'Contact Us' },
     ];
 
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+    useEffect(() => {
+        const user = localStorage.getItem('organizer_user');
+        setIsLoggedIn(!!user);
+    }, [location.pathname]);
+
+    const handleLogout = () => {
+        localStorage.removeItem('organizer_user');
+        setIsLoggedIn(false);
+        navigate('/');
+    };
+
     return (
         <header className={`navbar-fixed ${scrolled ? 'scrolled' : ''}`}>
             <div className="navbar-container">
@@ -43,7 +56,8 @@ const Navbar = () => {
                         onClick={() => navigate('/')}
                     >
                         <div className="brand-logo-custom">
-                            {/* logo removed */}
+                            <Camera color="white" size={32} strokeWidth={2.5} />
+                            <span style={{ marginLeft: '10px', color: 'white', fontWeight: '800', fontSize: '1.5rem', letterSpacing: '-0.02em' }}>Aiden</span>
                         </div>
                     </div>
 
@@ -58,6 +72,31 @@ const Navbar = () => {
                                 {item.label}
                             </a>
                         ))}
+                        
+                        {isLoggedIn ? (
+                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                                <button 
+                                    onClick={() => navigate('/organizer/events')}
+                                    className="nav-link-custom"
+                                    style={{ background: 'rgba(255,255,255,0.1)', padding: '0.6rem 1.2rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}
+                                >
+                                    Dashboard
+                                </button>
+                                <button 
+                                    onClick={handleLogout}
+                                    style={{ background: '#F97316', color: 'white', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '10px', fontWeight: '700', cursor: 'pointer' }}
+                                >
+                                    Logout
+                                </button>
+                            </div>
+                        ) : (
+                            <button 
+                                onClick={() => navigate('/organizer/login')}
+                                style={{ background: '#F97316', color: 'white', border: 'none', padding: '0.6rem 2rem', borderRadius: '10px', fontWeight: '700', cursor: 'pointer', boxShadow: '0 4px 14px 0 rgba(249, 115, 22, 0.39)' }}
+                            >
+                                Organizer Login
+                            </button>
+                        )}
                     </nav>
 
                     {/* Mobile Menu Button */}
@@ -94,6 +133,36 @@ const Navbar = () => {
                                     <ChevronRight size={16} className="chevron" />
                                 </a>
                             ))}
+                            
+                            {isLoggedIn ? (
+                                <>
+                                    <a
+                                        href="/organizer/events"
+                                        className="mobile-nav-link-custom"
+                                        onClick={(e) => { e.preventDefault(); navigate('/organizer/events'); setIsOpen(false); }}
+                                        style={{ color: '#F97316', fontWeight: '700' }}
+                                    >
+                                        <div className="flex items-center gap-3">Dashboard</div>
+                                        <ChevronRight size={16} />
+                                    </a>
+                                    <button
+                                        onClick={handleLogout}
+                                        className="mobile-nav-link-custom"
+                                        style={{ border: 'none', background: 'transparent', width: '100%', textAlign: 'left', cursor: 'pointer', color: '#EF4444' }}
+                                    >
+                                        <div className="flex items-center gap-3">Logout</div>
+                                    </button>
+                                </>
+                            ) : (
+                                <a
+                                    href="/organizer/login"
+                                    className="mobile-nav-link-custom"
+                                    onClick={(e) => { e.preventDefault(); navigate('/organizer/login'); setIsOpen(false); }}
+                                    style={{ background: '#F97316', color: 'white', marginTop: '1rem', borderRadius: '10px', border: 'none' }}
+                                >
+                                    <div className="flex items-center gap-3">Organizer Login</div>
+                                </a>
+                            )}
                         </div>
                     </motion.div>
                 )}

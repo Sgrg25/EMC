@@ -9,7 +9,7 @@ import {
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
 import { getEventCover } from '../utils/eventConstants';
-import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI, API_BASE_URL } from '../services/api';
+import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI, API_BASE } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -612,10 +612,31 @@ const OrganizerDashboard = () => {
             fontFamily: '"Inter", -apple-system, sans-serif',
         }}>
             {/* Logo + Home header */}
-            <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.9rem 1.5rem', backgroundColor: 'white', borderBottom: '1px solid #F1F5F9', flexShrink: 0 }}>
-                {/* logo removed */}
+            <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.9rem 1.5rem', backgroundColor: 'white', borderBottom: '1px solid #F1F5F9', flexShrink: 0, gap: '10px' }}>
                 <motion.button whileTap={{ scale: 0.93 }} onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '7px', backgroundColor: '#F97316', color: 'white', padding: '0.52rem 1.1rem', borderRadius: '10px', border: 'none', fontWeight: '700', fontSize: '0.86rem', cursor: 'pointer' }}>
                     <Home size={16} /> Home
+                </motion.button>
+                <motion.button 
+                    whileTap={{ scale: 0.93 }} 
+                    onClick={() => {
+                        localStorage.removeItem('organizer_user');
+                        navigate('/');
+                    }} 
+                    style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        gap: '7px', 
+                        backgroundColor: '#F1F5F9', 
+                        color: '#475569', 
+                        padding: '0.52rem 1.1rem', 
+                        borderRadius: '10px', 
+                        border: 'none', 
+                        fontWeight: '700', 
+                        fontSize: '0.86rem', 
+                        cursor: 'pointer' 
+                    }}
+                >
+                    <X size={16} /> Logout
                 </motion.button>
             </header>
 
@@ -685,6 +706,13 @@ const OrganizerDashboard = () => {
                             <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Add new photos to the event pool for AI processing.</div>
                         </div>
                     </motion.button>
+                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={() => setShowShareModal(true)} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mail size={20} color="#F97316" /></div>
+                        <div style={{ marginTop: 'auto' }}>
+                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Invite Guests</div>
+                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Send personalized registration links to your guest list.</div>
+                        </div>
+                    </motion.button>
                 </div>
 
                 {/* ROW 3 — GUEST REGISTRATION QR + EVENT INFO */}
@@ -692,7 +720,7 @@ const OrganizerDashboard = () => {
                     <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                         <span style={{ fontSize: '0.68rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.8rem' }}>Guest Registration</span>
                         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '0.6rem' }}>
-                            {activeEvent && <img src={activeEvent.qr_code_path ? `https://api.digitalnexusai.com${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
+                            {activeEvent && <img src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
                         </div>
                         <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || '\u2014'}</strong></div>
                         <button onClick={() => { setSelectedEventForQR(activeEvent); setShowQRMaxModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
@@ -813,7 +841,7 @@ const OrganizerDashboard = () => {
                             <img
                                 src={
                                     activeEvent.qr_code_path
-                                        ? `${API_BASE_URL}${activeEvent.qr_code_path}`
+                                        ? `${API_BASE}${activeEvent.qr_code_path}`
                                         : `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`
                                 }
                                 alt="Event QR Code"
@@ -1008,11 +1036,12 @@ const OrganizerDashboard = () => {
                                             }}
                                             disabled={isSendingInvites || !inviteEmails.trim()}
                                             style={{
-                                                width: '100%', padding: '0.75rem', borderRadius: '8px', border: 'none',
-                                                background: isSendingInvites ? '#94A3B8' : '#4F46E5', color: 'white', fontWeight: '600',
-                                                cursor: isSendingInvites ? 'wait' : 'pointer',
+                                                width: '100%', padding: '0.85rem', borderRadius: '10px', border: 'none',
+                                                background: '#F97316', color: 'white', fontWeight: '700', fontSize: '0.95rem',
+                                                cursor: (isSendingInvites || !inviteEmails.trim()) ? 'not-allowed' : 'pointer',
+                                                opacity: (isSendingInvites || !inviteEmails.trim()) ? 0.6 : 1,
                                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                                transition: 'background 0.2s'
+                                                transition: 'all 0.2s', boxShadow: '0 4px 6px -1px rgba(249,115,22,0.3)'
                                             }}
                                         >
                                             {isSendingInvites ? 'Sending...' : 'Send Invitations'}

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
     Calendar, MapPin, Plus, ChevronRight,
     Image as ImageIcon, Users, Home, Settings,
-    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List, Trash2, Clock
+    Search, Filter, UserPlus, MoreHorizontal, LayoutGrid, List, Trash2, Clock, X
 } from 'lucide-react';
 import '../landing.css';
 import { organizerAPI, eventAPI } from '../services/api';
@@ -142,7 +142,8 @@ const OrganizerEventsPage = () => {
                 alignItems: 'center',
                 padding: '1.5rem 2.5rem',
                 backgroundColor: 'white',
-                zIndex: 20
+                zIndex: 20,
+                gap: '12px'
             }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                     {/* logo removed */}
@@ -167,6 +168,29 @@ const OrganizerEventsPage = () => {
                     }}
                 >
                     <Home size={18} /> Home
+                </motion.button>
+                <motion.button
+                    onClick={() => {
+                        localStorage.removeItem('organizer_user');
+                        navigate('/');
+                    }}
+                    whileTap={{ scale: 0.92 }}
+                    whileHover={{ scale: 1.04 }}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        backgroundColor: '#F1F5F9',
+                        color: '#475569',
+                        padding: '0.6rem 1.25rem',
+                        borderRadius: '10px',
+                        border: 'none',
+                        fontWeight: '700',
+                        fontSize: '0.9rem',
+                        cursor: 'pointer'
+                    }}
+                >
+                    <X size={18} /> Logout
                 </motion.button>
             </header>
             <div className="oe-content-pad" style={{

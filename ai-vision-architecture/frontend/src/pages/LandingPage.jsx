@@ -145,14 +145,6 @@ function LandingPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [showLoginHint, setShowLoginHint] = useState(false);
 
-    // Redirect to organizer dashboard if already logged in
-    useEffect(() => {
-        const storedUser = localStorage.getItem('organizer_user');
-        if (storedUser) {
-            navigate('/organizer/events');
-        }
-    }, [navigate]);
-
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
     const closeMenu = () => setIsMenuOpen(false);
 
