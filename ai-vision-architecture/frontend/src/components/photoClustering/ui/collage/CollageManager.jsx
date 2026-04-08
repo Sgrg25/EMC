@@ -4,7 +4,7 @@ import {
     Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
     Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette,
-    ChevronUp, ChevronDown, Images, Settings2
+    ChevronUp, ChevronDown, Images, Settings2, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
@@ -47,13 +47,16 @@ const useBreakpoint = () => {
 // ─── Drag constraint ────────────────────────────────────────────────────────
 const constrainDrag = (pos, node) => {
     if (!node) return pos;
-    const s = node.getStage()?.scaleX() ?? 1;
+    const stage = node.getStage();
+    const s = stage?.scaleX() ?? 1;
+    const stX = stage?.x() ?? 0;
+    const stY = stage?.y() ?? 0;
     const MIN = 50 * s;
     const bw = node.width() * Math.abs(node.scaleX()) * s;
     const bh = node.height() * Math.abs(node.scaleY()) * s;
     return {
-        x: Math.max(-bw + MIN, Math.min(pos.x, CANVAS_WIDTH * s - MIN)),
-        y: Math.max(-bh + MIN, Math.min(pos.y, CANVAS_HEIGHT * s - MIN)),
+        x: Math.max(stX - bw + MIN, Math.min(pos.x, stX + CANVAS_WIDTH * s - MIN)),
+        y: Math.max(stY - bh + MIN, Math.min(pos.y, stY + CANVAS_HEIGHT * s - MIN)),
     };
 };
 
@@ -223,6 +226,8 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     const [selectedId, setSelectedId] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
     const [scale, setScale] = useState(0.4);
+    const [isPanned, setIsPanned] = useState(false);
+    const [stagePos, setStagePos] = useState({ x: 0, y: 0 });
     const [gap, setGap] = useState(20);
     const [activeLayoutCols, setActiveLayoutCols] = useState(null);
     const [loadedIds, setLoadedIds] = useState(new Set());
@@ -279,17 +284,34 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 availW = Math.max(100, bp.w);
                 availH = Math.max(100, bp.h - HEADER_H - PANEL_TOTAL_H);
             }
-            const pad = bp.isMobile ? 16 : 40;
-            const s = Math.max(0.06, Math.min(
-                (availW - pad) / CANVAS_WIDTH,
-                (availH - pad) / CANVAS_HEIGHT,
-            ));
-            setScale(s);
+            if (!isPanned) {
+                const pad = bp.isMobile ? 24 : 60;
+                const s = Math.max(0.06, Math.min(
+                    (availW - pad) / CANVAS_WIDTH,
+                    (availH - pad) / CANVAS_HEIGHT,
+                ));
+                setScale(s);
+                setStagePos({
+                    x: (availW - CANVAS_WIDTH * s) / 2,
+                    y: (availH - CANVAS_HEIGHT * s) / 2
+                });
+            }
         };
         calc();
         const t = setTimeout(calc, 80);
         return () => clearTimeout(t);
-    }, [bp.w, bp.h, bp.isDesktop, bp.isMobile, HEADER_H, PANEL_TOTAL_H]);
+    }, [bp.w, bp.h, bp.isDesktop, bp.isMobile, HEADER_H, PANEL_TOTAL_H, isPanned]);
+
+    const handleZoom = (factor) => {
+        setIsPanned(true);
+        let availW = bp.isDesktop ? Math.max(100, bp.w - 272) : Math.max(100, bp.w);
+        let availH = bp.isDesktop ? Math.max(100, bp.h - HEADER_H) : Math.max(100, bp.h - HEADER_H - PANEL_TOTAL_H);
+        const cx = availW / 2, cy = availH / 2;
+        const newScale = Math.max(0.05, Math.min(scale * factor, 5));
+        const ds = newScale / scale;
+        setStagePos(p => ({ x: cx - (cx - p.x) * ds, y: cy - (cy - p.y) * ds }));
+        setScale(newScale);
+    };
 
     const checkDeselect = e => { if (e.target === e.target.getStage()) setSelectedId(null); };
 
@@ -473,24 +495,64 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     );
 
     // ── Canvas stage ─────────────────────────────────────────────────────────
-    const CanvasStage = () => (
-        <div ref={canvasAreaRef} style={{
-            flex: 1, minHeight: 0, minWidth: 0,
-            background: '#E8EDF2',
-            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            overflow: 'hidden', position: 'relative',
-        }}>
-            <div style={{ width: CANVAS_WIDTH * scale, height: CANVAS_HEIGHT * scale, boxShadow: '0 20px 60px -10px rgba(0,0,0,.28)', background: 'white', flexShrink: 0, overflow: 'hidden' }}>
+    const CanvasStage = () => {
+        let availW = bp.isDesktop ? Math.max(100, bp.w - 272) : Math.max(100, bp.w);
+        let availH = bp.isDesktop ? Math.max(100, bp.h - HEADER_H) : Math.max(100, bp.h - HEADER_H - PANEL_TOTAL_H);
+
+        return (
+            <div ref={canvasAreaRef} style={{
+                flex: 1, minHeight: 0, minWidth: 0,
+                background: '#E8EDF2',
+                backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+                backgroundSize: '20px 20px',
+                backgroundPosition: `${stagePos.x}px ${stagePos.y}px`,
+                overflow: 'hidden', position: 'relative',
+            }}>
                 <Stage ref={stageRef}
-                    width={CANVAS_WIDTH * scale} height={CANVAS_HEIGHT * scale}
+                    width={availW} height={availH}
                     scaleX={scale} scaleY={scale}
+                    x={stagePos.x} y={stagePos.y}
+                    draggable
+                    onDragStart={e => {
+                        if (e.target !== e.target.getStage() && e.target.name() !== 'bg') {
+                            e.cancelBubble = true;
+                        }
+                    }}
+                    onDragEnd={e => {
+                        if (e.target === e.target.getStage()) {
+                            setIsPanned(true);
+                            setStagePos({ x: e.target.x(), y: e.target.y() });
+                        }
+                    }}
+                    onWheel={e => {
+                        e.evt.preventDefault();
+                        if (e.evt.ctrlKey || e.evt.metaKey) {
+                            setIsPanned(true);
+                            const stage = stageRef.current;
+                            const oldScale = stage.scaleX();
+                            const pointer = stage.getPointerPosition();
+                            const mousePointTo = {
+                                x: (pointer.x - stage.x()) / oldScale,
+                                y: (pointer.y - stage.y()) / oldScale,
+                            };
+                            const scaleBy = 1.06;
+                            const newScale = e.evt.deltaY < 0 ? oldScale * scaleBy : oldScale / scaleBy;
+                            const clamped = Math.max(0.05, Math.min(newScale, 5));
+                            setScale(clamped);
+                            setStagePos({
+                                x: pointer.x - mousePointTo.x * clamped,
+                                y: pointer.y - mousePointTo.y * clamped,
+                            });
+                        } else {
+                            setIsPanned(true);
+                            setStagePos(p => ({ x: p.x - e.evt.deltaX, y: p.y - e.evt.deltaY }));
+                        }
+                    }}
                     onMouseDown={checkDeselect} onTouchStart={checkDeselect}
-                    style={{ display: 'block', cursor: selectedId ? 'move' : 'default' }}
+                    style={{ display: 'block', cursor: selectedId ? 'default' : 'grab', touchAction: 'none' }}
                 >
                     <Layer>
-                        <Rect x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="white" />
+                        <Rect name="bg" x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="white" shadowColor="black" shadowBlur={30} shadowOpacity={0.15} shadowOffset={{ x: 0, y: 15 }} />
                         {images.length === 0 && (
                             <KonvaText x={CANVAS_WIDTH / 2 - 360} y={CANVAS_HEIGHT / 2 - 20} width={720} align="center"
                                 text={bp.isMobile ? '↓ Select photos below to begin' : '← Select photos from the sidebar to begin'}
@@ -506,13 +568,23 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         )}
                     </Layer>
                 </Stage>
+                
+                {/* Tools Overlay */}
+                <div style={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 8, zIndex: 10 }}>
+                    <div style={{ background: 'rgba(255,255,255,.9)', backdropFilter: 'blur(8px)', padding: '4px', borderRadius: 8, boxShadow: '0 2px 12px rgba(0,0,0,.1)', display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <button onClick={() => handleZoom(1/1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomOut size={16}/></button>
+                        <span style={{ fontSize: '.7rem', fontWeight: 700, width: 42, textAlign: 'center', color: C.dim }}>{Math.round(scale * 100)}%</span>
+                        <button onClick={() => handleZoom(1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomIn size={16}/></button>
+                    </div>
+                    {isPanned && (
+                        <button onClick={() => setIsPanned(false)} style={{ background: 'white', border: 'none', padding: '0 12px', borderRadius: 8, boxShadow: '0 2px 12px rgba(0,0,0,.1)', fontSize: '.75rem', fontWeight: 700, color: C.text, cursor: 'pointer' }}>
+                            Reset
+                        </button>
+                    )}
+                </div>
             </div>
-            <div style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(255,255,255,.88)', backdropFilter: 'blur(8px)', padding: '3px 10px', borderRadius: 20, boxShadow: '0 2px 8px rgba(0,0,0,.1)', fontSize: '.67rem', fontWeight: 700, color: C.dim, display: 'flex', alignItems: 'center', gap: 4, pointerEvents: 'none' }}>
-                <Maximize size={11} color={C.primary} />
-                {(CANVAS_WIDTH * scale).toFixed(0)} × {(CANVAS_HEIGHT * scale).toFixed(0)}
-            </div>
-        </div>
-    );
+        );
+    };
 
     // ── Render ───────────────────────────────────────────────────────────────
     return (
