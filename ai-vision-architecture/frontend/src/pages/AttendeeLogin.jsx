@@ -144,12 +144,12 @@ const AttendeeLogin = () => {
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                 <div style={{
                     position: 'absolute', top: '-10%', right: '-5%', width: '600px', height: '600px',
-                    background: 'radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(249, 115, 22, 0.08) 0%, transparent 70%)',
                     filter: 'blur(80px)', borderRadius: '50%'
                 }} />
                 <div style={{
                     position: 'absolute', bottom: '-10%', left: '-10%', width: '500px', height: '500px',
-                    background: 'radial-gradient(circle, rgba(52, 211, 153, 0.05) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(251, 146, 60, 0.05) 0%, transparent 70%)',
                     filter: 'blur(80px)', borderRadius: '50%'
                 }} />
                 <div style={{
@@ -180,15 +180,15 @@ const AttendeeLogin = () => {
                     >
                         <div style={{
                             width: '48px', height: '48px',
-                            background: 'linear-gradient(135deg, #059669 0%, #34D399 100%)',
+                            background: 'linear-gradient(135deg, #ea580c 0%, #fb923c 100%)',
                             borderRadius: '14px',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             color: 'white',
-                            boxShadow: '0 10px 25px -5px rgba(5, 150, 105, 0.4)'
+                            boxShadow: '0 10px 25px -5px rgba(234, 88, 12, 0.4)'
                         }}>
                             <Camera size={26} strokeWidth={2} />
                         </div>
-                        <span style={{ fontSize: '1.75rem', fontWeight: '800', color: '#064E3B', letterSpacing: '-0.03em' }}>
+                        <span style={{ fontSize: '1.75rem', fontWeight: '800', color: '#7c2d12', letterSpacing: '-0.03em' }}>
                             EventLens
                         </span>
                     </motion.div>
@@ -205,7 +205,7 @@ const AttendeeLogin = () => {
                     overflow: 'hidden'
                 }}>
                     <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
-                        <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: '#064E3B', marginBottom: '0.5rem', letterSpacing: '-0.01em' }}>
+                        <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: '#7c2d12', marginBottom: '0.5rem', letterSpacing: '-0.01em' }}>
                             {authStep === 'email' ? 'Welcome Back' : 'Check your Inbox'}
                         </h2>
                         <p style={{ color: '#64748B', fontSize: '0.95rem', lineHeight: 1.5 }}>
@@ -250,7 +250,7 @@ const AttendeeLogin = () => {
                                                 color: '#1E293B',
                                                 boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
                                             }}
-                                            onFocus={(e) => { e.target.style.borderColor = '#10B981'; e.target.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.1)'; }}
+                                            onFocus={(e) => { e.target.style.borderColor = '#f97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249, 115, 22, 0.1)'; }}
                                             onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)'; }}
                                         />
                                         <Mail size={20} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }} />
@@ -262,7 +262,7 @@ const AttendeeLogin = () => {
                                     disabled={loading || !email}
                                     style={{
                                         width: '100%',
-                                        background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                                        background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
                                         color: 'white',
                                         border: 'none',
                                         padding: '1rem',
@@ -276,7 +276,7 @@ const AttendeeLogin = () => {
                                         gap: '0.5rem',
                                         transition: 'all 0.2s',
                                         opacity: loading || !email ? 0.7 : 1,
-                                        boxShadow: '0 4px 6px -1px rgba(16, 185, 129, 0.2), 0 2px 4px -1px rgba(16, 185, 129, 0.1)'
+                                        boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2), 0 2px 4px -1px rgba(249, 115, 22, 0.1)'
                                     }}
                                     onMouseOver={(e) => !loading && (e.currentTarget.style.transform = 'translateY(-1px)')}
                                     onMouseOut={(e) => !loading && (e.currentTarget.style.transform = 'translateY(0)')}
@@ -299,7 +299,7 @@ const AttendeeLogin = () => {
                                         <button
                                             type="button"
                                             onClick={() => setAuthStep('email')}
-                                            style={{ background: 'none', border: 'none', color: '#10B981', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', padding: '0' }}
+                                            style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer', padding: '0' }}
                                         >
                                             Change Email
                                         </button>
@@ -327,7 +327,7 @@ const AttendeeLogin = () => {
                                                 color: '#1E293B',
                                                 boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
                                             }}
-                                            onFocus={(e) => { e.target.style.borderColor = '#10B981'; e.target.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.1)'; }}
+                                            onFocus={(e) => { e.target.style.borderColor = '#f97316'; e.target.style.boxShadow = '0 0 0 4px rgba(249, 115, 22, 0.1)'; }}
                                             onBlur={(e) => { e.target.style.borderColor = '#E2E8F0'; e.target.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)'; }}
                                         />
                                         <Lock size={22} style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
@@ -339,7 +339,7 @@ const AttendeeLogin = () => {
                                     disabled={loading || otp.length < 6}
                                     style={{
                                         width: '100%',
-                                        background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                                        background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
                                         color: 'white',
                                         border: 'none',
                                         padding: '1rem',
@@ -353,7 +353,7 @@ const AttendeeLogin = () => {
                                         gap: '0.5rem',
                                         transition: 'all 0.2s',
                                         opacity: loading || otp.length < 6 ? 0.7 : 1,
-                                        boxShadow: '0 4px 6px -1px rgba(16, 185, 129, 0.2), 0 2px 4px -1px rgba(16, 185, 129, 0.1)'
+                                        boxShadow: '0 4px 6px -1px rgba(249, 115, 22, 0.2), 0 2px 4px -1px rgba(249, 115, 22, 0.1)'
                                     }}
                                     onMouseOver={(e) => !loading && (e.currentTarget.style.transform = 'translateY(-1px)')}
                                     onMouseOut={(e) => !loading && (e.currentTarget.style.transform = 'translateY(0)')}
@@ -366,7 +366,7 @@ const AttendeeLogin = () => {
 
                     <div style={{ marginTop: '2rem', textAlign: 'center', borderTop: '1px solid #F1F5F9', paddingTop: '1.5rem' }}>
                         <p style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                            New here? Register via the link in your <span style={{ color: '#10B981', fontWeight: '600' }}>invitation email</span>.
+                            New here? Register via the link in your <span style={{ color: '#f97316', fontWeight: '600' }}>invitation email</span>.
                         </p>
                     </div>
                 </div>

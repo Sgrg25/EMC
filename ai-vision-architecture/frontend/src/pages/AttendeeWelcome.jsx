@@ -206,7 +206,7 @@ const AttendeeWelcome = () => {
                                 color: '#64748B',
                                 transition: 'border-color 0.2s'
                             }}
-                            onMouseOver={(e) => e.currentTarget.style.borderColor = '#6366F1'}
+                            onMouseOver={(e) => e.currentTarget.style.borderColor = '#f97316'}
                             onMouseOut={(e) => e.currentTarget.style.borderColor = '#CBD5E1'}
                         >
                             <Upload size={24} />
@@ -221,14 +221,14 @@ const AttendeeWelcome = () => {
                                 width: '100%',
                                 padding: '1.1rem',
                                 borderRadius: '12px',
-                                background: isUploading ? '#94A3B8' : 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                                background: isUploading ? '#94A3B8' : 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
                                 color: 'white',
                                 border: 'none',
                                 fontWeight: '700',
                                 fontSize: '1.05rem',
                                 cursor: isUploading ? 'not-allowed' : 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                boxShadow: isUploading ? 'none' : '0 10px 15px -3px rgba(79, 70, 229, 0.3)',
+                                boxShadow: isUploading ? 'none' : '0 10px 15px -3px rgba(234, 88, 12, 0.3)',
                                 transition: 'all 0.2s'
                             }}
                         >
@@ -298,7 +298,7 @@ const AttendeeWelcome = () => {
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                 <div style={{
                     position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: '800px', height: '800px',
-                    background: 'radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(249, 115, 22, 0.1) 0%, transparent 70%)',
                     filter: 'blur(100px)', borderRadius: '50%'
                 }} />
             </div>
@@ -321,11 +321,11 @@ const AttendeeWelcome = () => {
             >
                 <div style={{
                     width: '80px', height: '80px',
-                    background: '#ECFDF5',
+                    background: '#fff7ed',
                     borderRadius: '50%',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     margin: '0 auto 1.5rem',
-                    color: '#059669'
+                    color: '#ea580c'
                 }}>
                     <PartyPopper size={40} />
                 </div>
@@ -364,13 +364,13 @@ const AttendeeWelcome = () => {
                             padding: '1.25rem',
                             borderRadius: '16px',
                             background: 'white',
-                            color: '#4F46E5',
-                            border: '2px solid #4F46E5',
+                            color: '#ea580c',
+                            border: '2px solid #ea580c',
                             fontSize: '1.1rem',
                             fontWeight: '700',
                             cursor: 'pointer',
                             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                            boxShadow: '0 4px 6px -1px rgba(79, 70, 229, 0.1)',
+                            boxShadow: '0 4px 6px -1px rgba(234, 88, 12, 0.1)',
                             transition: 'all 0.2s'
                         }}
                     >
@@ -387,14 +387,14 @@ const AttendeeWelcome = () => {
                                 width: '100%',
                                 padding: '1.25rem',
                                 borderRadius: '16px',
-                                background: 'linear-gradient(135deg, #4F46E5 0%, #6366F1 100%)',
+                                background: 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
                                 color: 'white',
                                 border: 'none',
                                 fontSize: '1.1rem',
                                 fontWeight: '600',
                                 cursor: 'pointer',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
-                                boxShadow: '0 10px 25px -5px rgba(79, 70, 229, 0.3)',
+                                boxShadow: '0 10px 25px -5px rgba(234, 88, 12, 0.3)',
                                 opacity: 1
                             }}
                         >

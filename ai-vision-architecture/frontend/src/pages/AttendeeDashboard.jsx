@@ -296,7 +296,7 @@ const AttendeeDashboard = () => {
                 <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.4 }} />
                 <div style={{
                     position: 'absolute', top: '-10%', left: '-5%', width: '600px', height: '600px',
-                    background: 'radial-gradient(circle, rgba(79, 70, 229, 0.05) 0%, transparent 70%)',
+                    background: 'radial-gradient(circle, rgba(234, 88, 12, 0.05) 0%, transparent 70%)',
                     filter: 'blur(80px)', borderRadius: '50%'
                 }} />
             </div>
@@ -309,7 +309,7 @@ const AttendeeDashboard = () => {
                 <div style={{ marginBottom: '3rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
                         <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#6366F1', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#f97316', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
                                 <ImageIcon size={16} /> PERSONAL COLLECTION
                             </div>
                             {isEditing ? (
@@ -319,9 +319,9 @@ const AttendeeDashboard = () => {
                                         value={newName}
                                         onChange={(e) => setNewName(e.target.value)}
                                         autoFocus
-                                        style={{ fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #6366F1', outline: 'none' }}
+                                        style={{ fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none' }}
                                     />
-                                    <button type="submit" style={{ background: '#ECFDF5', border: 'none', color: '#059669', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={20} /></button>
+                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={20} /></button>
                                     <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><X size={20} /></button>
                                 </form>
                             ) : (
@@ -349,7 +349,7 @@ const AttendeeDashboard = () => {
                                 onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
                                 onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
                             >
-                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#6366F1" /> : <BookOpen size={18} color="#10B981" />} 
+                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#f97316" /> : <BookOpen size={18} color="#f97316" />} 
                                 <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
                             </button>
                             <button

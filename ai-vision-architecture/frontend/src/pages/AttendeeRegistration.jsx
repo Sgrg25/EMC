@@ -529,7 +529,7 @@ function AttendeeRegistration() {
                                                 )}
                                             </div>
                                             {isEmailVerified && (
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#059669', fontSize: '0.875rem', fontWeight: '500' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#ea580c', fontSize: '0.875rem', fontWeight: '500' }}>
                                                     <CheckCircle size={14} /> Email Verified
                                                 </div>
                                             )}
@@ -568,7 +568,7 @@ function AttendeeRegistration() {
                                                             width: '100%',
                                                             padding: '1rem 2rem',
                                                             borderRadius: '100px',
-                                                            background: '#4F46E5', // Keeping Blue for Verify Button as per standard or should I change to orange? Mockup doesn't show OTP verify. I'll use orange for consistency.
+                                                            background: '#ea580c', // Keeping Blue for Verify Button as per standard or should I change to orange? Mockup doesn't show OTP verify. I'll use orange for consistency.
                                                             backgroundColor: '#F97316',
                                                             color: 'white',
                                                             border: 'none',

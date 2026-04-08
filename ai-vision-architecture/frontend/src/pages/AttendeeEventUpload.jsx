@@ -89,7 +89,7 @@ const AttendeeEventUpload = () => {
     if (loading) {
         return (
             <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
-                <div style={{ width: '40px', height: '40px', border: '3px solid rgba(16, 185, 129, 0.2)', borderTopColor: '#10B981', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                <div style={{ width: '40px', height: '40px', border: '3px solid rgba(249, 115, 22, 0.2)', borderTopColor: '#f97316', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
                 <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
             </div>
         );
@@ -172,8 +172,8 @@ const AttendeeEventUpload = () => {
                         <>
                             <div style={{
                                 width: '64px', height: '64px', margin: '0 auto 1.5rem',
-                                background: 'linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)',
-                                color: '#059669', borderRadius: '20px',
+                                background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
+                                color: '#ea580c', borderRadius: '20px',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center'
                             }}>
                                 <Camera size={32} />
@@ -198,19 +198,19 @@ const AttendeeEventUpload = () => {
                     }}>
                         {event.date && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#475569' }}>
-                                <Calendar size={18} style={{ color: '#059669' }} />
+                                <Calendar size={18} style={{ color: '#ea580c' }} />
                                 <span style={{ fontWeight: '500' }}>{new Date(event.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                             </div>
                         )}
                         {event.time && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#475569' }}>
-                                <Clock size={18} style={{ color: '#059669' }} />
+                                <Clock size={18} style={{ color: '#ea580c' }} />
                                 <span style={{ fontWeight: '500' }}>{event.time}</span>
                             </div>
                         )}
                         {event.location && (
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#475569' }}>
-                                <MapPin size={18} style={{ color: '#059669' }} />
+                                <MapPin size={18} style={{ color: '#ea580c' }} />
                                 <span style={{ fontWeight: '500' }}>{event.location}</span>
                             </div>
                         )}
@@ -221,8 +221,8 @@ const AttendeeEventUpload = () => {
                         uploadSuccess ? (
                             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
                                 <div style={{
-                                    background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '1.5rem',
-                                    borderRadius: '16px', marginBottom: '2rem', color: '#064E3B'
+                                    background: '#fff7ed', border: '1px solid #fed7aa', padding: '1.5rem',
+                                    borderRadius: '16px', marginBottom: '2rem', color: '#7c2d12'
                                 }}>
                                     <CheckCircle size={32} style={{ margin: '0 auto 1rem' }} />
                                     <h3 style={{ fontWeight: '700', marginBottom: '0.5rem' }}>Upload Complete!</h3>
@@ -236,7 +236,7 @@ const AttendeeEventUpload = () => {
                                     }}
                                     style={{
                                         width: '100%', padding: '1rem', borderRadius: '14px', border: 'none',
-                                        background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: 'white',
+                                        background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', color: 'white',
                                         fontWeight: '600', fontSize: '1rem', cursor: 'pointer',
                                         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
                                     }}
@@ -266,10 +266,10 @@ const AttendeeEventUpload = () => {
                                             alignItems: 'center', gap: '0.75rem', transition: 'all 0.2s',
                                             marginBottom: '1.5rem'
                                         }}
-                                        onMouseOver={(e) => { e.currentTarget.style.borderColor = '#10B981'; e.currentTarget.style.background = '#ECFDF5'; }}
+                                        onMouseOver={(e) => { e.currentTarget.style.borderColor = '#f97316'; e.currentTarget.style.background = '#fff7ed'; }}
                                         onMouseOut={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.background = '#F8FAFC'; }}
                                     >
-                                        <Upload size={24} style={{ color: '#10B981' }} />
+                                        <Upload size={24} style={{ color: '#f97316' }} />
                                         <span>Select Photos to Upload</span>
                                     </button>
                                 ) : (
@@ -315,7 +315,7 @@ const AttendeeEventUpload = () => {
                                         {uploading && (
                                             <div style={{ marginBottom: '1rem' }}>
                                                 <div style={{ height: '8px', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
-                                                    <div style={{ height: '100%', width: `${uploadProgress}%`, background: '#10B981', transition: 'width 0.3s' }} />
+                                                    <div style={{ height: '100%', width: `${uploadProgress}%`, background: '#f97316', transition: 'width 0.3s' }} />
                                                 </div>
                                                 <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '0.5rem', textAlign: 'right' }}>
                                                     {uploadProgress}%
@@ -339,7 +339,7 @@ const AttendeeEventUpload = () => {
                                                 disabled={uploading}
                                                 style={{
                                                     flex: 2, padding: '0.75rem', borderRadius: '10px', border: 'none',
-                                                    background: '#10B981', color: 'white', fontWeight: '600',
+                                                    background: '#f97316', color: 'white', fontWeight: '600',
                                                     cursor: uploading ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
                                                 }}
                                             >
