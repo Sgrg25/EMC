@@ -165,6 +165,15 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         }
     }, [isSelected, image]);
 
+    if (!image) return (
+        <>
+            <Rect {...shapeProps} fill={loading ? '#F1F5F9' : '#FEE2E2'} stroke="#CBD5E1" strokeWidth={2} dash={[8, 6]} />
+            <KonvaText x={shapeProps.x} y={shapeProps.y + shapeProps.height / 2 - 10}
+                width={shapeProps.width} align="center"
+                text={loading ? 'Loading…' : '⚠ Failed'} fontSize={14} fill="#94A3B8" />
+        </>
+    );
+
     const crop = React.useMemo(() => {
         if (!image) return undefined;
         const width = shapeProps.width || 300;
@@ -181,15 +190,6 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         }
         return { x: cropX, y: cropY, width: cropW, height: cropH };
     }, [image, shapeProps.width, shapeProps.height]);
-
-    if (!image) return (
-        <>
-            <Rect {...shapeProps} fill={loading ? '#F1F5F9' : '#FEE2E2'} stroke="#CBD5E1" strokeWidth={2} dash={[8, 6]} />
-            <KonvaText x={shapeProps.x} y={shapeProps.y + shapeProps.height / 2 - 10}
-                width={shapeProps.width} align="center"
-                text={loading ? 'Loading…' : '⚠ Failed'} fontSize={14} fill="#94A3B8" />
-        </>
-    );
 
     return (
         <>
@@ -557,13 +557,6 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     scaleX={scale} scaleY={scale}
                     x={stagePos.x} y={stagePos.y}
                     draggable
-                    dragBoundFunc={pos => {
-                        const minX = 50 - CANVAS_WIDTH * scale;
-                        const maxX = availW - 50;
-                        const minY = 50 - CANVAS_HEIGHT * scale;
-                        const maxY = availH - 50;
-                        return { x: Math.max(minX, Math.min(pos.x, maxX)), y: Math.max(minY, Math.min(pos.y, maxY)) };
-                    }}
                     onDragStart={e => {
                         if (e.target !== e.target.getStage() && e.target.name() !== 'bg') {
                             e.cancelBubble = true;
@@ -596,18 +589,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                             });
                         } else {
                             setIsPanned(true);
-                            setStagePos(p => {
-                                const newX = p.x - e.evt.deltaX;
-                                const newY = p.y - e.evt.deltaY;
-                                const minX = 50 - CANVAS_WIDTH * scale;
-                                const maxX = availW - 50;
-                                const minY = 50 - CANVAS_HEIGHT * scale;
-                                const maxY = availH - 50;
-                                return {
-                                    x: Math.max(minX, Math.min(newX, maxX)),
-                                    y: Math.max(minY, Math.min(newY, maxY))
-                                };
-                            });
+                            setStagePos(p => ({ x: p.x - e.evt.deltaX, y: p.y - e.evt.deltaY }));
                         }
                     }}
                     onMouseDown={checkDeselect} onTouchStart={checkDeselect}
