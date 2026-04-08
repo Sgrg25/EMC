@@ -639,24 +639,24 @@ const OrganizerDashboard = () => {
                 <motion.button whileTap={{ scale: 0.93 }} onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '7px', backgroundColor: '#F97316', color: 'white', padding: '0.52rem 1.1rem', borderRadius: '10px', border: 'none', fontWeight: '700', fontSize: '0.86rem', cursor: 'pointer' }}>
                     <Home size={16} /> Home
                 </motion.button>
-                <motion.button 
-                    whileTap={{ scale: 0.93 }} 
+                <motion.button
+                    whileTap={{ scale: 0.93 }}
                     onClick={() => {
                         localStorage.removeItem('organizer_user');
                         navigate('/');
-                    }} 
-                    style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '7px', 
-                        backgroundColor: '#F1F5F9', 
-                        color: '#475569', 
-                        padding: '0.52rem 1.1rem', 
-                        borderRadius: '10px', 
-                        border: 'none', 
-                        fontWeight: '700', 
-                        fontSize: '0.86rem', 
-                        cursor: 'pointer' 
+                    }}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '7px',
+                        backgroundColor: '#F1F5F9',
+                        color: '#475569',
+                        padding: '0.52rem 1.1rem',
+                        borderRadius: '10px',
+                        border: 'none',
+                        fontWeight: '700',
+                        fontSize: '0.86rem',
+                        cursor: 'pointer'
                     }}
                 >
                     <X size={16} /> Logout
@@ -893,18 +893,18 @@ const OrganizerDashboard = () => {
                         <motion.div
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
-                            style={{ 
-                                width: '95%', 
-                                maxWidth: '540px', 
-                                padding: '3rem', 
-                                background: 'white', 
-                                borderRadius: '24px', 
+                            style={{
+                                width: '95%',
+                                maxWidth: '540px',
+                                padding: '3rem',
+                                background: 'white',
+                                borderRadius: '24px',
                                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                                 position: 'relative'
                             }}
                             onClick={e => e.stopPropagation()}
                         >
-                            <button 
+                            <button
                                 onClick={() => setShowShareModal(false)}
                                 style={{
                                     position: 'absolute',
@@ -972,7 +972,7 @@ const OrganizerDashboard = () => {
                                         </div>
                                     </div>
                                     <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-                                        Scanning this QR code will take guests directly to the secure registration page.
+                                        Scanning1 this QR code will take guests directly to the secure registration page.
                                     </p>
 
                                     <div style={{ marginTop: '2rem', borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem', textAlign: 'left' }}>
@@ -980,9 +980,9 @@ const OrganizerDashboard = () => {
                                             <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
                                                 <Mail size={16} /> Send via Email
                                             </h3>
-                                            <span style={{ 
-                                                fontSize: '0.8rem', 
-                                                fontWeight: '700', 
+                                            <span style={{
+                                                fontSize: '0.8rem',
+                                                fontWeight: '700',
                                                 color: (stats.guests + (inviteEmails.split(',').filter(e => e.trim()).length)) > (parseInt(activeEvent.event_size?.split('-')[1]) || 300) ? '#EF4444' : '#64748B',
                                                 backgroundColor: '#F1F5F9',
                                                 padding: '0.2rem 0.6rem',

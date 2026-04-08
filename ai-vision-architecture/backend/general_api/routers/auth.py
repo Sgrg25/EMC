@@ -195,16 +195,13 @@ async def send_invitations(
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 
     # or we could make it a config. Using localhost:5173 as verified in other files.
     frontend_origin = FRONTEND_URL 
-    
+    otp="123456"
     count = 0
     for email in email_list:
         background_tasks.add_task(
             notification_service.send_guest_invitation,
             email,
-            event_name,
-            event_id,
-            frontend_origin,
-            qr_code_path
+            otp
         )
         count += 1
 
