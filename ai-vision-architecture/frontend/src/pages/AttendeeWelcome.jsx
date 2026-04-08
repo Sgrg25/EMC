@@ -406,7 +406,7 @@ const AttendeeWelcome = () => {
                         </motion.button>
                     )}
 
-                    <motion.button
+                    {/* <motion.button
                         whileHover={{ scale: 1.02, translateY: -2 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => navigate('/attendee/login')}
@@ -426,7 +426,7 @@ const AttendeeWelcome = () => {
                         }}
                     >
                         Go to login
-                    </motion.button>
+                    </motion.button> */}
                 </div>
 
                 {/* Video Modal */}
