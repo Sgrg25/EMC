@@ -4,11 +4,11 @@ import random
 from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
 from typing import Optional
 
-from general_api.config import FRONTEND_URL
+from config import FRONTEND_URL
 
-from general_api.database import execute_insert, execute_query, get_connection
-from general_api.services.notification_service import notification_service
-from general_api.schemas.auth import OrganizerRegister, OrganizerLogin, SendOTP, VerifyOTP
+from database import execute_insert, execute_query, get_connection
+from services.notification_service import notification_service
+from schemas.auth import OrganizerRegister, OrganizerLogin, SendOTP, VerifyOTP
 
 logger = logging.getLogger("auth_router")
 

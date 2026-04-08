@@ -3,8 +3,8 @@ import logging
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from fastapi import APIRouter, BackgroundTasks
-from general_api.config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
-from general_api.schemas.contact import ContactForm
+from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
+from schemas.contact import ContactForm
 
 logger = logging.getLogger("contact_router")
 router = APIRouter(prefix="/contact", tags=["contact"])

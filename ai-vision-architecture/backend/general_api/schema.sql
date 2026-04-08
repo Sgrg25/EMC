@@ -39,6 +39,21 @@ CREATE TABLE IF NOT EXISTS user_roles (
 );
 
 -- ============================================================
+-- SEED DATA (Super Admin)
+-- ============================================================
+
+INSERT INTO users (id, username, email, password_hash, full_name, organization, is_active)
+VALUES (999, 'superadmin', 'superadmin@emc.com', '3134e622b78a94639e7c53606f7aa5d752bd1bba70bed501069795ea3383a8b7', 'Super Admin', 'EMC', TRUE)
+ON CONFLICT (id) DO UPDATE SET 
+    email = EXCLUDED.email, 
+    password_hash = EXCLUDED.password_hash,
+    full_name = EXCLUDED.full_name;
+
+INSERT INTO user_roles (user_id, role_id)
+VALUES (999, (SELECT id FROM roles WHERE name = 'admin'))
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
 -- EVENTS
 -- ============================================================
 

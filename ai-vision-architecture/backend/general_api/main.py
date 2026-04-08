@@ -16,9 +16,9 @@ if backend_dir not in sys.path:
 # Disable albumentations version check to prevent timeout warnings
 os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 
-from general_api.routers import auth, events, photos, organizer, photographer, contact
-from general_api.routers import attendees as general_attendees
-from general_api.routers import clustering as general_clustering
+from routers import auth, events, photos, organizer, photographer, contact
+from routers import attendees as general_attendees
+from routers import clustering as general_clustering
 from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
 
 # Configure logging
@@ -53,7 +53,7 @@ def startup_db_migration():
     if not db_manager.init_pool(retries=15):
         logger.critical("Failed to connect to PostgreSQL. Requests will likely fail.")
         
-    from general_api.database import execute_query, execute_update_safely, execute_update
+    from database import execute_query, execute_update_safely, execute_update
     try:
         # First, ensure base schema is loaded since docker-entrypoint might not be fast enough
         def _table_exists(table: str) -> bool:

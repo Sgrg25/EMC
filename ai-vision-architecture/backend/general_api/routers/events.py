@@ -8,9 +8,9 @@ from PIL import Image, ImageDraw, ImageFont
 from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
 from typing import Optional, List
 
-from general_api.config import BASE_DIR, FRONTEND_URL, BANNERS_DIR
-from general_api.database import execute_query, execute_insert, execute_update, execute_update_safely, get_connection
-from general_api.services.notification_service import notification_service
+from config import BASE_DIR, FRONTEND_URL, BANNERS_DIR
+from database import execute_query, execute_insert, execute_update, execute_update_safely, get_connection
+from services.notification_service import notification_service
 from fastapi.responses import FileResponse
 import zipfile
 import uuid
@@ -224,7 +224,7 @@ async def delete_event(event_id: int):
     bucket_name = os.environ.get('AWS_S3_BUCKET_NAME', 'photo-cluster-frontend')
     prefix = f"uploads/{event_id}/"
     try:
-        from general_api.services.s3_service import delete_folder_from_s3
+        from services.s3_service import delete_folder_from_s3
         delete_folder_from_s3(bucket_name, prefix)
         logger.info(f"Deleted S3 folder {prefix} for event {event_id}")
     except Exception as e:

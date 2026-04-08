@@ -21,7 +21,7 @@ try:
 except ImportError:
     HAS_FACENET = False
 
-from general_api.model_manager import get_device
+from model_manager import get_device
 
 logger = logging.getLogger("face_service")
 

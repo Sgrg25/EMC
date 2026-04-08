@@ -8,10 +8,10 @@ from datetime import datetime
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
 from typing import List, Optional
 
-from general_api.config import BASE_DIR, UPLOADS_DIR
-from general_api.database import execute_query, execute_insert, execute_update, execute_many
-from general_api.services.notification_service import notification_service
-from general_api.services.s3_service import upload_file_to_s3
+from config import BASE_DIR, UPLOADS_DIR
+from database import execute_query, execute_insert, execute_update, execute_many
+from services.notification_service import notification_service
+from services.s3_service import upload_file_to_s3
 
 logger = logging.getLogger("photos_router")
 

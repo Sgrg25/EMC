@@ -1,22 +1,34 @@
 from fastapi import APIRouter, HTTPException, Form
 from typing import List, Optional
-from general_api.database import execute_query, execute_insert, execute_update
+from database import execute_query, execute_insert, execute_update
 
 router = APIRouter(prefix="/organizer", tags=["organizer"])
 
 @router.get("/events/{user_id}")
 async def get_organizer_events(user_id: int):
-    """Get all events associated with an organizer"""
-    query = """
-        SELECT e.*, 
-        (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
-        (SELECT COUNT(*) FROM attendees a WHERE a.event_id = e.id) as attendee_count
-        FROM events e
-        JOIN user_events ue ON e.id = ue.event_id
-        WHERE ue.user_id = %s AND ue.role = 'organizer'
-        ORDER BY e.created_at DESC
-    """
-    events = execute_query(query, (user_id,))
+    """Get all events associated with an organizer. Superadmin (999) sees all events."""
+    if user_id == 999:
+        query = """
+            SELECT e.*, 
+            (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
+            (SELECT COUNT(*) FROM faces f JOIN photos p ON f.photo_id = p.id WHERE p.event_id = e.id) as face_count,
+            (SELECT COUNT(*) FROM attendees a WHERE a.event_id = e.id) as attendee_count
+            FROM events e
+            ORDER BY e.created_at DESC
+        """
+        events = execute_query(query)
+    else:
+        query = """
+            SELECT e.*, 
+            (SELECT COUNT(*) FROM photos p WHERE p.event_id = e.id) as photo_count,
+            (SELECT COUNT(*) FROM faces f JOIN photos p ON f.photo_id = p.id WHERE p.event_id = e.id) as face_count,
+            (SELECT COUNT(*) FROM attendees a WHERE a.event_id = e.id) as attendee_count
+            FROM events e
+            JOIN user_events ue ON e.id = ue.event_id
+            WHERE ue.user_id = %s AND ue.role = 'organizer'
+            ORDER BY e.created_at DESC
+        """
+        events = execute_query(query, (user_id,))
     return {"status": "success", "events": events}
 
 @router.get("/all")

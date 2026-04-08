@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from general_api.database import execute_query
+from database import execute_query
 
 router = APIRouter(prefix="/photographer", tags=["photographer"])
 
