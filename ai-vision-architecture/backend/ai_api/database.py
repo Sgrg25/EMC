@@ -20,7 +20,7 @@ try:
     from config import DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
 except ImportError:
     # Fallback to direct env lookups if not via config
-    DB_HOST = os.getenv('DB_HOST', 'localhost')
+    DB_HOST = os.getenv('DB_HOST', '10.0.0.46')
     DB_PORT = int(os.getenv('DB_PORT', '5432'))
     DB_USER = os.getenv('DB_USER', 'postgres')
     DB_PASSWORD = os.getenv('DB_PASSWORD', 'postgres')

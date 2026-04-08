@@ -405,6 +405,28 @@ const AttendeeWelcome = () => {
                             <ArrowRight size={20} style={{ opacity: 0.8 }} />
                         </motion.button>
                     )}
+
+                    <motion.button
+                        whileHover={{ scale: 1.02, translateY: -2 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => navigate('/attendee/login')}
+                        style={{
+                            width: '100%',
+                            padding: '1.25rem',
+                            borderRadius: '16px',
+                            background: 'white',
+                            color: '#ea580c',
+                            border: '2px solid #ea580c',
+                            fontSize: '1.1rem',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
+                            boxShadow: '0 4px 6px -1px rgba(234, 88, 12, 0.1)',
+                            transition: 'all 0.2s',
+                        }}
+                    >
+                        Go to login
+                    </motion.button>
                 </div>
 
                 {/* Video Modal */}

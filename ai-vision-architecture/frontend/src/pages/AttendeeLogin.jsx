@@ -116,7 +116,7 @@ const AttendeeLogin = () => {
             fontFamily: '"Inter", sans-serif'
         }}>
             {/* Back Button */}
-            <button
+            {/* <button
                 onClick={() => navigate('/demo')}
                 style={{
                     position: 'absolute',
@@ -139,7 +139,7 @@ const AttendeeLogin = () => {
             >
                 <ArrowLeft size={18} />
                 Back to Demo
-            </button>
+            </button> */}
             {/* Dynamic Background Elements */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
                 <div style={{
@@ -188,9 +188,9 @@ const AttendeeLogin = () => {
                         }}>
                             <Camera size={26} strokeWidth={2} />
                         </div>
-                        <span style={{ fontSize: '1.75rem', fontWeight: '800', color: '#7c2d12', letterSpacing: '-0.03em' }}>
+                        {/* <span style={{ fontSize: '1.75rem', fontWeight: '800', color: '#7c2d12', letterSpacing: '-0.03em' }}>
                             EventLens
-                        </span>
+                        </span> */}
                     </motion.div>
                 </div>
 

@@ -107,31 +107,7 @@ const AttendeeEventUpload = () => {
 
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
-            {/* Back Button */}
-            <button
-                onClick={() => navigate(`/attendee-login`)}
-                style={{
-                    position: 'absolute',
-                    top: '2rem',
-                    left: '2rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    color: '#64748B',
-                    background: 'transparent',
-                    border: 'none',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    zIndex: 50,
-                    transition: 'color 0.2s',
-                    fontSize: '0.95rem'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.color = '#1E293B'}
-                onMouseOut={(e) => e.currentTarget.style.color = '#64748B'}
-            >
-                <ArrowLeft size={18} />
-                Back to Dashboard
-            </button>
+
             <div style={{ maxWidth: '600px', margin: '0 auto', padding: '100px 20px 40px' }}>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
