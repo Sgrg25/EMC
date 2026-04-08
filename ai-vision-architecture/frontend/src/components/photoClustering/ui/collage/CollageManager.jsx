@@ -485,7 +485,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     const hasImages = images.length > 0;
 
     // ── Shared photo grid ────────────────────────────────────────────────────
-    const PhotoGrid = ({ cols = 'repeat(auto-fill,minmax(68px,1fr))' }) => (
+    const renderPhotoGrid = (cols = 'repeat(auto-fill,minmax(68px,1fr))') => (
         <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8 }}>
             {availablePhotos.map((photo) => {
                 const on = images.some(i => i.id === photo.id);
@@ -501,7 +501,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     );
 
     // ── Tools panel ──────────────────────────────────────────────────────────
-    const ToolsPanel = () => (
+    const renderToolsPanel = () => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
                 <SLabel>Auto-Grid Layout</SLabel>
@@ -561,9 +561,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     );
 
     // ── Canvas stage ─────────────────────────────────────────────────────────
-    const CanvasStage = () => {
-        let availW = bp.isDesktop ? Math.max(100, bp.w - 272) : Math.max(100, bp.w);
-        let availH = bp.isDesktop ? Math.max(100, bp.h - HEADER_H) : Math.max(100, bp.h - HEADER_H - PANEL_TOTAL_H);
+    const renderCanvasStage = () => {
+        const availW = bp.isDesktop ? Math.max(100, bp.w - 272) : Math.max(100, bp.w);
+        const availH = bp.isDesktop ? Math.max(100, bp.h - HEADER_H) : Math.max(100, bp.h - HEADER_H - PANEL_TOTAL_H);
 
         return (
             <div ref={canvasAreaRef} style={{
@@ -715,14 +715,14 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     <div style={{ width: 272, minWidth: 272, flexShrink: 0, background: C.surface, borderRight: `1px solid ${C.border}`, overflowY: 'auto', padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
                         <div>
                             <SLabel>Photos ({photoCount}/{availablePhotos.length})</SLabel>
-                            <div style={{ marginTop: 8 }}><PhotoGrid cols="repeat(3,1fr)" /></div>
+                            <div style={{ marginTop: 8 }}>{renderPhotoGrid('repeat(3,1fr)')}</div>
                         </div>
                         <SDivider />
                         <div style={{ opacity: hasImages ? 1 : .4, pointerEvents: hasImages ? 'auto' : 'none' }}>
-                            <ToolsPanel />
+                            {renderToolsPanel()}
                         </div>
                     </div>
-                    <CanvasStage />
+                    {renderCanvasStage()}
                 </div>
             ) : (
                 /* ── Mobile / Tablet ─────────────────────────────────────── */
@@ -737,7 +737,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         overflow: 'hidden',
                         display: 'flex',
                     }}>
-                        <CanvasStage />
+                        {renderCanvasStage()}
                     </div>
 
                     {/* Bottom panel */}
@@ -781,10 +781,10 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                             <p style={{ fontSize: '.72rem', color: C.dim, marginBottom: 8, fontWeight: 600 }}>
                                                 {photoCount}/{availablePhotos.length} selected — tap to toggle
                                             </p>
-                                            <PhotoGrid />
+                                            {renderPhotoGrid()}
                                         </>
                                     )
-                                    : <ToolsPanel />
+                                    : renderToolsPanel()
                                 }
                             </div>
                         )}

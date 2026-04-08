@@ -15,6 +15,7 @@ const AttendeeEventUpload = () => {
     const [uploading, setUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [selectedFiles, setSelectedFiles] = useState([]);
+    const [previewUrls, setPreviewUrls] = useState([]);
     const [uploadSuccess, setUploadSuccess] = useState(false);
 
     const fileInputRef = useRef(null);
@@ -44,9 +45,18 @@ const AttendeeEventUpload = () => {
     const handleFileSelect = (e) => {
         const files = Array.from(e.target.files);
         if (files.length > 0) {
+            // Revoke old preview URLs before creating new ones
+            setPreviewUrls(prev => { prev.forEach(u => URL.revokeObjectURL(u)); return []; });
+            const urls = files.map(f => URL.createObjectURL(f));
             setSelectedFiles(files);
+            setPreviewUrls(urls);
         }
     };
+
+    // Cleanup preview URLs on unmount
+    useEffect(() => {
+        return () => previewUrls.forEach(u => URL.revokeObjectURL(u));
+    }, [previewUrls]);
 
     const handleUploadClick = () => {
         if (fileInputRef.current) {
@@ -75,6 +85,7 @@ const AttendeeEventUpload = () => {
                 addToast("Photos uploaded successfully!", "success");
                 setUploadSuccess(true);
                 setSelectedFiles([]);
+                setPreviewUrls([]);
             } else {
                 addToast(result.message || "Failed to upload photos.", "error");
             }
@@ -266,7 +277,7 @@ const AttendeeEventUpload = () => {
                                             overflowY: 'auto',
                                             paddingRight: '0.5rem'
                                         }}>
-                                            {selectedFiles.map((file, index) => (
+                                            {previewUrls.map((url, index) => (
                                                 <div key={index} style={{
                                                     aspectRatio: '1/1',
                                                     borderRadius: '8px',
@@ -275,14 +286,13 @@ const AttendeeEventUpload = () => {
                                                     border: '1px solid #E2E8F0'
                                                 }}>
                                                     <img
-                                                        src={URL.createObjectURL(file)}
+                                                        src={url}
                                                         alt={`Preview ${index}`}
                                                         style={{
                                                             width: '100%',
                                                             height: '100%',
                                                             objectFit: 'cover'
                                                         }}
-                                                        onLoad={(e) => URL.revokeObjectURL(e.target.src)}
                                                     />
                                                 </div>
                                             ))}
@@ -328,7 +338,7 @@ const AttendeeEventUpload = () => {
                                 {event.status === 'completed' && (
                                     <div>
                                         <button
-                                            onClick={() => navigate(`/attendee-login`)}
+                                            onClick={() => navigate(`/attendee/login`)}
                                             style={{
                                                 width: '100%', padding: '1rem', borderRadius: '14px', border: '1px solid #CBD5E1',
                                                 background: '#FFFFFF',
@@ -362,7 +372,7 @@ const AttendeeEventUpload = () => {
 
                             {event.status === 'completed' && (
                                 <button
-                                    onClick={() => navigate(`/attendee-login`)}
+                                    onClick={() => navigate(`/attendee/login`)}
                                     style={{
                                         width: '100%', padding: '1rem', borderRadius: '14px', border: 'none',
                                         background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',

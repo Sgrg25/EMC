@@ -210,8 +210,14 @@ const AttendeeDashboard = () => {
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (!selectedFace) return;
-            if (e.key === 'ArrowRight') handleNextPhoto();
-            if (e.key === 'ArrowLeft') handlePrevPhoto();
+            if (e.key === 'ArrowRight') {
+                const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+                setSelectedFace(faces[(currentIndex + 1) % faces.length]);
+            }
+            if (e.key === 'ArrowLeft') {
+                const currentIndex = faces.findIndex(f => (f.id || f.photo_id) === (selectedFace.id || selectedFace.photo_id));
+                setSelectedFace(faces[(currentIndex - 1 + faces.length) % faces.length]);
+            }
             if (e.key === 'Escape') setSelectedFace(null);
         };
 
@@ -309,95 +315,108 @@ const AttendeeDashboard = () => {
 
             {/* Internal header removed — global navbar handles navigation */}
 
-            <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem', position: 'relative', zIndex: 10 }}>
+        <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem', position: 'relative', zIndex: 10 }}>
 
                 {/* Profile Section */}
-                <div style={{ marginBottom: '3rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
-                        <div>
+                <div style={{ marginBottom: '2.5rem' }}>
+                    <div className="ad-profile-row">
+                        <div className="ad-profile-left">
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#f97316', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
                                 <ImageIcon size={16} /> PERSONAL COLLECTION
                             </div>
                             {isEditing ? (
-                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                                     <input
                                         type="text"
                                         value={newName}
                                         onChange={(e) => setNewName(e.target.value)}
                                         autoFocus
-                                        style={{ fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none' }}
+                                        className="ad-name-input"
+                                        style={{ fontSize: '2rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none', minWidth: 0, flex: 1 }}
                                     />
-                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={20} /></button>
-                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><X size={20} /></button>
+                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><Check size={20} /></button>
+                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><X size={20} /></button>
                                 </form>
                             ) : (
-                                <h1 style={{ fontSize: '2.5rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '1rem', margin: 0 }}>
+                                <h1 className="ad-welcome-title" style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.75rem', margin: 0, flexWrap: 'wrap' }}>
                                     Welcome, {cluster?.cluster_name || 'Guest'}
-                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}><Edit2 size={20} /></button>
+                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}><Edit2 size={18} /></button>
                                 </h1>
                             )}
-                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
+                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '0.95rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                        <div className="ad-action-buttons">
 
                             <button
                                 onClick={() => openPremiumView('flipbook')}
                                 disabled={isOpeningPremiumView || faces.length === 0}
+                                className="ad-action-btn"
                                 style={{
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                    padding: '0.75rem 1rem', background: '#F8FAFC', color: '#1E293B',
+                                    padding: '0.75rem 1.25rem', background: '#F8FAFC', color: '#1E293B',
                                     border: '1px solid #E2E8F0', borderRadius: '12px', fontWeight: '600',
-                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.95rem',
+                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.9rem',
                                     transition: 'all 0.2s',
-                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
+                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1, whiteSpace: 'nowrap'
                                 }}
                                 onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
                                 onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
                             >
-                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#f97316" /> : <BookOpen size={18} color="#f97316" />} 
-                                <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
+                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#f97316" /> : <BookOpen size={18} color="#f97316" />}
+                                <span>Flipbook</span>
                             </button>
                             <button
                                 onClick={() => setShowMemories(true)}
+                                className="ad-action-btn"
                                 style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: 'none',
+                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: 'none',
                                     background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
                                     fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    boxShadow: '0 4px 10px rgba(30, 41, 59, 0.2)'
+                                    boxShadow: '0 4px 10px rgba(30, 41, 59, 0.2)', whiteSpace: 'nowrap'
                                 }}
                             >
-                                <Sparkles size={18} /> Cinematic Memories
+                                <Sparkles size={18} /> Cinematic
                             </button>
                             <button
-                                onClick={() => setShowCollage(true)}
+                                onClick={() => openPremiumView('collage')}
+                                disabled={isOpeningPremiumView || faces.length === 0}
+                                className="ad-action-btn"
                                 style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
+                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: '1px solid #E2E8F0',
                                     background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                                    fontWeight: '600', cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '0.5rem',
+                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1,
+                                    transition: 'all 0.2s', whiteSpace: 'nowrap'
                                 }}
+                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
+                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = 'white'; }}
                             >
-                                <Layout size={18} /> Create Collage
+                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#6366F1" /> : <Layout size={18} color="#6366F1" />}
+                                Collage
                             </button>
                             <button
                                 onClick={handleDownloadAll}
                                 disabled={isDownloading || faces.length === 0}
+                                className="ad-action-btn"
                                 style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
+                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: '1px solid #E2E8F0',
+                                    background: 'white', color: '#475569', opacity: (isDownloading || faces.length === 0) ? 0.6 : 1,
+                                    fontWeight: '600', cursor: (isDownloading || faces.length === 0) ? 'not-allowed' : 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '0.5rem', whiteSpace: 'nowrap'
                                 }}
                             >
                                 {isDownloading ? <Loader2 size={18} className="spin-slow" /> : <Download size={18} />}
-                                Download All
+                                Download
                             </button>
                         </div>
                     </div>
                 </div>
 
-                {/* Grid */}
+                {/* Photo Grid */}
                 {faces.length === 0 ? (
-                    <StandardCard style={{ padding: '4rem', textAlign: 'center' }}>
+                    <StandardCard style={{ padding: '3rem 2rem', textAlign: 'center' }}>
                         <div style={{ width: '64px', height: '64px', background: '#F1F5F9', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem', color: '#94A3B8' }}>
                             <ImageIcon size={32} />
                         </div>
@@ -405,18 +424,19 @@ const AttendeeDashboard = () => {
                         <p style={{ color: '#64748B', maxWidth: '400px', margin: '0 auto' }}>Your photos will automatically appear here as they are processed by our AI system.</p>
                     </StandardCard>
                 ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1.5rem' }}>
+                    <div className="ad-photo-grid">
                         {faces.map((face, idx) => (
                             <motion.div
                                 key={idx}
-                                whileHover={{ y: -5 }}
+                                whileHover={{ y: -4 }}
                                 style={{ cursor: 'pointer' }}
                                 onClick={() => setSelectedFace(face)}
                             >
-                                <StandardCard style={{ height: '320px', position: 'relative' }}>
+                                <StandardCard style={{ height: '280px', position: 'relative' }}>
                                     <img
                                         src={face.photo_url?.startsWith('http') ? face.photo_url : getPhotoUrl(face.photo_url)}
                                         alt="Memory"
+                                        loading="lazy"
                                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                     />
                                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent 50%)', opacity: 0.8 }} />
@@ -549,8 +569,62 @@ const AttendeeDashboard = () => {
             )}
 
             <style>{`
-                 @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                 .spin-slow { animation: spin-slow 2s linear infinite; }
+                @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+                .spin-slow { animation: spin-slow 2s linear infinite; }
+                @keyframes animate-spin { to { transform: rotate(360deg); } }
+                .animate-spin { animation: animate-spin 1s linear infinite; }
+
+                /* Profile row */
+                .ad-profile-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    gap: 1.5rem;
+                    flex-wrap: wrap;
+                }
+                .ad-profile-left { flex: 1; min-width: 0; }
+
+                /* Action buttons row */
+                .ad-action-buttons {
+                    display: flex;
+                    gap: 0.6rem;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    flex-shrink: 0;
+                }
+                .ad-action-btn { flex: 0 0 auto; }
+
+                /* Photo grid */
+                .ad-photo-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                    gap: 1.25rem;
+                }
+
+                /* Welcome title */
+                .ad-welcome-title { font-size: 2.25rem; }
+
+                /* Tablet */
+                @media (max-width: 900px) {
+                    .ad-profile-row { flex-direction: column; align-items: stretch; }
+                    .ad-action-buttons { justify-content: flex-start; }
+                    .ad-photo-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+                }
+
+                /* Mobile */
+                @media (max-width: 640px) {
+                    .ad-welcome-title { font-size: 1.6rem !important; }
+                    .ad-name-input { font-size: 1.5rem !important; }
+                    .ad-action-buttons { gap: 0.5rem; }
+                    .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); justify-content: center; font-size: 0.82rem !important; padding: 0.65rem 0.75rem !important; }
+                    .ad-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+                }
+
+                /* Very small screens */
+                @media (max-width: 380px) {
+                    .ad-action-btn { flex: 1 1 100%; }
+                    .ad-photo-grid { grid-template-columns: 1fr; }
+                }
             `}</style>
         </div>
     );

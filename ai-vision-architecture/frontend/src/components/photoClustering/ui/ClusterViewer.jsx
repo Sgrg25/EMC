@@ -7,7 +7,7 @@ import FlipbookManager from './flipbook/FlipbookManager';
 import { useToast } from '../../../context/ToastContext';
 import { Layout, BookOpen } from 'lucide-react';
 import Footer from '../../layout/Footer';
-import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, Edit2, Check, X, AlertCircle, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 /*
@@ -107,8 +107,14 @@ const ClusterViewer = () => {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!selectedFace) return;
-      if (e.key === 'ArrowRight') handleNextPhoto();
-      if (e.key === 'ArrowLeft') handlePrevPhoto();
+      if (e.key === 'ArrowRight') {
+        const currentIndex = faces.findIndex(f => f.id === selectedFace.id);
+        setSelectedFace(faces[(currentIndex + 1) % faces.length]);
+      }
+      if (e.key === 'ArrowLeft') {
+        const currentIndex = faces.findIndex(f => f.id === selectedFace.id);
+        setSelectedFace(faces[(currentIndex - 1 + faces.length) % faces.length]);
+      }
       if (e.key === 'Escape') setSelectedFace(null);
     };
 
@@ -551,8 +557,8 @@ const ClusterViewer = () => {
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em'
                 }}
-                onMouseEnter={(e) => !page === 0 && (e.currentTarget.style.background = '#FFF7ED')}
-                onMouseLeave={(e) => !page === 0 && (e.currentTarget.style.background = 'white')}
+                onMouseEnter={(e) => page !== 0 && (e.currentTarget.style.background = '#FFF7ED')}
+                onMouseLeave={(e) => page !== 0 && (e.currentTarget.style.background = 'white')}
               >
                 Previous
               </button>
