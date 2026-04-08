@@ -49,6 +49,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
   const showBackButton = location.pathname !== '/' &&
     location.pathname !== '/photo-clustering' &&
     !location.pathname.startsWith('/clusters/') &&
+    !location.pathname.startsWith('/attendee/welcome') &&
     location.pathname !== '/gallery';
 
   return (
@@ -132,6 +133,7 @@ function App() {
     path === '/create' ||
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
+    path.includes('/attendee/welcome') ||
     path === '/photographer/login' ||
     path === '/photographer/register' ||
     path === '/clustering-demo' ||
@@ -155,6 +157,7 @@ function App() {
   const showNavbar =
     path !== '/attendee/login' &&
     path !== '/attendee-registration' &&
+    !path.includes('/attendee/welcome') &&
     path !== '/organizer/login' &&
     path !== '/organizer/events' &&
     path !== '/organizer/payment' &&

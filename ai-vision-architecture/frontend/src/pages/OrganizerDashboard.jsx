@@ -14,6 +14,7 @@ import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import { validateEmail, validateEmailList } from '../utils/validation';
+import QRCode from 'qrcode';
 
 
 // --- Constants ---
@@ -134,6 +135,28 @@ const OrganizerDashboard = () => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const { addToast } = useToast();
+
+    const [qrCodeUrl, setQrCodeUrl] = useState('');
+
+    useEffect(() => {
+        if (activeEvent) {
+            const registrationUrl = `${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`;
+            QRCode.toDataURL(registrationUrl, {
+                width: 400,
+                margin: 1,
+                color: {
+                    dark: '#1E293B',
+                    light: '#ffffff'
+                }
+            }).then(url => {
+                setQrCodeUrl(url);
+            }).catch(err => {
+                console.error("QR Code generation error:", err);
+            });
+        } else {
+            setQrCodeUrl('');
+        }
+    }, [activeEvent]);
 
     // Force white background for dashboard — overrides dark body from index.css
     React.useEffect(() => {
@@ -720,7 +743,7 @@ const OrganizerDashboard = () => {
                     <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1.1rem', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                         <span style={{ fontSize: '0.68rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.8rem' }}>Guest Registration</span>
                         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '0.6rem' }}>
-                            {activeEvent && <img src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
+                            {activeEvent && qrCodeUrl && <img src={qrCodeUrl} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
                         </div>
                         <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || '\u2014'}</strong></div>
                         <button onClick={() => { setSelectedEventForQR(activeEvent); setShowQRMaxModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
@@ -840,9 +863,7 @@ const OrganizerDashboard = () => {
                         <div style={{ background: '#F8FAFC', padding: '1.25rem', borderRadius: '14px', border: '2px dashed #E2E8F0', width: '100%', display: 'flex', justifyContent: 'center' }}>
                             <img
                                 src={
-                                    activeEvent.qr_code_path
-                                        ? `${API_BASE}${activeEvent.qr_code_path}`
-                                        : `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`
+                                    qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`
                                 }
                                 alt="Event QR Code"
                                 style={{ width: '100%', maxWidth: '280px', height: 'auto', display: 'block' }}
@@ -942,11 +963,13 @@ const OrganizerDashboard = () => {
                                     </div>
 
                                     <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '12px', display: 'inline-block', marginBottom: '1.5rem', border: '1px dashed #E2E8F0' }}>
-                                        <img
-                                            src={activeEvent.qr_code_path ? `${API_BASE}${activeEvent.qr_code_path}` : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
-                                            alt="QR Code"
-                                            style={{ width: '180px', height: '180px', mixBlendMode: 'multiply' }}
-                                        />
+                                        <div style={{ flexShrink: 0, width: '140px', height: '140px', background: 'white', padding: '0.5rem', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+                                            <img
+                                                src={qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`}
+                                                alt="QR Code"
+                                                style={{ width: '100%', height: '100%' }}
+                                            />
+                                        </div>
                                     </div>
                                     <p style={{ color: '#64748B', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
                                         Scanning this QR code will take guests directly to the secure registration page.

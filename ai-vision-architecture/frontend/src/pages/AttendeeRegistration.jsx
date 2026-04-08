@@ -621,9 +621,9 @@ function AttendeeRegistration() {
                                                 type="submit"
                                                 disabled={!isEmailVerified || (requireConsent && (!formData.faceDistribution || !formData.selfieRegistration))}
                                                 style={{
-                                                    background: 'white',
-                                                    color: '#F97316',
-                                                    border: '1.5px solid #F97316',
+                                                    background: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? 'white' : '#F1F5F9',
+                                                    color: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '#F97316' : '#94A3B8',
+                                                    border: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '1.5px solid #F97316' : '1.5px solid #E2E8F0',
                                                     padding: '1rem 3.5rem',
                                                     borderRadius: '100px',
                                                     fontSize: '1.25rem',
@@ -633,8 +633,8 @@ function AttendeeRegistration() {
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
                                                     gap: '0.5rem',
-                                                    boxShadow: '0 4px 15px -3px rgba(249, 115, 22, 0.1)',
-                                                    opacity: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? 1 : 0.6
+                                                    boxShadow: (isEmailVerified && (!requireConsent || (formData.faceDistribution && formData.selfieRegistration))) ? '0 4px 15px -3px rgba(249, 115, 22, 0.1)' : 'none',
+                                                    opacity: 1
                                                 }}
                                             >
                                                 Continue To Biometrics
@@ -671,12 +671,6 @@ function AttendeeRegistration() {
 
                                     {/* Header Section */}
                                     <div style={{ textAlign: 'center', marginBottom: '2rem', width: '100%', position: 'relative', maxWidth: '480px' }}>
-                                        <button
-                                            onClick={handleBackStep}
-                                            style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', background: 'rgba(255,255,255,0.8)', border: 'none', cursor: 'pointer', color: '#F97316', display: 'flex', alignItems: 'center', borderRadius: '50%', padding: '0.5rem', backdropFilter: 'blur(4px)' }}
-                                        >
-                                            <ArrowLeft size={24} strokeWidth={2.5} />
-                                        </button>
                                         <h2 style={{ fontSize: '2rem', fontWeight: '800', color: '#000000', margin: '0 0 0.5rem 0' }}>Click a Selfie</h2>
                                         <p style={{ fontSize: '1rem', color: '#64748B', margin: 0, fontWeight: '500' }}>Please take a clear selfie for best results</p>
                                     </div>

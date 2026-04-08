@@ -137,7 +137,8 @@ const AttendeeWelcome = () => {
     if (selectedFiles.length > 0) {
         return (
             <div style={{
-                minHeight: '80vh',
+                minHeight: '100%',
+                flex: 1,
                 background: '#F8FAFC',
                 display: 'flex',
                 alignItems: 'center',
@@ -284,7 +285,8 @@ const AttendeeWelcome = () => {
 
     return (
         <div style={{
-            minHeight: '80vh',
+            minHeight: '100%',
+            flex: 1,
             background: '#F8FAFC',
             display: 'flex',
             alignItems: 'center',

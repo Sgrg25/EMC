@@ -35,6 +35,11 @@ async def register_face(
 ):
     """Register an attendee with biometric data (face embedding stored via pgvector)"""
     try:
+        # Check if already registered
+        existing = execute_query("SELECT id FROM attendees WHERE email = %s AND event_id = %s", (email, event_id))
+        if existing:
+            raise HTTPException(status_code=400, detail="Attendee already registered with this email for this event")
+
         contents = await selfie.read()
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)

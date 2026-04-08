@@ -6,12 +6,12 @@ import nodemailer from 'nodemailer';
  * ================================
  */
 const SMTP_CONFIG = {
-    host: 'mail.digitalnexusai.com',
+    host: 'smtp.gmail.com',
     port: 587,
     secure: false,
     auth: {
-        user: 'admissions@digitalnexusai.com',
-        pass: 'Nanite12#',
+        user: 'sagargopinath81@gmail.com',
+        pass: 'dmcj drcd dpnn liga',
     },
 };
 

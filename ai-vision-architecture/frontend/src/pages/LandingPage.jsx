@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -34,6 +34,9 @@ const MithulPhoto = '/images/mithul.png';
 const Logo = '/images/logo.png';
 
 import './landing-photo.css';
+import GenerateAccessAndShare from './landing-tabs/GenerateAccessAndShare';
+import UploadTab from './landing-tabs/UploadTab';
+import ViewGallery from './landing-tabs/ViewGallery';
 
 const scaleCards = [
     { icon: Cake, title: 'Birthdays', desc: 'From party to perfect memories in minutes.' },
@@ -148,6 +151,46 @@ function LandingPage() {
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
     const closeMenu = () => setIsMenuOpen(false);
 
+    // ── Carousel state ──────────────────────────────────────────────────────
+    const [activeTabIdx, setActiveTabIdx] = useState(0);
+    const [prevTabIdx,   setPrevTabIdx]   = useState(null);
+    const [direction,    setDirection]    = useState('left');
+    const [animating,    setAnimating]    = useState(false);
+
+    // Refs keep the latest values accessible inside the setInterval closure
+    const activeTabIdxRef = useRef(0);
+    const animatingRef    = useRef(false);
+    const intervalRef     = useRef(null);
+
+    const goToTab = useCallback((nextIdx, dir) => {
+        if (animatingRef.current || nextIdx === activeTabIdxRef.current) return;
+        setPrevTabIdx(activeTabIdxRef.current);
+        setDirection(dir);
+        setAnimating(true);
+        setActiveTabIdx(nextIdx);
+        animatingRef.current    = true;
+        activeTabIdxRef.current = nextIdx;
+        setTimeout(() => {
+            animatingRef.current = false;
+            setAnimating(false);
+        }, 350);
+    }, []);
+
+    const startAutoPlay = useCallback(() => {
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = setInterval(() => {
+            if (animatingRef.current) return;
+            goToTab((activeTabIdxRef.current + 1) % 4, 'left');
+        }, 15000);
+    }, [goToTab]);
+
+    const handleTabClick = useCallback((idx) => {
+        if (animatingRef.current || idx === activeTabIdxRef.current) return;
+        goToTab(idx, idx > activeTabIdxRef.current ? 'left' : 'right');
+        startAutoPlay(); // reset the 3-second timer
+    }, [goToTab, startAutoPlay]);
+    // ────────────────────────────────────────────────────────────────────────
+
     const [contactData, setContactData] = useState({
         name: '',
         email: '',
@@ -193,6 +236,54 @@ function LandingPage() {
             return () => clearTimeout(timer);
         }
     }, [showLoginHint]);
+
+    // Auto-play: start on mount, clean up on unmount
+    useEffect(() => {
+        startAutoPlay();
+        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    }, [startAutoPlay]);
+
+    const renderTabContent = (idx) => {
+        if (idx === 0) return (
+            <div className="setup-grid">
+                <motion.div className="setup-image-box" {...slideInLeft}>
+                    <img src={EventPhotographers} alt="Event photographers" />
+                    <h3>Set up your Event in minutes.</h3>
+                    <p>Set-up your Event page in minutes, no tech skills required.</p>
+                </motion.div>
+                <motion.form
+                    className="event-form"
+                    onSubmit={(e) => e.preventDefault()}
+                    onClick={handleInteraction}
+                    {...slideInRight}
+                >
+                    <div className="event-form-inner">
+                        <label>Event Name<input type="text" readOnly placeholder="" onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                        <label>Date<input type="date" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                        <label>Time<input type="time" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
+                        <label>Venue / Location<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
+                        <label>Occasion Type<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
+                        <AnimatePresence>
+                            {showLoginHint && (
+                                <motion.div
+                                    className="form-login-hint"
+                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                >
+                                    Please login as a Organizer or contact the team from the form below!
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                </motion.form>
+            </div>
+        );
+        if (idx === 1) return <GenerateAccessAndShare isAnimating={animating} handleInteraction={handleInteraction} showLoginHint={showLoginHint} />;
+        if (idx === 2) return <UploadTab isAnimating={animating} handleInteraction={handleInteraction} showLoginHint={showLoginHint} />;
+        if (idx === 3) return <ViewGallery isAnimating={animating} handleInteraction={handleInteraction} showLoginHint={showLoginHint} />;
+        return null;
+    };
 
     return (
         <div className="photo-landing">
@@ -286,48 +377,44 @@ function LandingPage() {
                     {...fadeInUp}
                     transition={{ delay: 0.3 }}
                 >
-                    <button className="action-btn action-btn-create"><Plus size={18} /> Create</button>
-                    <button className="action-btn"><Link2 size={18} /> Generate Access &amp; Share</button>
-                    <button className="action-btn"><Upload size={18} /> Upload</button>
-                    <button className="action-btn"><Image size={18} /> View Gallery</button>
+                    <button
+                        className={`action-btn${activeTabIdx === 0 ? ' action-btn-create' : ''}`}
+                        onClick={() => handleTabClick(0)}
+                    ><Plus size={18} /> Create</button>
+                    <button
+                        className={`action-btn${activeTabIdx === 1 ? ' action-btn-create' : ''}`}
+                        onClick={() => handleTabClick(1)}
+                    ><Link2 size={18} /> Generate Access &amp; Share</button>
+                    <button
+                        className={`action-btn${activeTabIdx === 2 ? ' action-btn-create' : ''}`}
+                        onClick={() => handleTabClick(2)}
+                    ><Upload size={18} /> Upload</button>
+                    <button
+                        className={`action-btn${activeTabIdx === 3 ? ' action-btn-create' : ''}`}
+                        onClick={() => handleTabClick(3)}
+                    ><Image size={18} /> View Gallery</button>
                 </motion.div>
 
-                <div className="setup-grid">
-                    <motion.div className="setup-image-box" {...slideInLeft}>
-                        <img
-                            src={EventPhotographers}
-                            alt="Event photographers"
-                        />
-                        <h3>Set up your Event in minutes.</h3>
-                        <p>Set-up your Event page in minutes, no tech skills required.</p>
-                    </motion.div>
-                    <motion.form
-                        className="event-form"
-                        onSubmit={(e) => e.preventDefault()}
-                        onClick={handleInteraction}
-                        {...slideInRight}
-                    >
-                        <div className="event-form-inner">
-                            <label>Event Name<input type="text" readOnly placeholder="" onClick={handleInteraction} onFocus={handleInteraction} /></label>
-                            <label>Date<input type="date" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
-                            <label>Time<input type="time" readOnly onClick={handleInteraction} onFocus={handleInteraction} /></label>
-                            <label>Venue / Location<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
-                            <label>Occasion Type<select disabled onClick={handleInteraction} onFocus={handleInteraction}><option> </option></select></label>
-
-                            <AnimatePresence>
-                                {showLoginHint && (
-                                    <motion.div
-                                        className="form-login-hint"
-                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    >
-                                        Please login as a Organizer or contact the team from the form below!
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                {/* ── Slide Carousel ── */}
+                <div className="slide-carousel">
+                    {/* Transparent click-blocker — active only during the 350ms transition */}
+                    {animating && (
+                        <div style={{
+                            position: 'absolute',
+                            top: 0, left: 0, right: 0, bottom: 0,
+                            zIndex: 999,
+                            background: 'transparent',
+                            cursor: 'not-allowed',
+                        }} />
+                    )}
+                    {animating && prevTabIdx !== null && (
+                        <div className={`slide-layer-exit ${direction === 'left' ? 'slide-exit-to-left' : 'slide-exit-to-right'}`}>
+                            {renderTabContent(prevTabIdx)}
                         </div>
-                    </motion.form>
+                    )}
+                    <div className={animating ? (direction === 'left' ? 'slide-enter-from-right' : 'slide-enter-from-left') : ''}>
+                        {renderTabContent(activeTabIdx)}
+                    </div>
                 </div>
             </section>
 
@@ -439,10 +526,10 @@ function LandingPage() {
                         <button type="submit" className="cta-primary" disabled={contactStatus === 'sending'}>
                             {contactStatus === 'sending' ? 'Sending...' : 'Submit'}
                         </button>
-
+                        
                         <AnimatePresence>
                             {contactStatus === 'success' && (
-                                <motion.p
+                                <motion.p 
                                     className="contact-feedback success"
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -452,7 +539,7 @@ function LandingPage() {
                                 </motion.p>
                             )}
                             {contactStatus === 'error' && (
-                                <motion.p
+                                <motion.p 
                                     className="contact-feedback error"
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -501,6 +588,12 @@ function LandingPage() {
                     </motion.div>
                 </div>
             </footer>
+            {/* <div className="copyright">© 2026 Developed by Aiden</div> */}
+            <div 
+                onClick={() => navigate('/attendee-registration')}
+                style={{ position: 'fixed', bottom: 0, right: 0, width: '20px', height: '20px', cursor: 'default', zIndex: 9999, background: 'transparent' }}
+                title=" "
+            />
         </div >
     );
 }
