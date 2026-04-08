@@ -68,16 +68,16 @@ DBSCAN_EPS                          = float(os.getenv("DBSCAN_EPS",             
 DBSCAN_MIN_SAMPLES                  = int(os.getenv("DBSCAN_MIN_SAMPLES",                "2"))
 NOISE_ASSIGNMENT_THRESHOLD          = float(os.getenv("NOISE_ASSIGNMENT_THRESHOLD",      "0.55"))
 KEEP_SINGLETON_CLUSTERS             = os.getenv("KEEP_SINGLETON_CLUSTERS",               "true").strip().lower() in {"1", "true", "yes", "on"}
-ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.40"))
+ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.35"))
 MAX_EMBEDDINGS_IN_MEMORY            = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY",          "50000"))
 MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             str(DEFAULT_DET_CONFIDENCE_MIN)))
 MIN_FACE_SIZE_PX                    = int(os.getenv("MIN_FACE_SIZE_PX",                  str(DEFAULT_FACE_SIZE_MIN_PX)))
-MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",                "0.18"))
+MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",                "0.08"))
 BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         str(DEFAULT_BLUR_VARIANCE_MIN)))
 MIN_FACE_AREA_RATIO                 = float(os.getenv("MIN_FACE_AREA_RATIO",             str(DEFAULT_FACE_AREA_RATIO_MIN)))
 DUPLICATE_FACE_SIMILARITY_THRESHOLD = float(os.getenv("DUPLICATE_FACE_SIMILARITY_THRESHOLD", "0.95"))
 MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "1024"))
-BORDERLINE_ASSIGNMENT_THRESHOLD     = float(os.getenv("BORDERLINE_ASSIGNMENT_THRESHOLD", "0.40"))
+BORDERLINE_ASSIGNMENT_THRESHOLD     = float(os.getenv("BORDERLINE_ASSIGNMENT_THRESHOLD", "0.32"))
 
 VALID_EMBEDDING_DIMS = {128, 512}
 if EMBEDDING_DIM > 0:

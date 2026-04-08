@@ -71,6 +71,20 @@ services:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
       AWS_REGION: ${AWS_REGION:-ap-south-1}
+      # --- Relaxed face detection thresholds ---
+      FACE_DET_CONFIDENCE_MIN: "0.35"
+      MIN_FACE_CONFIDENCE: "0.35"
+      MIN_FACE_QUALITY: "0.08"
+      FACE_BLUR_VARIANCE_MIN: "15.0"
+      FACE_MIN_SIZE_PX: "30"
+      FACE_AREA_RATIO_MIN: "0.0003"
+      FACE_GRAY_STD_MIN: "8.0"
+      FACE_SKIN_FRACTION_MIN: "0.05"
+      FACE_CENTER_SKIN_FRACTION_MIN: "0.03"
+      FACE_ANGLE_MAX_DEG: "55.0"
+      # --- Relaxed clustering thresholds ---
+      BORDERLINE_ASSIGNMENT_THRESHOLD: "0.32"
+      ATTENDEE_MATCH_THRESHOLD: "0.35"
     ports:
       - "5001:5001"
     volumes:

@@ -343,6 +343,12 @@ function EventRegistration() {
             return;
         }
 
+        if (activeTab === 1 && (!formData.ownerPhone || !/^\d{10}$/.test(formData.ownerPhone))) {
+            setErrorMessage("Please enter a valid 10-digit phone number.");
+            setShowError(true);
+            return;
+        }
+
         if (activeTab < 1) {
             setActiveTab(activeTab + 1);
             return;
@@ -1499,6 +1505,34 @@ function EventRegistration() {
                                                     onFocus={(e) => { e.target.style.borderColor = "#F97316"; e.target.style.boxShadow = "0 0 0 4px rgba(249,115,22,0.1)"; }}
                                                     onBlur={(e) => { e.target.style.borderColor = "#FED7AA"; e.target.style.boxShadow = "none"; }}
                                                 />
+                                                <input
+                                                    type="tel"
+                                                    name="ownerPhone"
+                                                    placeholder="Enter 10-digit Phone Number"
+                                                    value={formData.ownerPhone}
+                                                    maxLength={10}
+                                                    onChange={(e) => {
+                                                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                                        setFormData(prev => ({ ...prev, ownerPhone: digitsOnly }));
+                                                    }}
+                                                    style={{
+                                                        width: "100%", padding: "1.1rem", borderRadius: "12px",
+                                                        border: submitAttempted && (!formData.ownerPhone || formData.ownerPhone.length !== 10)
+                                                            ? "1.5px solid #EF4444"
+                                                            : "1.5px solid #FED7AA",
+                                                        fontSize: "1rem", background: "#fff", outline: "none", transition: "all 0.2s"
+                                                    }}
+                                                    onFocus={(e) => { e.target.style.borderColor = "#F97316"; e.target.style.boxShadow = "0 0 0 4px rgba(249,115,22,0.1)"; }}
+                                                    onBlur={(e) => {
+                                                        e.target.style.borderColor = (submitAttempted && (!formData.ownerPhone || formData.ownerPhone.length !== 10)) ? "#EF4444" : "#FED7AA";
+                                                        e.target.style.boxShadow = "none";
+                                                    }}
+                                                />
+                                                {submitAttempted && formData.ownerPhone && formData.ownerPhone.length !== 10 && (
+                                                    <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: '#EF4444', fontWeight: '600' }}>
+                                                        Phone number must be exactly 10 digits ({formData.ownerPhone.length}/10)
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 

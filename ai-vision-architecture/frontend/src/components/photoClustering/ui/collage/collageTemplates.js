@@ -1,18 +1,21 @@
 /**
  * Predefined Collage Design Templates
- * 
+ *
  * Each template defines:
- *   - name: Display name
- *   - width / height: The canvas size the template was designed for (always 1920x1080)
- *   - layers: Array of { type: 'image' | 'text', ...props }
- *       Image layers define the bounding box where a photo should be placed.
- *       Text layers define decorative text overlays.
- * 
- * When a template is applied, available photos are assigned sequentially 
- * to the image-type layers.
+ *   - name       : Display name shown in the sidebar
+ *   - width/height: Canvas size the template was designed for (always 1920×1080)
+ *   - layers     : Array of { type: 'image' | 'text', ...props }
+ *       image layers  → bounding box where a photo is placed
+ *       text  layers  → decorative text overlays
+ *         • width    (required) so align works correctly in Konva multi-line text
+ *         • align    ('left' | 'center' | 'right') — layout intent, not a positional key
+ *
+ * When a template is applied, available photos are assigned sequentially
+ * to image-type layers (cycling if there are fewer photos than slots).
  */
 
 const COLLAGE_TEMPLATES = [
+    // ── Classic 2×2 grid ───────────────────────────────────────────────────
     {
         id: 'classic_grid',
         name: 'Classic Grid',
@@ -23,8 +26,10 @@ const COLLAGE_TEMPLATES = [
             { type: 'image', x: 970, y: 20, width: 930, height: 520 },
             { type: 'image', x: 20, y: 560, width: 930, height: 500 },
             { type: 'image', x: 970, y: 560, width: 930, height: 500 },
-        ]
+        ],
     },
+
+    // ── Hero banner + 3-photo strip ────────────────────────────────────────
     {
         id: 'hero_strip',
         name: 'Hero + Strip',
@@ -35,8 +40,10 @@ const COLLAGE_TEMPLATES = [
             { type: 'image', x: 20, y: 660, width: 613, height: 400 },
             { type: 'image', x: 653, y: 660, width: 614, height: 400 },
             { type: 'image', x: 1287, y: 660, width: 613, height: 400 },
-        ]
+        ],
     },
+
+    // ── Mosaic (6 images) ──────────────────────────────────────────────────
     {
         id: 'mosaic',
         name: 'Mosaic',
@@ -49,8 +56,10 @@ const COLLAGE_TEMPLATES = [
             { type: 'image', x: 1300, y: 20, width: 600, height: 340 },
             { type: 'image', x: 1300, y: 380, width: 600, height: 340 },
             { type: 'image', x: 1300, y: 740, width: 600, height: 320 },
-        ]
+        ],
     },
+
+    // ── Spotlight — 1 large + 4 small + header text ────────────────────────
     {
         id: 'spotlight',
         name: 'Spotlight',
@@ -70,10 +79,13 @@ const COLLAGE_TEMPLATES = [
                 fill: '#94A3B8',
                 x: 20,
                 y: 16,
-                align: 'left'
-            }
-        ]
+                width: 340,   // ← required for align to work in Konva
+                align: 'left',
+            },
+        ],
     },
+
+    // ── Editorial — large left + 2 right + text block ─────────────────────
     {
         id: 'editorial',
         name: 'Editorial',
@@ -91,19 +103,22 @@ const COLLAGE_TEMPLATES = [
                 fill: '#1E293B',
                 x: 1300,
                 y: 780,
-                align: 'left'
+                width: 580,   // ← required for align to work in Konva
+                align: 'left',
             },
             {
                 type: 'text',
                 text: 'A curated gallery of moments',
                 fontSize: 18,
+                fontStyle: 'normal',
                 fill: '#94A3B8',
                 x: 1300,
                 y: 830,
-                align: 'left'
-            }
-        ]
-    }
+                width: 580,   // ← required for align to work in Konva
+                align: 'left',
+            },
+        ],
+    },
 ];
 
 export default COLLAGE_TEMPLATES;
