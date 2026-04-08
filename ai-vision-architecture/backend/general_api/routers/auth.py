@@ -59,7 +59,7 @@ async def verify_otp(email: str = Form(...), otp: str = Form(...)):
     else:
         raise HTTPException(status_code=401, detail="Invalid OTP")
 
-#sinchana
+
 @router.post("/verify-attendee")
 async def verify_attendee_status(email: str = Form(...), event_id: Optional[str] = Form(None)):
     """Verify if an email is already registered as an attendee"""
@@ -196,13 +196,16 @@ async def send_invitations(
     # Note: registration_url_base is hardcoded here matching the frontend origin for now, 
     # or we could make it a config. Using localhost:5173 as verified in other files.
     frontend_origin = FRONTEND_URL 
-    otp="123456"
+    
     count = 0
     for email in email_list:
         background_tasks.add_task(
             notification_service.send_guest_invitation,
             email,
-            otp
+            event_name,
+            event_id,
+            frontend_origin,
+            qr_code_path
         )
         count += 1
 

@@ -54,10 +54,15 @@ class NotificationService:
 
 
     @staticmethod
-    # def send_guest_invitation1(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
-    def send_guest_invitation(email: str, otp: str):
+    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
+    # def send_guest_invitation(email: str, otp: str):
         try:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mail_service.js")
+            print("email:",email)
+            print("event_name:",event_name)
+            print("event_id:",event_id)
+            print("registration_url_base:",registration_url_base)
+            print("qr_code_path:",qr_code_path)
             subject = f"Event Access Code: {otp}"
             result = subprocess.run(
                 ["node", script_path, email, subject, otp],
@@ -70,7 +75,7 @@ class NotificationService:
         except Exception as e:
             logger.error(f"Error sending OTP email: {e}")
             return False
-
+        
 
     @staticmethod
     def send_otp_email(email: str, otp: str):
