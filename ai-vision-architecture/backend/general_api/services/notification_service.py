@@ -63,7 +63,12 @@ class NotificationService:
             
             args = ["node", script_path, email, subject, event_name, registration_url]
             if qr_code_path:
-                args.append(qr_code_path)
+                # Convert the slash-prefixed database path to a local absolute OS path
+                if qr_code_path.startswith('/'):
+                    abs_qr_path = os.path.join(BASE_DIR, qr_code_path.lstrip('/'))
+                else:
+                    abs_qr_path = qr_code_path
+                args.append(abs_qr_path)
                 
             result = subprocess.run(
                 args,
