@@ -345,10 +345,10 @@ function LandingPage() {
                     >
                         <button className="cta-primary" onClick={() => navigate('/organizer/login')}>Organize Event</button>
                         <div className="landing-hero-socials">
-                            <Facebook size={16} />
-                            <Linkedin size={16} />
-                            <Youtube size={16} />
-                            <Instagram size={16} />
+                            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"><Facebook size={16} /></a>
+                            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer"><Linkedin size={16} /></a>
+                            <a href="https://youtube.com" target="_blank" rel="noopener noreferrer"><Youtube size={16} /></a>
+                            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"><Instagram size={16} /></a>
                         </div>
                     </motion.div>
                 </div>
@@ -559,10 +559,10 @@ function LandingPage() {
                         <img src={Logo} alt="Logo" className="footer-logo-img" style={{ width: '120px', marginBottom: '1rem' }} />
                         <p>Smart AI photo sharing for events, with secure attendee access and fast delivery.</p>
                         <div className="footer-socials">
-                            <Facebook size={15} />
-                            <Linkedin size={15} />
-                            <Youtube size={15} />
-                            <Instagram size={15} />
+                            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"><Facebook size={15} /></a>
+                            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer"><Linkedin size={15} /></a>
+                            <a href="https://youtube.com" target="_blank" rel="noopener noreferrer"><Youtube size={15} /></a>
+                            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"><Instagram size={15} /></a>
                         </div>
                     </motion.div>
                     <motion.div {...fadeInUp} transition={{ delay: 0.1 }}>

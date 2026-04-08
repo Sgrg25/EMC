@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS events (
     status VARCHAR(50) DEFAULT 'active',
     banner_path TEXT,
     qr_code_path TEXT,
+    owner_phone VARCHAR(20),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

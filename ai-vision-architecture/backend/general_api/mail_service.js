@@ -11,7 +11,7 @@ const SMTP_CONFIG = {
     secure: false,
     auth: {
         user: 'sagargopinath81@gmail.com',
-        pass: 'dmcj drcd dpnn liga',
+        pass: 'dmcjdrcddpnnliga',
     },
 };
 

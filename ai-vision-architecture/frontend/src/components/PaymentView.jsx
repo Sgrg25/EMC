@@ -80,6 +80,48 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
     const [isProcessing, setIsProcessing] = useState(false);
 
+    const handleDownloadReceipt = async () => {
+        if (receiptRef.current) {
+            try {
+                const htmlToImage = await import('html-to-image');
+                const { jsPDF } = await import('jspdf');
+
+                // Wait for any potential layout shifts
+                await new Promise(resolve => setTimeout(resolve, 300));
+
+                const dataUrl = await htmlToImage.toPng(receiptRef.current, {
+                    cacheBust: true,
+                    pixelRatio: 2.0,
+                    backgroundColor: '#ffffff',
+                });
+
+                // Download PNG
+                const link = document.createElement('a');
+                link.download = `receipt_${billingData.fullName.replace(/\s+/g, '_')}_${Date.now()}.png`;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Download PDF
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'px',
+                    format: [800, 1132] // A4-ish pixels
+                });
+
+                const imgProps = pdf.getImageProperties(dataUrl);
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+                pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`receipt_${billingData.fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
+            } catch (imgError) {
+                console.error("Receipt generation failed", imgError);
+            }
+        }
+    };
+
     const handleRecordTransaction = async (e) => {
         e.preventDefault();
         setSubmitAttempted(true);
@@ -93,45 +135,7 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
 
         try {
             // 1. Generate and download a receipt image FIRST (Optional)
-            if (receiptRef.current) {
-                try {
-                    const htmlToImage = await import('html-to-image');
-                    const { jsPDF } = await import('jspdf');
-
-                    // Wait for any potential layout shifts
-                    await new Promise(resolve => setTimeout(resolve, 300));
-
-                    const dataUrl = await htmlToImage.toPng(receiptRef.current, {
-                        cacheBust: true,
-                        pixelRatio: 2.0,
-                        backgroundColor: '#ffffff',
-                    });
-
-                    // Download PNG
-                    const link = document.createElement('a');
-                    link.download = `receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.png`;
-                    link.href = dataUrl;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-
-                    // Download PDF
-                    const pdf = new jsPDF({
-                        orientation: 'portrait',
-                        unit: 'px',
-                        format: [800, 1132] // A4-ish pixels
-                    });
-
-                    const imgProps = pdf.getImageProperties(dataUrl);
-                    const pdfWidth = pdf.internal.pageSize.getWidth();
-                    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-
-                    pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                    pdf.save(`receipt_${fullName.replace(/\s+/g, '_')}_${Date.now()}.pdf`);
-                } catch (imgError) {
-                    console.error("Receipt generation failed", imgError);
-                }
-            }
+            await handleDownloadReceipt();
 
             // Transition to the success view (Step 1: Upload Receipt / Recorded Details)
             setCurrentStep(1);
@@ -758,25 +762,53 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
                                     ))}
                                 </div>
 
-                                <button
-                                    onClick={triggerPaymentSuccess}
-                                    disabled={!isUploaded}
-                                    style={{
-                                        marginTop: '1rem',
-                                        padding: '1.1rem 5rem',
-                                        borderRadius: '100px',
-                                        backgroundColor: !isUploaded ? '#CBD5E1' : '#F97316',
-                                        color: 'white',
-                                        border: 'none',
-                                        fontWeight: '800',
-                                        fontSize: '1.25rem',
-                                        cursor: !isUploaded ? 'not-allowed' : 'pointer',
-                                        boxShadow: !isUploaded ? 'none' : '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
-                                        alignSelf: 'center'
-                                    }}
-                                >
-                                    Pay
-                                </button>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem', alignSelf: 'center' }}>
+                                    <button
+                                        onClick={triggerPaymentSuccess}
+                                        disabled={!isUploaded}
+                                        style={{
+                                            padding: '1.1rem 5rem',
+                                            borderRadius: '100px',
+                                            backgroundColor: !isUploaded ? '#CBD5E1' : '#F97316',
+                                            color: 'white',
+                                            border: 'none',
+                                            fontWeight: '800',
+                                            fontSize: '1.25rem',
+                                            cursor: !isUploaded ? 'not-allowed' : 'pointer',
+                                            boxShadow: !isUploaded ? 'none' : '0 10px 15px -3px rgba(249, 115, 22, 0.4)',
+                                            width: '100%'
+                                        }}
+                                    >
+                                        Pay
+                                    </button>
+
+                                    <button
+                                        onClick={handleDownloadReceipt}
+                                        style={{
+                                            padding: '0.85rem 3rem',
+                                            borderRadius: '100px',
+                                            backgroundColor: 'white',
+                                            color: '#F97316',
+                                            border: '1.5px solid #F97316',
+                                            fontWeight: '700',
+                                            fontSize: '1.1rem',
+                                            cursor: 'pointer',
+                                            boxShadow: '0 4px 10px rgba(249, 115, 22, 0.1)',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '8px',
+                                            width: '100%'
+                                        }}
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                            <polyline points="7 10 12 15 17 10"/>
+                                            <line x1="12" y1="15" x2="12" y2="3"/>
+                                        </svg>
+                                        Download Receipt
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
