@@ -60,22 +60,31 @@ const constrainDrag = (pos, node) => {
     };
 };
 
-// ─── fetchImageSafe ─────────────────────────────────────────────────────────
 const fetchImageSafe = async (url) => {
-    const bust = url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
     try {
-        const r = await fetch(bust, { mode: 'cors' });
-        if (!r.ok) throw 0;
-        return r.blob();
-    } catch {
+        const r = await fetch(url, { mode: 'cors' });
+        if (!r.ok) throw new Error(`Primary fetch failed: ${r.status}`);
+        return { blob: await r.blob() };
+    } catch (e) {
+        console.warn('Primary CORS fetch failed, trying wsrv proxy...', e);
         try {
-            const r2 = await fetch(`https://corsproxy.io/?url=${encodeURIComponent(url)}`);
-            if (!r2.ok) throw 0;
-            return r2.blob();
-        } catch {
-            const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
-            if (!r3.ok) throw new Error('all proxies failed');
-            return r3.blob();
+            // Wsrv acts as an edge caching CDN that reliably forwards images with permissive CORS headers.
+            const urlWithoutProtocol = url.replace(/(^\w+:|^)\/\//, '');
+            const proxy1Url = `https://wsrv.nl/?url=${encodeURIComponent(urlWithoutProtocol)}&default=${encodeURIComponent(url)}`;
+            const r2 = await fetch(proxy1Url);
+            if (!r2.ok) throw new Error(`Proxy 1 failed: ${r2.status}`);
+            return { blob: await r2.blob() };
+        } catch (e2) {
+            console.warn('Proxy 1 failed, trying proxy 2...', e2);
+            try {
+                const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+                if (!r3.ok) throw new Error(`Proxy 2 failed: ${r3.status}`);
+                return { blob: await r3.blob() };
+            } catch (e3) {
+                console.warn('All CORS proxies blocked. Falling back to tainted non-CORS image render.', e3);
+                // Return a directive to bypass fetch and just use raw URL (will taint the canvas export).
+                return { tainted: true, url };
+            }
         }
     }
 };
@@ -127,12 +136,20 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
     useEffect(() => {
         let alive = true, objUrl = null;
         setLoading(true);
-        fetchImageSafe(imageElem.url).then(blob => {
+        fetchImageSafe(imageElem.url).then(res => {
             if (!alive) return;
-            objUrl = URL.createObjectURL(blob);
             const img = new window.Image();
-            img.crossOrigin = 'anonymous';
-            img.src = objUrl;
+            
+            if (res.tainted) {
+                // Warning: Canvas export will fail with SecurityError if drawn!
+                img.crossOrigin = null; 
+                img.src = res.url;
+            } else {
+                objUrl = URL.createObjectURL(res.blob);
+                img.crossOrigin = 'anonymous';
+                img.src = objUrl;
+            }
+
             img.onload = () => {
                 if (!alive) return;
                 setTimeout(() => { if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; } }, 500);
@@ -165,15 +182,6 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         }
     }, [isSelected, image]);
 
-    if (!image) return (
-        <>
-            <Rect {...shapeProps} fill={loading ? '#F1F5F9' : '#FEE2E2'} stroke="#CBD5E1" strokeWidth={2} dash={[8, 6]} />
-            <KonvaText x={shapeProps.x} y={shapeProps.y + shapeProps.height / 2 - 10}
-                width={shapeProps.width} align="center"
-                text={loading ? 'Loading…' : '⚠ Failed'} fontSize={14} fill="#94A3B8" />
-        </>
-    );
-
     const crop = React.useMemo(() => {
         if (!image) return undefined;
         const width = shapeProps.width || 300;
@@ -191,6 +199,15 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         return { x: cropX, y: cropY, width: cropW, height: cropH };
     }, [image, shapeProps.width, shapeProps.height]);
 
+    if (!image) return (
+        <>
+            <Rect {...shapeProps} fill={loading ? '#F1F5F9' : '#FEE2E2'} stroke="#CBD5E1" strokeWidth={2} dash={[8, 6]} />
+            <KonvaText x={shapeProps.x} y={shapeProps.y + shapeProps.height / 2 - 10}
+                width={shapeProps.width} align="center"
+                text={loading ? 'Loading…' : '⚠ Failed'} fontSize={14} fill="#94A3B8" />
+        </>
+    );
+
     return (
         <>
             <KonvaImage ref={shapeRef} {...shapeProps} image={image} draggable crop={crop}
@@ -201,13 +218,13 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
                     const scaleY = node.scaleY();
-
+                    
                     node.scaleX(1);
                     node.scaleY(1);
-
+                    
                     const newW = Math.max(20, node.width() * scaleX);
                     const newH = Math.max(20, node.height() * scaleY);
-
+                    
                     node.width(newW);
                     node.height(newH);
 
@@ -453,7 +470,12 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 saveAs(new Blob([ab], { type: 'image/jpeg' }), `collage-${Date.now()}.jpg`);
                 addToast('Exported!', 'success');
             } catch (e) {
-                console.error(e); addToast('Export failed.', 'error');
+                console.error(e); 
+                if (e.name === 'SecurityError' || String(e).includes('Tainted')) {
+                    alert("Export Blocked: The collage contains secure photos that lack CORS permissions from CloudFront. The administrator must enable 'Access-Control-Allow-Origin: *' on the CDN to allow image exporting.");
+                } else {
+                    addToast('Export failed.', 'error');
+                }
             } finally { if (isMountedRef.current) setIsExporting(false); }
         }, 150);
     };
@@ -557,6 +579,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     scaleX={scale} scaleY={scale}
                     x={stagePos.x} y={stagePos.y}
                     draggable
+                    dragBoundFunc={pos => {
+                        const minX = 50 - CANVAS_WIDTH * scale;
+                        const maxX = availW - 50;
+                        const minY = 50 - CANVAS_HEIGHT * scale;
+                        const maxY = availH - 50;
+                        return { x: Math.max(minX, Math.min(pos.x, maxX)), y: Math.max(minY, Math.min(pos.y, maxY)) };
+                    }}
                     onDragStart={e => {
                         if (e.target !== e.target.getStage() && e.target.name() !== 'bg') {
                             e.cancelBubble = true;
@@ -589,7 +618,18 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                             });
                         } else {
                             setIsPanned(true);
-                            setStagePos(p => ({ x: p.x - e.evt.deltaX, y: p.y - e.evt.deltaY }));
+                            setStagePos(p => {
+                                const newX = p.x - e.evt.deltaX;
+                                const newY = p.y - e.evt.deltaY;
+                                const minX = 50 - CANVAS_WIDTH * scale;
+                                const maxX = availW - 50;
+                                const minY = 50 - CANVAS_HEIGHT * scale;
+                                const maxY = availH - 50;
+                                return {
+                                    x: Math.max(minX, Math.min(newX, maxX)),
+                                    y: Math.max(minY, Math.min(newY, maxY))
+                                };
+                            });
                         }
                     }}
                     onMouseDown={checkDeselect} onTouchStart={checkDeselect}
@@ -612,13 +652,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         )}
                     </Layer>
                 </Stage>
-
+                
                 {/* Tools Overlay */}
                 <div style={{ position: 'absolute', bottom: 16, right: 16, display: 'flex', gap: 8, zIndex: 10 }}>
                     <div style={{ background: 'rgba(255,255,255,.9)', backdropFilter: 'blur(8px)', padding: '4px', borderRadius: 8, boxShadow: '0 2px 12px rgba(0,0,0,.1)', display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <button onClick={() => handleZoom(1 / 1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomOut size={16} /></button>
+                        <button onClick={() => handleZoom(1/1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomOut size={16}/></button>
                         <span style={{ fontSize: '.7rem', fontWeight: 700, width: 42, textAlign: 'center', color: C.dim }}>{Math.round(scale * 100)}%</span>
-                        <button onClick={() => handleZoom(1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomIn size={16} /></button>
+                        <button onClick={() => handleZoom(1.2)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', color: C.dim }}><ZoomIn size={16}/></button>
                     </div>
                     {isPanned && (
                         <button onClick={() => setIsPanned(false)} style={{ background: 'white', border: 'none', padding: '0 12px', borderRadius: 8, boxShadow: '0 2px 12px rgba(0,0,0,.1)', fontSize: '.75rem', fontWeight: 700, color: C.text, cursor: 'pointer' }}>
