@@ -23,49 +23,49 @@ const SMTP_CONFIG = {
 const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePath) => {
     const transporter = nodemailer.createTransport(SMTP_CONFIG);
 
-    const attachments = [];
-    let qrHtml = '';
+    // const attachments = [];
+    // let qrHtml = '';
 
-    if (qrCodePath) {
-        attachments.push({
-            filename: 'qrcode.png',
-            path: qrCodePath,
-            cid: 'qrcode'
-        });
-        qrHtml = `
-            <!-- Digital Access Key Card -->
-            <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
-                <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
-                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
-                    <tr>
-                        <td align="center">
-                            <div style="background-color: #ffffff; padding: 15px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.1); border: 1px solid #FFEDD5; margin-bottom: 20px;">
-                                <img src="cid:qrcode" alt="Event QR Code" style="width: 200px; height: 200px; max-width: 100%; display: block;" />
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-                <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
-            </div>
-        `;
-    } else {
-        // Fallback placeholder if no QR path provided
-        qrHtml = `
-            <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
-                <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
-                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
-                    <tr>
-                        <td align="center">
-                            <div style="background-color: #F8FAFC; width: 200px; height: 200px; border-radius: 20px; border: 2px dashed #CBD5E1; margin-bottom: 20px; display: flex; align-items: center; justify-content: center;">
-                                 <span style="color: #94A3B8; font-size: 12px; font-weight: 600; text-align: center;">QR CODE READY</span>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-                <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
-            </div>
-        `;
-    }
+    // if (qrCodePath) {
+    //     attachments.push({
+    //         filename: 'qrcode.png',
+    //         path: qrCodePath,
+    //         cid: 'qrcode'
+    //     });
+    //     qrHtml = `
+    //         <!-- Digital Access Key Card -->
+    //         <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
+    //             <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
+    //             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    //                 <tr>
+    //                     <td align="center">
+    //                         <div style="background-color: #ffffff; padding: 15px; border-radius: 20px; display: inline-block; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.1); border: 1px solid #FFEDD5; margin-bottom: 20px;">
+    //                             <img src="cid:qrcode" alt="Event QR Code" style="width: 200px; height: 200px; max-width: 100%; display: block;" />
+    //                         </div>
+    //                     </td>
+    //                 </tr>
+    //             </table>
+    //             <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
+    //         </div>
+    //     `;
+    // } else {
+    //     // Fallback placeholder if no QR path provided
+    //     qrHtml = `
+    //         <div style="background-color: #FFF7ED; padding: 25px; border-radius: 16px; border-left: 6px solid #F97316; margin-bottom: 35px; text-align: center;">
+    //             <h3 style="margin-top: 0; color: #1E293B; font-size: 18px; font-weight: 800; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px;">DIGITAL ACCESS KEY</h3>
+    //             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    //                 <tr>
+    //                     <td align="center">
+    //                         <div style="background-color: #F8FAFC; width: 200px; height: 200px; border-radius: 20px; border: 2px dashed #CBD5E1; margin-bottom: 20px; display: flex; align-items: center; justify-content: center;">
+    //                              <span style="color: #94A3B8; font-size: 12px; font-weight: 600; text-align: center;">QR CODE READY</span>
+    //                         </div>
+    //                     </td>
+    //                 </tr>
+    //             </table>
+    //             <p style="margin: 0; font-size: 14px; color: #64748B; font-weight: 600;">Scan this at the entrance for instant check-in</p>
+    //         </div>
+    //     `;
+    // }
 
     const mailOptions = {
         from: `"Digital Nexus AI" <${SMTP_CONFIG.auth.user}>`,
@@ -124,9 +124,8 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
                             </ul>
                         </div>
 
-                        <!-- QR Code Section -->
-                        ${qrHtml}
-
+                        // <!-- QR Code Section -->
+                        
                         <!-- Call to Action -->
                         <div style="text-align: center; margin-top: 40px; margin-bottom: 40px;">
                             <p style="margin-bottom: 25px; font-size: 15px; color: #64748B; font-weight: 500;">
@@ -149,7 +148,7 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
             </body>
             </html>
         `,
-        attachments
+        // attachments
     };
 
     try {
@@ -170,13 +169,19 @@ const sendInvitation = async (to, subject, eventName, registrationUrl, qrCodePat
 const args = process.argv.slice(2);
 
 if (args.length < 4) {
-    console.error('Usage: node invitation_service.js <to> <subject> <event_name> <registration_url> [qr_code_path]');
+    console.error('Usage: node invitation_service.js <to_emails_csv> <subject> <event_name> <registration_url> [qr_code_path]');
     process.exit(1);
 }
 
-const [to, subject, eventName, registrationUrl, qrCodePath] = args;
+const [toCsv, subject, eventName, registrationUrl, qrCodePath] = args;
+const emailList = toCsv.split(',').map(e => e.trim()).filter(e => e);
 
 (async () => {
-    const success = await sendInvitation(to, subject, eventName, registrationUrl, qrCodePath);
-    process.exit(success ? 0 : 1);
+    let successCount = 0;
+    for (const email of emailList) {
+        console.log(`Sending to ${email}...`);
+        const success = await sendInvitation(email, subject, eventName, registrationUrl, qrCodePath);
+        if (success) successCount++;
+    }
+    process.exit(successCount > 0 ? 0 : 1);
 })();

@@ -52,60 +52,35 @@ class NotificationService:
         except Exception as e:
             logger.error(f"Error in organizer notification: {e}")
 
+
     @staticmethod
     def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
         try:
-            # 1. Generate unique registration URL with email pre-filled
-            registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}&email={email}"
-            logger.info(f"Generated Guest Invitation URL: {registration_url}")
-
-            # 2. Generate a personalized QR code for this guest
-            try:
-                # Create invites directory if it doesn't exist
-                invites_qr_dir = os.path.join(UPLOADS_DIR, "qrcodes", "invites")
-                os.makedirs(invites_qr_dir, exist_ok=True)
-
-                # Create a unique filename based on event and email hash to avoid collisions and reuse if sent again
-                email_hash = hashlib.md5(email.lower().strip().encode()).hexdigest()[:8]
-                personal_qr_filename = f"invite_{event_id}_{email_hash}.png"
-                personal_qr_path = os.path.join(invites_qr_dir, personal_qr_filename)
-
-                # Generate and save the QR code
-                img = qrcode.make(registration_url).convert('RGB')
-                img.save(personal_qr_path)
-                
-                # Use this personal QR code for the attachment
-                qr_to_attach = personal_qr_path
-                logger.info(f"Generated personalized QR code: {personal_qr_path}")
-            except Exception as qr_err:
-                logger.error(f"Failed to generate personal QR code: {qr_err}. Falling back to default.")
-                # Fallback to the generic event QR code if personal generation fails
-                if qr_code_path:
-                    relative_path = qr_code_path.lstrip('/').lstrip('\\')
-                    qr_to_attach = os.path.join(BASE_DIR, relative_path)
-                else:
-                    qr_to_attach = None
-
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
-            subject = f"You are invited to {event_name}"
+            subject = f"You're Invited: {event_name}"
+            # Construct the registration URL correctly
+            registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}"
             
             args = ["node", script_path, email, subject, event_name, registration_url]
-            if qr_to_attach and os.path.exists(qr_to_attach):
-                args.append(qr_to_attach)
-
+            if qr_code_path:
+                # Convert the slash-prefixed database path to a local absolute OS path
+                if qr_code_path.startswith('/'):
+                    abs_qr_path = os.path.join(BASE_DIR, qr_code_path.lstrip('/'))
+                else:
+                    abs_qr_path = qr_code_path
+                args.append(abs_qr_path)
+                
             result = subprocess.run(
                 args,
                 capture_output=True, text=True, encoding='utf-8'
             )
-            logger.info(f"Node.js invitation mailer stdout: {result.stdout.strip()}")
             if result.stderr.strip():
-                logger.error(f"Node.js invitation mailer stderr: {result.stderr.strip()}")
-            if result.returncode == 0:
-                logger.info(f"Guest invitation sent to {email}")
-            else:
-                logger.error(f"Failed to send guest invitation (exit {result.returncode}): {result.stderr}")
+                logger.error(f"Invitation mailer stderr: {result.stderr.strip()}")
+            logger.info(f"Invitation mailer stdout: {result.stdout.strip()}")
+            return result.returncode == 0
         except Exception as e:
-            logger.error(f"Error in guest invitation: {e}")
+            logger.error(f"Error sending invitation email: {e}")
+            return False
 
     @staticmethod
     def send_otp_email(email: str, otp: str):

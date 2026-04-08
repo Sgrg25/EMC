@@ -7,7 +7,7 @@ import FlipbookManager from './flipbook/FlipbookManager';
 import { useToast } from '../../../context/ToastContext';
 import { Layout, BookOpen } from 'lucide-react';
 import Footer from '../../layout/Footer';
-import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Edit2, Check, X, Sparkles, Image as ImageIcon, Loader2, ArrowLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 /**
@@ -36,6 +36,7 @@ const ClusterViewer = () => {
   const [showFlipbook, setShowFlipbook] = useState(false);
   const [allPhotos, setAllPhotos] = useState(null);
   const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const facesPerPage = 20;
 
@@ -194,70 +195,197 @@ const ClusterViewer = () => {
       flexDirection: 'column',
       position: 'relative'
     }}>
+      <style>{`
+        .cv-header {
+          padding: 1.5rem 2.5rem 1.5rem 12rem;
+        }
+        .cv-header-inner {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 1.5rem;
+        }
+        .cv-title-area {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+        }
+        .cv-actions-container {
+          display: flex;
+          align-items: center;
+          gap: 1.25rem;
+        }
+        .cv-stats-box {
+          align-items: flex-end;
+        }
+        .cv-btn-group {
+          display: flex;
+          gap: 0.75rem;
+        }
+        .cv-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+          gap: 1.5rem;
+          width: 100%;
+        }
+
+        .cv-title-wrapper {
+          display: flex;
+        }
+        .mobile-menu-toggle {
+          display: none;
+        }
+
+        @media (max-width: 1024px) {
+          .cv-header {
+            padding: 5rem 1.5rem 1.5rem 1.5rem !important; /* Pushes content down on mobile below floating back button */
+          }
+          .cv-header-inner {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0 !important;
+          }
+          .cv-title-wrapper {
+            width: 100%;
+            justify-content: center;
+          }
+          .cv-title-area {
+            justify-content: center !important;
+          }
+          .cv-title-area h1 {
+            font-size: 1.7rem !important;
+            text-align: center;
+          }
+          .mobile-menu-toggle {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            background: #FFF7ED;
+            color: #EA580C;
+            border: 1.5px solid #FED7AA;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 1.25rem;
+            transition: all 0.2s;
+          }
+          .cv-actions-container {
+            display: none !important;
+          }
+          .cv-actions-container.open {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.8rem !important;
+            margin-top: 1rem;
+            animation: fadeInDown 0.3s ease forwards;
+          }
+          .cv-stats-box {
+            align-items: center !important;
+          }
+          .cv-btn-group {
+            flex-direction: column !important;
+            gap: 0.6rem !important;
+          }
+          .cv-btn-group button {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 1rem !important;
+            padding: 0.9rem !important;
+          }
+          .cv-grid {
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
+            gap: 0.8rem !important;
+          }
+          .cv-main-padding {
+            padding: 1.5rem 1rem !important;
+            padding-bottom: 200px !important;
+          }
+        }
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+      
       {/* Ambient Background Glow */}
       <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '600px', background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.08) 0%, transparent 100%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 10 }}>
 
         {/* Header */}
-        <header style={{
-          padding: '1.5rem 2.5rem 1.5rem 12rem', // Increased left padding for global back button
+        <header className="cv-header" style={{
           borderBottom: '1.5px solid #FED7AA',
           backgroundColor: 'rgba(255, 255, 255, 0.9)',
           backdropFilter: 'blur(12px)',
           position: 'sticky', top: 0, zIndex: 50
         }}>
           <div style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                {isEditing ? (
-                  <form onSubmit={saveClusterName} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      autoFocus
-                      style={{
-                        background: 'white',
-                        border: '2px solid #F97316',
-                        color: '#1E293B',
-                        fontSize: '1.75rem',
-                        fontWeight: '900',
-                        padding: '0.5rem 1.25rem',
-                        borderRadius: '14px',
-                        outline: 'none',
-                        boxShadow: '0 0 0 4px rgba(249, 115, 22, 0.1)',
-                        minWidth: '350px',
-                        fontFamily: '"Outfit", sans-serif'
-                      }}
-                    />
-                    <button type="submit" style={{ background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', border: 'none', borderRadius: '12px', padding: '0.75rem', cursor: 'pointer', color: 'white', boxShadow: '0 4px 12px rgba(16, 185, 129, 0.2)' }}><Check size={24} strokeWidth={2.5} /></button>
-                    <button type="button" onClick={() => setIsEditing(false)} style={{ background: '#FFF7ED', border: '1.5px solid #FED7AA', borderRadius: '12px', padding: '0.75rem', cursor: 'pointer', color: '#EA580C' }}><X size={24} strokeWidth={2.5} /></button>
-                  </form>
-                ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <h1 style={{ fontSize: '2.25rem', fontWeight: '900', margin: 0, color: '#1E293B', letterSpacing: '-0.03em', fontFamily: '"Outfit", sans-serif' }}>
-                      {cluster?.cluster_name || "Unknown Identity"}
-                    </h1>
-                    <button
-                      onClick={() => setIsEditing(true)}
-                      style={{ background: '#FFF7ED', border: '1.5px solid #FED7AA', cursor: 'pointer', color: '#F97316', padding: '0.5rem', borderRadius: '10px', display: 'flex', alignItems: 'center', transition: 'all 0.2s' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#FFEDD5'; e.currentTarget.style.transform = 'scale(1.05)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#FFF7ED'; e.currentTarget.style.transform = 'scale(1)'; }}
-                    >
-                      <Edit2 size={20} strokeWidth={2.5} />
-                    </button>
-                  </div>
-                )}
+            <div className="cv-header-inner">
+              <div className="cv-title-wrapper">
+                <div className="cv-title-area">
+                  {isEditing ? (
+                    <form onSubmit={saveClusterName} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        autoFocus
+                        style={{
+                          background: 'white',
+                          border: '2px solid #F97316',
+                          color: '#1E293B',
+                          fontSize: '1.75rem',
+                          fontWeight: '900',
+                          padding: '0.5rem 1.25rem',
+                          borderRadius: '14px',
+                          outline: 'none',
+                          boxShadow: '0 0 0 4px rgba(249, 115, 22, 0.1)',
+                          minWidth: '350px',
+                          fontFamily: '"Outfit", sans-serif'
+                        }}
+                      />
+                      <button type="submit" style={{ background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', border: 'none', borderRadius: '12px', padding: '0.75rem', cursor: 'pointer', color: 'white', boxShadow: '0 4px 12px rgba(16, 185, 129, 0.2)' }}><Check size={24} strokeWidth={2.5} /></button>
+                      <button type="button" onClick={() => setIsEditing(false)} style={{ background: '#FFF7ED', border: '1.5px solid #FED7AA', borderRadius: '12px', padding: '0.75rem', cursor: 'pointer', color: '#EA580C' }}><X size={24} strokeWidth={2.5} /></button>
+                    </form>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <h1 style={{ fontSize: '2.25rem', fontWeight: '900', margin: 0, color: '#1E293B', letterSpacing: '-0.03em', fontFamily: '"Outfit", sans-serif' }}>
+                        {cluster?.cluster_name || "Unknown Identity"}
+                      </h1>
+                      <button
+                        onClick={() => setIsEditing(true)}
+                        style={{ background: '#FFF7ED', border: '1.5px solid #FED7AA', cursor: 'pointer', color: '#F97316', padding: '0.5rem', borderRadius: '10px', display: 'flex', alignItems: 'center', transition: 'all 0.2s' }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#FFEDD5'; e.currentTarget.style.transform = 'scale(1.05)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = '#FFF7ED'; e.currentTarget.style.transform = 'scale(1)'; }}
+                      >
+                        <Edit2 size={20} strokeWidth={2.5} />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                <div style={{ fontSize: '0.95rem', color: '#EA580C', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', background: '#FFF7ED', padding: '0.6rem 1.25rem', borderRadius: '16px', border: '1.2px solid #FED7AA' }}>
+              <button 
+                className="mobile-menu-toggle" 
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              >
+                {mobileMenuOpen ? 'Hide Tools' : 'Show Actions & Tools'}
+                {mobileMenuOpen ? <ChevronUp size={18} strokeWidth={3} /> : <ChevronDown size={18} strokeWidth={3} />}
+              </button>
+
+              <div className={`cv-actions-container ${mobileMenuOpen ? 'open' : ''}`}>
+                <div className="cv-stats-box" style={{ fontSize: '0.95rem', color: '#EA580C', display: 'flex', flexDirection: 'column', background: '#FFF7ED', padding: '0.6rem 1.25rem', borderRadius: '16px', border: '1.2px solid #FED7AA' }}>
                   <span style={{ fontWeight: '900', letterSpacing: '0.02em' }}>{totalFaces} ARCHIVED ASSETS</span>
                   <span style={{ fontSize: '0.75rem', fontWeight: '700', opacity: 0.8 }}>VECTOR: {clusterId.substring(0, 12).toUpperCase()}</span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <div className="cv-btn-group">
                   <button
                     onClick={() => openPremiumView('collage')}
                     disabled={isOpeningPremiumView}
@@ -336,14 +464,9 @@ const ClusterViewer = () => {
           </div>
         </header>
 
-        <div style={{ padding: '3.5rem 2rem', paddingBottom: '400px', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+        <div className="cv-main-padding" style={{ padding: '3.5rem 2rem', paddingBottom: '400px', maxWidth: '1400px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
           {/* Photos Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1.5rem',
-            width: '100%'
-          }}>
+          <div className="cv-grid">
             {faces.map(face => {
               const hasBbox = face.bbox && face.bbox.length === 4 && face.photo_width && face.photo_height;
               return (
