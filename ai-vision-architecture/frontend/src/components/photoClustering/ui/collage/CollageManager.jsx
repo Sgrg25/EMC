@@ -136,12 +136,20 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
     useEffect(() => {
         let alive = true, objUrl = null;
         setLoading(true);
-        fetchImageSafe(imageElem.url).then(blob => {
+        fetchImageSafe(imageElem.url).then(res => {
             if (!alive) return;
-            objUrl = URL.createObjectURL(blob);
             const img = new window.Image();
-            img.crossOrigin = 'anonymous';
-            img.src = objUrl;
+            
+            if (res.tainted) {
+                // Warning: Canvas export will fail with SecurityError if drawn!
+                img.crossOrigin = null; 
+                img.src = res.url;
+            } else {
+                objUrl = URL.createObjectURL(res.blob);
+                img.crossOrigin = 'anonymous';
+                img.src = objUrl;
+            }
+
             img.onload = () => {
                 if (!alive) return;
                 setTimeout(() => { if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; } }, 500);

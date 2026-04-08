@@ -7,7 +7,7 @@ import '../components/photoClustering/ui/ClusterViewer.css';
 import CinematicManager from '../components/photoClustering/ui/cinematic/CinematicManager';
 import CollageManager from '../components/photoClustering/ui/collage/CollageManager';
 import FlipbookManager from '../components/photoClustering/ui/flipbook/FlipbookManager';
-import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload, BookOpen } from 'lucide-react';
+import { LogOut, Edit2, Check, X, Sparkles, Image as ImageIcon, Camera, Download, Loader2, Play, Home, ChevronRight, User, Layout, ChevronLeft, Upload, BookOpen, ChevronUp, ChevronDown } from 'lucide-react';
 import '../landing.css';
 import AILoader from '../components/ui/AILoader';
 import JSZip from 'jszip';
@@ -49,6 +49,7 @@ const AttendeeDashboard = () => {
     const [allPhotos, setAllPhotos] = useState(null);
     const [isOpeningPremiumView, setIsOpeningPremiumView] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const facesPerPage = 50;
     const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
@@ -312,10 +313,10 @@ const AttendeeDashboard = () => {
             <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem', position: 'relative', zIndex: 10 }}>
 
                 {/* Profile Section */}
-                <div style={{ marginBottom: '3rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '2rem' }}>
-                        <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#f97316', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
+                <div className="ad-header" style={{ marginBottom: '3rem' }}>
+                    <div className="ad-header-inner">
+                        <div className="ad-title-area">
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#f97316', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }} className="ad-subtitle">
                                 <ImageIcon size={16} /> PERSONAL COLLECTION
                             </div>
                             {isEditing ? (
@@ -325,71 +326,60 @@ const AttendeeDashboard = () => {
                                         value={newName}
                                         onChange={(e) => setNewName(e.target.value)}
                                         autoFocus
-                                        style={{ fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none' }}
+                                        style={{ width: '100%', fontSize: '2.5rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none' }}
+                                        className="ad-input"
                                     />
-                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><Check size={20} /></button>
-                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer' }}><X size={20} /></button>
+                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><Check size={20} /></button>
+                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><X size={20} /></button>
                                 </form>
                             ) : (
-                                <h1 style={{ fontSize: '2.5rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '1rem', margin: 0 }}>
-                                    Welcome, {cluster?.cluster_name || 'Guest'}
-                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}><Edit2 size={20} /></button>
-                                </h1>
+                                <div className="ad-title-wrapper" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                                    <h1 className="ad-h1" style={{ fontSize: '2.5rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '1rem', margin: 0 }}>
+                                        Welcome, {cluster?.cluster_name || 'Guest'}
+                                        <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', flexShrink: 0, marginTop: '6px' }}><Edit2 size={20} /></button>
+                                    </h1>
+                                    <button 
+                                        className="mobile-menu-toggle"
+                                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>Actions</span>
+                                            {mobileMenuOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                        </div>
+                                    </button>
+                                </div>
                             )}
-                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
+                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '1rem' }} className="ad-desc">We found <strong>{totalFaces} photos</strong> of you from the event.</p>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-
+                        <div className={`ad-actions-container ${mobileMenuOpen ? 'mobile-open' : ''}`}>
                             <button
                                 onClick={() => openPremiumView('flipbook')}
                                 disabled={isOpeningPremiumView || faces.length === 0}
-                                style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                    padding: '0.75rem 1rem', background: '#F8FAFC', color: '#1E293B',
-                                    border: '1px solid #E2E8F0', borderRadius: '12px', fontWeight: '600',
-                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.95rem',
-                                    transition: 'all 0.2s',
-                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1
-                                }}
-                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
-                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
+                                className="ad-btn ad-btn-light"
                             >
                                 {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#f97316" /> : <BookOpen size={18} color="#f97316" />} 
                                 <span className="hide-on-mobile">{isOpeningPremiumView ? 'Loading' : 'Flipbook'}</span>
                             </button>
                             <button
                                 onClick={() => setShowMemories(true)}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: 'none',
-                                    background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    boxShadow: '0 4px 10px rgba(30, 41, 59, 0.2)'
-                                }}
+                                className="ad-btn ad-btn-dark"
                             >
-                                <Sparkles size={18} /> Cinematic Memories
+                                <Sparkles size={18} /> <span className="hide-on-mobile">Cinematic Memories</span>
                             </button>
                             <button
                                 onClick={() => setShowCollage(true)}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
-                                }}
+                                className="ad-btn ad-btn-outline"
                             >
-                                <Layout size={18} /> Create Collage
+                                <Layout size={18} /> <span className="hide-on-mobile">Create Collage</span>
                             </button>
                             <button
                                 onClick={handleDownloadAll}
                                 disabled={isDownloading || faces.length === 0}
-                                style={{
-                                    padding: '0.75rem 1.5rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem'
-                                }}
+                                className="ad-btn ad-btn-outline"
                             >
                                 {isDownloading ? <Loader2 size={18} className="spin-slow" /> : <Download size={18} />}
-                                Download All
+                                <span className="hide-on-mobile">Download All</span>
                             </button>
                         </div>
                     </div>
@@ -551,6 +541,94 @@ const AttendeeDashboard = () => {
             <style>{`
                  @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
                  .spin-slow { animation: spin-slow 2s linear infinite; }
+                 
+                 /* Responsive Header Styles */
+                 .ad-header-inner {
+                     display: flex;
+                     justify-content: space-between;
+                     align-items: flex-end;
+                     flex-wrap: wrap;
+                     gap: 2rem;
+                 }
+                 .ad-title-area {
+                     flex: 1;
+                 }
+                 .ad-btn {
+                     display: flex; alignItems: center; gap: 0.5rem;
+                     padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all 0.2s; box-sizing: border-box;
+                 }
+                 .ad-btn-light {
+                     background: #F8FAFC; color: #1E293B; border: 1px solid #E2E8F0;
+                 }
+                 .ad-btn-light:hover:not(:disabled) { background: #F1F5F9; }
+                 .ad-btn-dark {
+                     background: linear-gradient(135deg, #1E293B 0%, #334155 100%); color: white; border: none; box-shadow: 0 4px 10px rgba(30, 41, 59, 0.2);
+                 }
+                 .ad-btn-outline {
+                     background: white; color: #475569; border: 1px solid #E2E8F0;
+                 }
+                 .ad-actions-container {
+                     display: flex;
+                     gap: 0.75rem;
+                     flex-wrap: wrap;
+                     align-items: center;
+                 }
+                 .mobile-menu-toggle {
+                     display: none;
+                 }
+
+                 @media (max-width: 1024px) {
+                     .ad-header-inner {
+                         flex-direction: column;
+                         align-items: stretch;
+                         gap: 1rem;
+                     }
+                     .ad-title-wrapper {
+                         margin-top: 0.5rem;
+                     }
+                     .ad-h1 {
+                         font-size: 1.6rem !important;
+                     }
+                     .ad-input {
+                         font-size: 1.6rem !important;
+                     }
+                     .ad-subtitle {
+                         margin-top: 1.25rem;
+                     }
+                     .mobile-menu-toggle {
+                         display: flex;
+                         align-items: center;
+                         justify-content: center;
+                         background: #F1F5F9;
+                         border: 1px solid #E2E8F0;
+                         color: #475569;
+                         padding: 0.5rem 1rem;
+                         border-radius: 12px;
+                         cursor: pointer;
+                     }
+                     .ad-actions-container {
+                         display: none;
+                         flex-direction: column;
+                         width: 100%;
+                         background: white;
+                         border: 1px solid #E2E8F0;
+                         border-radius: 16px;
+                         padding: 1rem;
+                         box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+                         gap: 0.5rem;
+                     }
+                     .ad-actions-container.mobile-open {
+                         display: flex;
+                     }
+                     .ad-actions-container.mobile-open .ad-btn {
+                         width: 100%;
+                         padding: 1rem;
+                         justify-content: center;
+                     }
+                     .hide-on-mobile {
+                         display: inline;
+                     }
+                 }
             `}</style>
         </div>
     );
