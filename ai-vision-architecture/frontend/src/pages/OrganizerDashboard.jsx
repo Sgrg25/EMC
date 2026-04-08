@@ -616,6 +616,8 @@ const OrganizerDashboard = () => {
         </div>
     );
 
+    const isUploadLocked = ['processing', 'completed'].includes(trainingMetrics.event_status);
+
     const SettingsSection = () => (
         <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
             <h3 style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1E293B', marginBottom: '0.75rem' }}>Quick Actions</h3>
@@ -623,7 +625,11 @@ const OrganizerDashboard = () => {
                 <button onClick={handleDownload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#EEF2FF', border: '1px solid #C7D2FE', borderRadius: '8px', color: '#4F46E5', cursor: 'pointer', textAlign: 'left' }}>
                     <Download size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '600' }}>Download All Photos</span>
                 </button>
-                <button onClick={handleQuickUpload} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#475569', cursor: 'pointer', textAlign: 'left' }}>
+                <button
+                    onClick={isUploadLocked ? undefined : handleQuickUpload}
+                    disabled={isUploadLocked}
+                    title={isUploadLocked ? 'Uploads are locked while processing or completed' : ''}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', padding: '0.6rem', background: isUploadLocked ? '#F1F5F9' : '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', color: isUploadLocked ? '#94A3B8' : '#475569', cursor: isUploadLocked ? 'not-allowed' : 'pointer', textAlign: 'left', opacity: isUploadLocked ? 0.6 : 1 }}>
                     <Upload size={16} /> <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>Quick Upload</span>
                 </button>
                 <div style={{ height: '1px', background: '#E2E8F0', margin: '0.25rem 0' }} />
@@ -736,18 +742,63 @@ const OrganizerDashboard = () => {
                             <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Review and manage all identified guest clusters and photo groups.</div>
                         </div>
                     </motion.button>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleQuickUpload} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><UploadCloud size={20} color="#F97316" /></div>
+                    <motion.button
+                        whileTap={isUploadLocked ? {} : { scale: 0.96 }}
+                        whileHover={isUploadLocked ? {} : { y: -3 }}
+                        onClick={isUploadLocked ? undefined : handleQuickUpload}
+                        disabled={isUploadLocked}
+                        title={isUploadLocked ? 'Uploads are locked while the event is processing or completed' : ''}
+                        style={{
+                            background: isUploadLocked ? '#F8FAFC' : '#FFF7ED',
+                            border: 'none',
+                            borderLeft: `6px solid ${isUploadLocked ? '#CBD5E1' : '#F97316'}`,
+                            borderRadius: '16px', padding: '1.4rem', textAlign: 'left',
+                            cursor: isUploadLocked ? 'not-allowed' : 'pointer',
+                            display: 'flex', flexDirection: 'column', gap: '0.7rem',
+                            minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+                            opacity: isUploadLocked ? 0.55 : 1,
+                            position: 'relative', overflow: 'hidden'
+                        }}
+                    >
+                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: isUploadLocked ? '#F1F5F9' : 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <UploadCloud size={20} color={isUploadLocked ? '#94A3B8' : '#F97316'} />
+                        </div>
                         <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Upload Photos</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Add new photos to the event pool for AI processing.</div>
+                            <div style={{ fontSize: '1rem', fontWeight: '700', color: isUploadLocked ? '#94A3B8' : '#1E293B', marginBottom: '0.2rem' }}>Upload Photos</div>
+                            <div style={{ fontSize: '0.76rem', color: '#94A3B8', lineHeight: 1.4 }}>
+                                {isUploadLocked
+                                    ? (trainingMetrics.event_status === 'processing' ? '🔒 Locked — AI processing in progress.' : '🔒 Locked — Event processing is complete.')
+                                    : 'Add new photos to the event pool for AI processing.'}
+                            </div>
                         </div>
                     </motion.button>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={() => setShowShareModal(true)} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mail size={20} color="#F97316" /></div>
+                    <motion.button
+                        whileTap={isUploadLocked ? {} : { scale: 0.96 }}
+                        whileHover={isUploadLocked ? {} : { y: -3 }}
+                        onClick={isUploadLocked ? undefined : () => setShowShareModal(true)}
+                        disabled={isUploadLocked}
+                        title={isUploadLocked ? 'Invitations are locked while the event is processing or completed' : ''}
+                        style={{
+                            background: isUploadLocked ? '#F8FAFC' : '#FFF7ED',
+                            border: 'none',
+                            borderLeft: `6px solid ${isUploadLocked ? '#CBD5E1' : '#F97316'}`,
+                            borderRadius: '16px', padding: '1.4rem', textAlign: 'left',
+                            cursor: isUploadLocked ? 'not-allowed' : 'pointer',
+                            display: 'flex', flexDirection: 'column', gap: '0.7rem',
+                            minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+                            opacity: isUploadLocked ? 0.55 : 1,
+                        }}
+                    >
+                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: isUploadLocked ? '#F1F5F9' : 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <Mail size={20} color={isUploadLocked ? '#94A3B8' : '#F97316'} />
+                        </div>
                         <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Invite Guests</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Send personalized registration links to your guest list.</div>
+                            <div style={{ fontSize: '1rem', fontWeight: '700', color: isUploadLocked ? '#94A3B8' : '#1E293B', marginBottom: '0.2rem' }}>Invite Guests</div>
+                            <div style={{ fontSize: '0.76rem', color: '#94A3B8', lineHeight: 1.4 }}>
+                                {isUploadLocked
+                                    ? (trainingMetrics.event_status === 'processing' ? '🔒 Locked — AI processing in progress.' : '🔒 Locked — Event processing is complete.')
+                                    : 'Send personalized registration links to your guest list.'}
+                            </div>
                         </div>
                     </motion.button>
                 </div>
