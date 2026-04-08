@@ -137,7 +137,7 @@ const FaceThumbnail = ({ face, onClick, style, className }) => {
         overflow: 'hidden'
       }}
       onClick={onClick ? () => onClick(face) : undefined}
-      title={`Confidence: ${Math.round(face.confidence * 100)}%`}
+      title={`Confidence: ${Math.round(face.confidence > 1 ? face.confidence : face.confidence * 100)}%`}
       onContextMenu={(e) => {
         e.preventDefault();
         setShowDebug(!showDebug);

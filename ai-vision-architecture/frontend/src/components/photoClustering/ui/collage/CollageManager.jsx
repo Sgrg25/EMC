@@ -552,6 +552,29 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
             color: TOKENS.colors.text,
             overflow: 'hidden'
         }}>
+            <style>{`
+                @media (max-width: 640px) {
+                    .collage-sidebar {
+                        width: 100% !important;
+                        height: auto !important;
+                        max-height: 38vh !important;
+                        border-right: none !important;
+                        border-top: 1px solid #E2E8F0 !important;
+                        flex-direction: row !important;
+                        flex-wrap: nowrap !important;
+                        overflow-x: auto !important;
+                        overflow-y: hidden !important;
+                        gap: 1rem !important;
+                        padding: 0.75rem 1rem !important;
+                    }
+                    .collage-sidebar-section { min-width: 160px; }
+                    .collage-sidebar-hide { display: none !important; }
+                    .collage-editor-main { flex-direction: column-reverse !important; }
+                    .collage-header-title { display: none !important; }
+                    .collage-header-divider { display: none !important; }
+                    .collage-export-label { display: none !important; }
+                }
+            `}</style>
             {/* Header */}
             <header style={{
                 padding: '1rem',
@@ -578,7 +601,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                     >
                         <ArrowLeft size={18} /> {backLabel}
                     </button>
-                    <div style={{ width: '1px', height: '24px', background: TOKENS.colors.border }} />
+                    <div className="collage-header-divider" style={{ width: '1px', height: '24px', background: TOKENS.colors.border }} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                         <div style={{
                             width: '32px', height: '32px', borderRadius: '8px',
@@ -587,7 +610,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                         }}>
                             <Layers size={18} />
                         </div>
-                        <h2 style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0, color: TOKENS.colors.text }}>Interactive Canvas Editor</h2>
+                        <h2 className="collage-header-title" style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0, color: TOKENS.colors.text }}>Interactive Canvas Editor</h2>
                     </div>
                 </div>
 
@@ -604,23 +627,23 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                         }}
                     >
                         {isExporting ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
-                        {isExporting ? 'Exporting HD...' : 'Export High-Res JPG'}
+                        <span className="collage-export-label">{isExporting ? 'Exporting HD...' : 'Export HD JPG'}</span>
                     </button>
                 </div>
             </header>
 
             {/* Main Editor Content */}
-            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+            <div className="collage-editor-main" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
                 {/* Left Sidebar Toolbar */}
-                <div style={{
+                <div className="collage-sidebar" style={{
                     width: '300px', background: TOKENS.colors.surface, borderRight: `1px solid ${TOKENS.colors.border}`,
                     padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2rem',
                     zIndex: 20, flexShrink: 0
                 }}>
                     
                     {/* Object Controls Tools */}
-                    <div>
+                    <div className="collage-sidebar-section">
                         <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700' }}>Active Photo Tools</h3>
                         
                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -662,7 +685,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                     <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
                     
                     {/* Auto Layout Setters */}
-                    <div>
+                    <div className="collage-sidebar-section">
                         <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700' }}>Auto-Grid Layouts</h3>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                             <button className="layout-btn" onClick={() => handleAutoLayoutSelected('grid2')} style={layoutBtnStyle}>
@@ -692,7 +715,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                     <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
 
                     {/* Design Templates */}
-                    <div>
+                    <div className="collage-sidebar-section collage-sidebar-hide">
                         <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                             <Palette size={14} /> Design Templates
                         </h3>
@@ -714,7 +737,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = "Back" }) => 
                     <hr style={{ border: 'none', borderTop: `1px solid ${TOKENS.colors.border}` }} />
 
                     {/* Cluster Photos */}
-                    <div>
+                    <div className="collage-sidebar-section">
                         <h3 style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700' }}>Cluster Photos ({images.length}/{availablePhotos.length})</h3>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
                             {availablePhotos.map(photo => {

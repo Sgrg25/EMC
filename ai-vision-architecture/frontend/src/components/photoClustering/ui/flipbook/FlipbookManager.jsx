@@ -686,11 +686,20 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     return (
         <div style={{
             position: 'fixed', inset: 0, zIndex: 2000,
-            background: '#020617', // Deeper base background
+            background: '#020617',
             display: 'flex', flexDirection: 'column',
             fontFamily: '"Inter", -apple-system, sans-serif',
             color: 'white', overflow: 'hidden',
         }}>
+            <style>{`
+                @media (max-width: 480px) {
+                    .flipbook-back-label { display: none !important; }
+                    .flipbook-progress-bar { display: none !important; }
+                    .flipbook-nav-btn { width: 38px !important; height: 38px !important; }
+                    .flipbook-nav-prev { left: 6px !important; }
+                    .flipbook-nav-next { right: 6px !important; }
+                }
+            `}</style>
             
             {/* Cinematic background ambiance */}
             <div style={{
@@ -723,12 +732,12 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                         onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
                         onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
                     >
-                        <ArrowLeft size={15} /> {backLabel}
+                        <ArrowLeft size={15} /> <span className="flipbook-back-label">{backLabel}</span>
                     </button>
                 </div>
 
                 {/* Progress */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, justifyContent: 'center' }}>
+                <div className="flipbook-progress-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, justifyContent: 'center' }}>
                     <span style={{
                         fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)',
                         fontWeight: '500', fontVariantNumeric: 'tabular-nums',
@@ -893,6 +902,7 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                     onClick={goPrev}
                     disabled={currentPage === 0}
                     aria-label="Previous page"
+                    className="flipbook-nav-btn flipbook-nav-prev"
                     style={{
                         position: 'absolute', left: 'clamp(1rem, 3vw, 3rem)',
                         top: '50%', transform: 'translateY(-50%)',
@@ -932,6 +942,7 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                     onClick={goNext}
                     disabled={currentPage >= totalPages - 1}
                     aria-label="Next page"
+                    className="flipbook-nav-btn flipbook-nav-next"
                     style={{
                         position: 'absolute', right: 'clamp(1rem, 3vw, 3rem)',
                         top: '50%', transform: 'translateY(-50%)',

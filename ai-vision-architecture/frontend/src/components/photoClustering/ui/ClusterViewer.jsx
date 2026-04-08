@@ -393,7 +393,7 @@ const ClusterViewer = () => {
                     display: 'flex', justifyContent: 'flex-end',
                     letterSpacing: '0.05em'
                   }}>
-                    MATCH: {Math.round(face.confidence * 100)}%
+                    MATCH: {Math.round(face.confidence > 1 ? face.confidence : face.confidence * 100)}%
                   </div>
                 </motion.div>
               );
@@ -515,7 +515,7 @@ const ClusterViewer = () => {
 
             {/* Modal Footer Info */}
             <div style={{ position: 'fixed', bottom: '2rem', left: '50%', transform: 'translateX(-50%)', background: 'rgba(234, 88, 12, 0.9)', padding: '0.75rem 2rem', borderRadius: '100px', color: 'white', fontWeight: '900', fontSize: '0.9rem', letterSpacing: '0.1em', backdropFilter: 'blur(8px)', boxShadow: '0 20px 40px -10px rgba(0,0,0,0.5)', zIndex: 110 }}>
-              SYNCHRONIZED ASSET | MATCH CONFIDENCE: {Math.round(selectedFace.confidence * 100)}%
+              SYNCHRONIZED ASSET | MATCH CONFIDENCE: {Math.round(selectedFace.confidence > 1 ? selectedFace.confidence : selectedFace.confidence * 100)}%
             </div>
           </div>
         </div>
@@ -525,19 +525,21 @@ const ClusterViewer = () => {
       {showMemories && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.85)', zIndex: 100,
+          background: 'rgba(0, 0, 0, 0.92)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           backdropFilter: 'blur(8px)',
-          padding: '2rem'
+          padding: 'clamp(0px, 2vw, 2rem)'
         }} onClick={() => setShowMemories(false)}>
           <div
             style={{
               position: 'relative',
               width: '100%',
-              maxWidth: '1000px',
-              aspectRatio: '16/9',
+              maxWidth: 'min(1000px, 100vw)',
+              /* On small screens: fill the full viewport height minus safe areas */
+              height: 'min(calc(100vw * 9 / 16), calc(100dvh - 32px))',
+              maxHeight: '90dvh',
               background: '#000',
-              borderRadius: '16px',
+              borderRadius: 'clamp(0px, 2vw, 16px)',
               overflow: 'hidden',
               boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
             }}

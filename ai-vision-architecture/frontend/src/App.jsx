@@ -54,7 +54,44 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
 
   return (
     <div className="app">
-
+      {/* Restored Global Back Button without dark background wrapper */}
+      {showBackButton && (
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          zIndex: 9999,
+          pointerEvents: 'none',
+          padding: '1.25rem 2rem'
+        }}>
+          <motion.button
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => navigate(-1)}
+            style={{
+              padding: '0.45rem 1rem',
+              borderRadius: '8px',
+              backgroundColor: '#F97316',
+              color: 'white',
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(249, 115, 22, 0.25)',
+              cursor: 'pointer',
+              fontSize: '0.85rem',
+              fontWeight: '700',
+              transition: 'all 0.2s',
+              pointerEvents: 'auto'
+            }}
+            title="Go Back"
+          >
+            <ArrowLeft size={16} style={{ marginRight: '6px' }} /> Back
+          </motion.button>
+        </div>
+      )}
 
       {/* {showNavbar && <Navbar />} */}
       <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ 
