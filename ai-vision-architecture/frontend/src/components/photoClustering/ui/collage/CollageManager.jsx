@@ -3,15 +3,12 @@ import { Stage, Layer, Image as KonvaImage, Transformer, Rect, Text as KonvaText
 import {
     Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
-    Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette, Image as ImageIcon
+    Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
-
-// Optional: Fallback Toast Context if not provided by user's environment
-const useToast = () => {
-    return { addToast: (msg) => console.log('Toast:', msg) };
-};
+import { useToast } from '../../../../context/ToastContext';
+import COLLAGE_TEMPLATES from './collageTemplates';
 
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1080;
@@ -28,34 +25,23 @@ const TOKENS = {
     }
 };
 
-// ---------------------------------------------------------------------------
-// Embedded Templates to ensure standalone execution
-// ---------------------------------------------------------------------------
-const COLLAGE_TEMPLATES = [
-    {
-        id: 't1', name: 'Polaroid Pair', width: 1080, height: 1080, layers: [
-            { type: 'image', x: 140, y: 140, width: 350, height: 420 },
-            { type: 'image', x: 590, y: 300, width: 350, height: 420 },
-            { type: 'text', x: 340, y: 850, text: 'Our Memories', fontSize: 60 }
-        ]
-    },
-    {
-        id: 't2', name: 'Classic Trio', width: 1080, height: 1080, layers: [
-            { type: 'image', x: 50, y: 50, width: 465, height: 980 },
-            { type: 'image', x: 565, y: 50, width: 465, height: 465 },
-            { type: 'image', x: 565, y: 565, width: 465, height: 465 }
-        ]
-    }
-];
+const constrainDragBox = (pos, node) => {
+    if (!node) return pos;
+    const stage = node.getStage();
+    const scale = stage ? stage.scaleX() : 1;
+    const MIN_VISIBLE = 50 * scale;
 
-// ---------------------------------------------------------------------------
-// Boundary Clamping (Fixes images going out of view)
-// ---------------------------------------------------------------------------
-const clampPosition = (x, y, w, h) => {
-    const minVis = 100; // At least 100px of the image must remain visible on canvas
+    const bw = node.width() * Math.abs(node.scaleX()) * scale;
+    const bh = node.height() * Math.abs(node.scaleY()) * scale;
+
+    const maxX = CANVAS_WIDTH * scale - MIN_VISIBLE;
+    const minX = -bw + MIN_VISIBLE;
+    const maxY = CANVAS_HEIGHT * scale - MIN_VISIBLE;
+    const minY = -bh + MIN_VISIBLE;
+
     return {
-        x: Math.max(-w + minVis, Math.min(x, CANVAS_WIDTH - minVis)),
-        y: Math.max(-h + minVis, Math.min(y, CANVAS_HEIGHT - minVis))
+        x: Math.max(minX, Math.min(pos.x, maxX)),
+        y: Math.max(minY, Math.min(pos.y, maxY)),
     };
 };
 
@@ -128,7 +114,7 @@ const TemplatePreview = ({ template, onClick, isActive }) => {
 };
 
 // ---------------------------------------------------------------------------
-// fetchImageSafe
+// fetchImageSafe — CORS-safe image fetcher with two proxy fallbacks
 // ---------------------------------------------------------------------------
 const fetchImageSafe = async (imageUrl) => {
     const cacheBustedUrl = imageUrl.includes('?')
@@ -154,6 +140,14 @@ const fetchImageSafe = async (imageUrl) => {
 
 // ---------------------------------------------------------------------------
 // URLImage
+// Fixes applied:
+//   • shapePropsRef + onChangeRef  → stale-closure bug
+//   • objectUrl at effect scope    → reliable cleanup
+//   • crossOrigin = "anonymous"    → prevents canvas taint on export
+//   • Delayed revoke (500 ms)      → Konva/GPU has time to copy texture
+//   • onLoaded callback            → parent tracks all-images-ready
+//   • origWidth / origHeight       → crop reset restores correct size
+//   • isLoading wired to UI        → user sees placeholder while fetching
 // ---------------------------------------------------------------------------
 const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoaded }) => {
     const shapeRef = useRef();
@@ -161,6 +155,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
     const [image, setImage] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
+    // Always-current refs — avoid stale closure inside async callbacks
     const shapePropsRef = useRef(shapeProps);
     useEffect(() => { shapePropsRef.current = shapeProps; });
 
@@ -172,7 +167,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
 
     useEffect(() => {
         let isMounted = true;
-        let objectUrl = null;
+        let objectUrl = null;   // ← effect-scope so cleanup always reaches it
 
         const loadImg = async () => {
             setIsLoading(true);
@@ -183,12 +178,13 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                 objectUrl = window.URL.createObjectURL(blob);
 
                 const img = new window.Image();
-                img.crossOrigin = 'anonymous';
+                img.crossOrigin = 'anonymous'; // ← prevent canvas taint
                 img.src = objectUrl;
 
                 img.onload = () => {
                     if (!isMounted) return;
 
+                    // Delay revoke so Konva/GPU has time to copy the texture
                     setTimeout(() => {
                         if (objectUrl) window.URL.revokeObjectURL(objectUrl);
                         objectUrl = null;
@@ -198,6 +194,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                     setIsLoading(false);
                     onLoadedRef.current?.(imageElem.id);
 
+                    // First-time load: fit image inside its slot & store originals
                     const sp = shapePropsRef.current;
                     if (!sp.naturalWidth) {
                         const nW = img.naturalWidth || 1;
@@ -216,20 +213,17 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                             fitW = containerH * imgRatio;
                         }
 
-                        const rawX = (sp.x || 0) + (containerW - fitW) / 2;
-                        const rawY = (sp.y || 0) + (containerH - fitH) / 2;
-
-                        // Clamp initial placement
-                        const { x, y } = clampPosition(rawX, rawY, fitW, fitH);
+                        const xOffset = (containerW - fitW) / 2;
+                        const yOffset = (containerH - fitH) / 2;
 
                         onChangeRef.current({
                             ...sp,
                             naturalWidth: nW,
                             naturalHeight: nH,
-                            origWidth: Math.max(50, fitW),
-                            origHeight: Math.max(50, fitH),
-                            x,
-                            y,
+                            origWidth: Math.max(50, fitW),  // ← for crop reset
+                            origHeight: Math.max(50, fitH),  // ← for crop reset
+                            x: (sp.x || 0) + xOffset,
+                            y: (sp.y || 0) + yOffset,
                             width: Math.max(50, fitW),
                             height: Math.max(50, fitH),
                         });
@@ -249,6 +243,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
 
         return () => {
             isMounted = false;
+            // Revoke immediately on unmount if timeout hasn't fired yet
             if (objectUrl) {
                 window.URL.revokeObjectURL(objectUrl);
                 objectUrl = null;
@@ -263,6 +258,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         }
     }, [isSelected, image]);
 
+    // Placeholder while loading
     if (!image) {
         return (
             <>
@@ -295,39 +291,30 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                 {...shapeProps}
                 image={image}
                 draggable
+                dragBoundFunc={(pos) => constrainDragBox(pos, shapeRef.current)}
                 onDragEnd={e => {
-                    // BOUNDARY FIX: Clamp after dragging
-                    const node = e.target;
-                    const w = Math.max(5, node.width() * node.scaleX());
-                    const h = Math.max(5, node.height() * node.scaleY());
-                    const { x, y } = clampPosition(node.x(), node.y(), w, h);
-
-                    node.position({ x, y });
-                    node.getLayer().batchDraw();
-
-                    onChange({ ...shapeProps, x, y });
+                    onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() });
                 }}
                 onTransformEnd={() => {
-                    // BOUNDARY FIX: Clamp after resizing/rotating
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
                     const scaleY = node.scaleY();
                     node.scaleX(1);
                     node.scaleY(1);
-
+                    
                     const newW = Math.max(5, node.width() * scaleX);
                     const newH = Math.max(5, node.height() * scaleY);
-                    const { x, y } = clampPosition(node.x(), node.y(), newW, newH);
-
-                    node.position({ x, y });
-                    node.width(newW);
-                    node.height(newH);
-                    node.getLayer().batchDraw();
+                    
+                    const MIN_VISIBLE = 50;
+                    const maxX = CANVAS_WIDTH - MIN_VISIBLE;
+                    const minX = -newW + MIN_VISIBLE;
+                    const maxY = CANVAS_HEIGHT - MIN_VISIBLE;
+                    const minY = -newH + MIN_VISIBLE;
 
                     onChange({
                         ...shapeProps,
-                        x,
-                        y,
+                        x: Math.max(minX, Math.min(node.x(), maxX)),
+                        y: Math.max(minY, Math.min(node.y(), maxY)),
                         rotation: node.rotation(),
                         width: newW,
                         height: newH,
@@ -348,7 +335,8 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
 };
 
 // ---------------------------------------------------------------------------
-// URLText
+// URLText  (NEW)
+// Text layers now get a Transformer so users can select, move, and resize them
 // ---------------------------------------------------------------------------
 const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
     const shapeRef = useRef();
@@ -375,37 +363,28 @@ const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
                 align={shapeProps.align || 'left'}
                 rotation={shapeProps.rotation || 0}
                 draggable
+                dragBoundFunc={(pos) => constrainDragBox(pos, shapeRef.current)}
                 onClick={onSelect}
                 onTap={onSelect}
-                onDragEnd={e => {
-                    const node = e.target;
-                    const w = node.width() * node.scaleX();
-                    const h = node.height() * node.scaleY();
-                    const { x, y } = clampPosition(node.x(), node.y(), w, h);
-
-                    node.position({ x, y });
-                    node.getLayer().batchDraw();
-
-                    onChange({ ...shapeProps, x, y });
-                }}
+                onDragEnd={e => onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() })}
                 onTransformEnd={() => {
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
-                    const scaleY = node.scaleY();
                     node.scaleX(1);
                     node.scaleY(1);
-
+                    
                     const newW = Math.max(40, (shapeProps.width || 200) * scaleX);
-                    const newH = node.height() * scaleY; // text height is auto, just for bounds
-                    const { x, y } = clampPosition(node.x(), node.y(), newW, newH);
-
-                    node.position({ x, y });
-                    node.getLayer().batchDraw();
+                    const newH = node.height() * scaleX;
+                    const MIN_VISIBLE = 50;
+                    const maxX = CANVAS_WIDTH - MIN_VISIBLE;
+                    const minX = -newW + MIN_VISIBLE;
+                    const maxY = CANVAS_HEIGHT - MIN_VISIBLE;
+                    const minY = -newH + MIN_VISIBLE;
 
                     onChange({
                         ...shapeProps,
-                        x,
-                        y,
+                        x: Math.max(minX, Math.min(node.x(), maxX)),
+                        y: Math.max(minY, Math.min(node.y(), maxY)),
                         rotation: node.rotation(),
                         width: newW,
                     });
@@ -435,16 +414,19 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     const [scale, setScale] = useState(0.5);
     const [gap, setGap] = useState(20);
     const [activeLayoutCols, setActiveLayoutCols] = useState(null);
-    const [loadedIds, setLoadedIds] = useState(new Set());
+    const [loadedIds, setLoadedIds] = useState(new Set()); // ← tracks loaded images
 
     const stageRef = useRef(null);
     const containerRef = useRef(null);
-    const isMountedRef = useRef(true);
+    const isMountedRef = useRef(true); // ← guard for async callbacks after unmount
 
     const { addToast } = useToast();
 
     useEffect(() => () => { isMountedRef.current = false; }, []);
 
+    // -----------------------------------------------------------------------
+    // Derived: are all non-text images loaded?
+    // -----------------------------------------------------------------------
     const allLoaded = images
         .filter(i => i.type !== 'text' && i.url)
         .every(i => loadedIds.has(i.id));
@@ -453,9 +435,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setLoadedIds(prev => new Set([...prev, id]));
     }, []);
 
-    // Helper: Do we have any photos selected?
-    const hasSelectedPhotos = images.filter(i => i.type !== 'text').length > 0;
-
+    // -----------------------------------------------------------------------
+    // Grid layout (pure)
+    // -----------------------------------------------------------------------
     const applyGridLayout = useCallback((cols, gapSize, currentImages) => {
         if (currentImages.length === 0) return currentImages;
         const totalGapX = (cols + 1) * gapSize;
@@ -481,15 +463,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 }
             }
 
-            const rawX = gapSize + col * (widthPerCell + gapSize) + (widthPerCell - drawW) / 2;
-            const rawY = gapSize + row * (heightPerCell + gapSize) + (heightPerCell - drawH) / 2;
-
-            const { x, y } = clampPosition(rawX, rawY, Math.max(10, drawW), Math.max(10, drawH));
+            const xOffset = (widthPerCell - drawW) / 2;
+            const yOffset = (heightPerCell - drawH) / 2;
 
             return {
                 ...img,
-                x,
-                y,
+                x: gapSize + col * (widthPerCell + gapSize) + xOffset,
+                y: gapSize + row * (heightPerCell + gapSize) + yOffset,
                 width: Math.max(10, drawW),
                 height: Math.max(10, drawH),
                 rotation: 0,
@@ -504,16 +484,12 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setSelectedId(null);
     };
 
+    // -----------------------------------------------------------------------
+    // Load initial photos — deduplicated by URL
+    // -----------------------------------------------------------------------
     useEffect(() => {
-        // Fallback dummy images for testing if initialPhotos is empty
-        const fallbackPhotos = initialPhotos.length ? initialPhotos : [
-            'https://images.unsplash.com/photo-1506744626753-dba37c259d1b?auto=format&fit=crop&w=400&q=80',
-            'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=400&q=80',
-            'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=400&q=80'
-        ];
-
         const seen = new Set();
-        const deduped = fallbackPhotos
+        const deduped = initialPhotos
             .filter(Boolean)
             .map(url => ({
                 id: uuidv4(),
@@ -528,6 +504,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setImages([]);
     }, [initialPhotos]);
 
+    // -----------------------------------------------------------------------
+    // Fit canvas scale to container — clamped to prevent near-zero scale
+    // -----------------------------------------------------------------------
     useEffect(() => {
         const resize = () => {
             if (!containerRef.current) return;
@@ -540,10 +519,16 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         return () => window.removeEventListener('resize', resize);
     }, []);
 
+    // -----------------------------------------------------------------------
+    // Deselect when clicking empty stage area
+    // -----------------------------------------------------------------------
     const checkDeselect = (e) => {
         if (e.target === e.target.getStage()) setSelectedId(null);
     };
 
+    // -----------------------------------------------------------------------
+    // Keyboard delete — guarded against text input focus
+    // -----------------------------------------------------------------------
     useEffect(() => {
         const onKey = (e) => {
             const tag = document.activeElement?.tagName;
@@ -557,6 +542,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         return () => window.removeEventListener('keydown', onKey);
     }, [selectedId]);
 
+    // -----------------------------------------------------------------------
+    // Layer manipulation
+    // -----------------------------------------------------------------------
     const bringToFront = () => {
         if (!selectedId) return;
         setImages(prev => {
@@ -589,6 +577,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setSelectedId(null);
     };
 
+    // -----------------------------------------------------------------------
+    // Toggle photo on/off canvas
+    // -----------------------------------------------------------------------
     const togglePhoto = (photo) => {
         const exists = images.find(img => img.id === photo.id);
         if (exists) {
@@ -597,15 +588,11 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         } else {
             const staggerX = (Math.random() * 100) - 50;
             const staggerY = (Math.random() * 100) - 50;
-            const rawX = CANVAS_WIDTH / 2 - 150 + staggerX;
-            const rawY = CANVAS_HEIGHT / 2 - 150 + staggerY;
-            const { x, y } = clampPosition(rawX, rawY, 300, 300);
-
             setImages(prev => [...prev, {
                 id: photo.id,
                 url: photo.url,
-                x,
-                y,
+                x: CANVAS_WIDTH / 2 - 150 + staggerX,
+                y: CANVAS_HEIGHT / 2 - 150 + staggerY,
                 width: 300,
                 height: 300,
                 rotation: 0,
@@ -615,6 +602,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         }
     };
 
+    // -----------------------------------------------------------------------
+    // Apply design template
+    // -----------------------------------------------------------------------
     const applyTemplate = (template) => {
         const imageSlots = template.layers.filter(l => l.type === 'image');
         const textSlots = template.layers.filter(l => l.type === 'text');
@@ -625,14 +615,11 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     ? availablePhotos[i % availablePhotos.length]
                     : null;
                 if (!photo) return null;
-
-                const { x, y } = clampPosition(slot.x, slot.y, slot.width, slot.height);
-
                 return {
                     id: photo.id,
                     url: photo.url,
-                    x,
-                    y,
+                    x: slot.x,
+                    y: slot.y,
                     width: slot.width,
                     height: slot.height,
                     rotation: 0,
@@ -660,6 +647,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setActiveLayoutCols(null);
     };
 
+    // -----------------------------------------------------------------------
+    // Crop — uses origWidth/origHeight for accurate reset
+    // -----------------------------------------------------------------------
     const applyCrop = (ratioType) => {
         if (!selectedId) return;
         setImages(prev => {
@@ -676,6 +666,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
 
             if (ratioType === 'reset') {
                 crop = undefined;
+                // Restore to original fit dimensions stored at first load
                 newW = img.origWidth || img.width;
                 newH = img.origHeight || img.height;
             } else {
@@ -701,13 +692,15 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 newH = img.width / targetRatio;
             }
 
-            const { x, y } = clampPosition(img.x, img.y, newW, newH);
-            items[idx] = { ...img, crop, width: newW, height: newH, x, y };
+            items[idx] = { ...img, crop, width: newW, height: newH };
             return items;
         });
         setActiveLayoutCols(null);
     };
 
+    // -----------------------------------------------------------------------
+    // Export — Blob conversion, allLoaded guard, isMountedRef safety
+    // -----------------------------------------------------------------------
     const handleExport = () => {
         if (!stageRef.current) return;
         if (!allLoaded) {
@@ -727,6 +720,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     quality: 1,
                 });
 
+                // Convert dataURL → Blob for reliable cross-browser download
                 const byteString = atob(dataURL.split(',')[1]);
                 const ab = new ArrayBuffer(byteString.length);
                 const ia = new Uint8Array(ab);
@@ -744,6 +738,9 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         }, 150);
     };
 
+    // -----------------------------------------------------------------------
+    // Render
+    // -----------------------------------------------------------------------
     const loadingCount = images.filter(i => i.type !== 'text' && i.url && !loadedIds.has(i.id)).length;
 
     return (
@@ -757,14 +754,14 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         }}>
             <style>{`
                 .collage-sidebar {
-                    width: 320px;
+                    width: 300px;
                     background: ${TOKENS.colors.surface};
                     border-right: 1px solid ${TOKENS.colors.border};
                     padding: 1.5rem;
                     overflow-y: auto;
                     display: flex;
                     flex-direction: column;
-                    gap: 1.5rem;
+                    gap: 2rem;
                     z-index: 20;
                     flex-shrink: 0;
                 }
@@ -772,7 +769,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     .collage-sidebar {
                         width: 100% !important;
                         height: auto !important;
-                        max-height: 42vh !important;
+                        max-height: 38vh !important;
                         border-right: none !important;
                         border-top: 1px solid #E2E8F0 !important;
                         flex-direction: row !important;
@@ -782,14 +779,16 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         gap: 1rem !important;
                         padding: 0.75rem 1rem !important;
                     }
-                    .collage-sidebar-section { min-width: 220px; }
+                    .collage-sidebar-section { min-width: 180px; }
                     .collage-editor-main { flex-direction: column-reverse !important; }
                     .collage-header-title { display: none !important; }
                     .collage-header-divider { display: none !important; }
                     .collage-export-label { display: none !important; }
+                    .collage-photo-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)) !important; }
                 }
             `}</style>
 
+            {/* ── Header ─────────────────────────────────────────────────────── */}
             <header style={{
                 padding: '1rem',
                 backgroundColor: 'rgba(255,255,255,0.9)',
@@ -799,7 +798,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 justifyContent: 'space-between', alignItems: 'center',
                 gap: '0.75rem',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                zIndex: 30,
+                zIndex: 30,         // ← header always above sidebar
                 flexShrink: 0,
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -826,33 +825,34 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                             <Layers size={18} />
                         </div>
                         <h2 className="collage-header-title" style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0 }}>
-                            Interactive Canvas
+                            Interactive Canvas Editor
                         </h2>
                     </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    {/* Loading indicator */}
                     {loadingCount > 0 && (
                         <div style={{
                             display: 'flex', alignItems: 'center', gap: '0.4rem',
                             fontSize: '0.8rem', color: TOKENS.colors.textDim,
                         }}>
                             <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                            Loading {loadingCount}…
+                            Loading {loadingCount} image{loadingCount > 1 ? 's' : ''}…
                         </div>
                     )}
                     <button
                         onClick={handleExport}
-                        disabled={isExporting || !allLoaded || images.length === 0}
-                        aria-label="Export collage"
+                        disabled={isExporting || !allLoaded}
+                        aria-label="Export collage as HD JPG"
                         style={{
                             display: 'flex', alignItems: 'center', gap: '0.5rem',
                             padding: '0.6rem 1.25rem', borderRadius: '8px',
-                            background: (!allLoaded || isExporting || images.length === 0)
+                            background: (!allLoaded || isExporting)
                                 ? '#C7D2FE'
                                 : `linear-gradient(135deg, ${TOKENS.colors.primary} 0%, ${TOKENS.colors.primaryHover} 100%)`,
                             border: 'none', color: 'white', fontWeight: '600',
-                            cursor: (!allLoaded || isExporting || images.length === 0) ? 'not-allowed' : 'pointer',
+                            cursor: (!allLoaded || isExporting) ? 'not-allowed' : 'pointer',
                             fontSize: '0.9rem', transition: 'all 0.2s',
                         }}
                     >
@@ -867,24 +867,21 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                 </div>
             </header>
 
+            {/* ── Main Editor ─────────────────────────────────────────────────── */}
             <div className="collage-editor-main" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
 
+                {/* ── Sidebar ─────────────────────────────────────────────────── */}
                 <div className="collage-sidebar">
 
-                    {/* Step 1: Select Photos FIRST */}
+                    {/* ── Step 1: Cluster Photos ─────────────────────────────── */}
                     <div className="collage-sidebar-section">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                            <div style={{
-                                background: TOKENS.colors.primary, color: 'white', borderRadius: '50%',
-                                width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                fontSize: '11px', fontWeight: 'bold'
-                            }}>1</div>
-                            <h3 style={{ ...sectionHeadStyle, marginBottom: 0 }}>Select Photos</h3>
-                        </div>
-                        <p style={{ fontSize: '0.75rem', color: TOKENS.colors.textDim, marginBottom: '0.75rem', lineHeight: 1.4 }}>
-                            Click photos to add them to the canvas.
-                        </p>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                        <h3 style={sectionHeadStyle}>
+                            Step 1: Choose Photos ({images.filter(i => i.type !== 'text').length}/{availablePhotos.length})
+                        </h3>
+                        <div
+                            className="collage-photo-grid"
+                            style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}
+                        >
                             {availablePhotos.map((photo, index) => {
                                 const isAdded = images.some(img => img.id === photo.id);
                                 return (
@@ -892,6 +889,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                         key={photo.id}
                                         role="checkbox"
                                         aria-checked={isAdded}
+                                        aria-label={`Photo ${index + 1} — ${isAdded ? 'on canvas' : 'not on canvas'}`}
                                         tabIndex={0}
                                         onClick={() => togglePhoto(photo)}
                                         onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && togglePhoto(photo)}
@@ -904,13 +902,8 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                             backgroundImage: `url(${photo.url})`,
                                             backgroundSize: 'cover',
                                             backgroundPosition: 'center',
-                                            position: 'relative'
                                         }}
-                                    >
-                                        {isAdded && (
-                                            <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(99, 102, 241, 0.2)' }} />
-                                        )}
-                                    </div>
+                                    />
                                 );
                             })}
                         </div>
@@ -918,37 +911,15 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
 
                     <hr style={hrStyle} />
 
-                    {/* Next Steps Container: Locked until photos are selected */}
+                    {/* ── Step 2: Tools (Locked until photos selected) ───────── */}
                     <div style={{
-                        opacity: hasSelectedPhotos ? 1 : 0.4,
-                        pointerEvents: hasSelectedPhotos ? 'auto' : 'none',
-                        transition: 'opacity 0.3s',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '1.5rem'
+                        display: 'flex', flexDirection: 'column', gap: '2rem',
+                        opacity: images.length === 0 ? 0.4 : 1,
+                        pointerEvents: images.length === 0 ? 'none' : 'auto',
                     }}>
-
-                        {!hasSelectedPhotos && (
-                            <div style={{
-                                background: '#F1F5F9', padding: '0.75rem', borderRadius: '8px',
-                                fontSize: '0.8rem', color: TOKENS.colors.textDim, textAlign: 'center',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                border: '1px dashed #CBD5E1'
-                            }}>
-                                <ImageIcon size={16} /> Select a photo to unlock tools
-                            </div>
-                        )}
-
-                        {/* Step 2: Auto-Grid Layouts */}
+                        {/* Auto-Grid Layouts */}
                         <div className="collage-sidebar-section">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                                <div style={{
-                                    background: hasSelectedPhotos ? TOKENS.colors.primary : '#94A3B8', color: 'white', borderRadius: '50%',
-                                    width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    fontSize: '11px', fontWeight: 'bold'
-                                }}>2</div>
-                                <h3 style={{ ...sectionHeadStyle, marginBottom: 0 }}>Arrange Layout</h3>
-                            </div>
+                            <h3 style={sectionHeadStyle}>Step 2: Auto-Grid Layouts</h3>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                                 <button onClick={() => handleAutoLayoutSelected('grid2')} style={layoutBtnStyle}>
                                     <Layout size={20} /> 2 Col
@@ -957,11 +928,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                     <LayoutGrid size={20} /> 3 Col
                                 </button>
                             </div>
+
                             <div style={{ marginTop: '1.5rem' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', alignItems: 'center' }}>
                                     <h3 style={{ ...sectionHeadStyle, margin: 0 }}>Generation Gap</h3>
                                     <span style={{ fontSize: '0.8rem', fontWeight: '600', color: TOKENS.colors.primary }}>{gap}px</span>
                                 </div>
+                                {/* Gap slider — show hint when no active grid layout */}
                                 <input
                                     type="range" min="0" max="150" value={gap}
                                     disabled={!activeLayoutCols}
@@ -978,12 +951,20 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                         opacity: activeLayoutCols ? 1 : 0.4,
                                     }}
                                 />
+                                {!activeLayoutCols && (
+                                    <p style={{ fontSize: '0.7rem', color: TOKENS.colors.textDim, marginTop: '0.4rem' }}>
+                                        Apply a grid layout above to enable gap control.
+                                    </p>
+                                )}
                             </div>
+                            <p style={{ fontSize: '0.7rem', color: TOKENS.colors.textDim, marginTop: '0.75rem', lineHeight: 1.4 }}>
+                                Tip: After placing photos you can freely drag, resize, and rotate them.
+                            </p>
                         </div>
 
                         <hr style={hrStyle} />
 
-                        {/* Step 3: Templates */}
+                        {/* Design Templates */}
                         <div className="collage-sidebar-section">
                             <h3 style={{ ...sectionHeadStyle, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                 <Palette size={14} /> Design Templates
@@ -998,13 +979,18 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                     />
                                 ))}
                             </div>
+                            {availablePhotos.length === 0 && (
+                                <p style={{ fontSize: '0.7rem', color: '#EF4444', marginTop: '0.75rem', lineHeight: 1.4 }}>
+                                    Add photos from the cluster below before applying a template.
+                                </p>
+                            )}
                         </div>
 
                         <hr style={hrStyle} />
 
-                        {/* Step 4: Individual Photo Tools */}
+                        {/* Active Photo Tools */}
                         <div className="collage-sidebar-section">
-                            <h3 style={sectionHeadStyle}>Active Photo Tools</h3>
+                            <h3 style={sectionHeadStyle}>Layering & Cropping</h3>
                             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                 <button onClick={bringToFront} disabled={!selectedId} style={{ flex: 1, ...btnStyle(!!selectedId) }}>
                                     <BringToFront size={16} /> Front
@@ -1026,7 +1012,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                     gap: '0.5rem', fontWeight: '600',
                                 }}
                             >
-                                <Trash2 size={16} /> Remove Photo
+                                <Trash2 size={16} /> Delete Photo
                             </button>
 
                             {/* Crop */}
@@ -1042,16 +1028,16 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                                 </div>
                             </div>
 
-                            {!selectedId && hasSelectedPhotos && (
+                            {!selectedId && (
                                 <p style={{ fontSize: '0.75rem', color: TOKENS.colors.textDim, marginTop: '1rem', textAlign: 'center' }}>
-                                    Click a photo on the canvas to edit.
+                                    Click a photo on the canvas to select it.
                                 </p>
                             )}
                         </div>
-
                     </div>
                 </div>
 
+                {/* ── Canvas Area ──────────────────────────────────────────────── */}
                 <div
                     ref={containerRef}
                     style={{
@@ -1061,9 +1047,10 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         backgroundSize: '20px 20px',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         position: 'relative', overflow: 'hidden',
-                        minHeight: '180px',
+                        minHeight: '180px', // ← prevent near-zero height on landscape mobile
                     }}
                 >
+                    {/* Shadow box sized to match scaled canvas */}
                     <div style={{
                         width: CANVAS_WIDTH * scale,
                         height: CANVAS_HEIGHT * scale,
@@ -1072,6 +1059,11 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         position: 'relative',
                         overflow: 'hidden',
                     }}>
+                        {/*
+                            Stage uses Konva's own scaleX/scaleY instead of CSS transform.
+                            This ensures pointer events are mapped correctly on all browsers,
+                            including older Android WebView and Samsung Internet.
+                        */}
                         <Stage
                             width={CANVAS_WIDTH * scale}
                             height={CANVAS_HEIGHT * scale}
@@ -1083,8 +1075,10 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                             style={{ cursor: selectedId ? 'move' : 'default' }}
                         >
                             <Layer>
+                                {/* White paper background */}
                                 <Rect x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="white" />
 
+                                {/* Empty-canvas onboarding hint */}
                                 {images.length === 0 && (
                                     <KonvaText
                                         x={CANVAS_WIDTH / 2 - 340}
@@ -1135,6 +1129,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         </Stage>
                     </div>
 
+                    {/* Canvas info badge */}
                     <div style={{
                         position: 'absolute', bottom: '2rem', right: '2rem',
                         background: 'white', padding: '0.5rem 1rem', borderRadius: '30px',
@@ -1148,11 +1143,16 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     </div>
                 </div>
             </div>
+
+            {/* Spin keyframe (no external CSS dependency) */}
             <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
         </div>
     );
 };
 
+// ---------------------------------------------------------------------------
+// Style helpers
+// ---------------------------------------------------------------------------
 const sectionHeadStyle = {
     fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em',
     color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700', margin: '0 0 1rem 0',
@@ -1175,5 +1175,6 @@ const layoutBtnStyle = {
     color: '#475569', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer',
     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem',
 };
+// export
 
 export default CollageManager;
