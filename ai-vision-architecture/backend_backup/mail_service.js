@@ -15,7 +15,7 @@ const SMTP_CONFIG = {
     port: 465,              // 465 → secure:true | 465 → secure:false
     secure: true,
     auth: {
-        user: 'aidenaicommunications.com',
+        user: 'aidenaicommunications@gmail.com',
         pass: 'xdboyujrsxbiolrw', // special chars are totally fine
     },
 };
