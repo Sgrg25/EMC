@@ -174,16 +174,60 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         </>
     );
 
+    const crop = React.useMemo(() => {
+        if (!image) return undefined;
+        const width = shapeProps.width || 300;
+        const height = shapeProps.height || 300;
+        const imgRatio = image.width / image.height;
+        const boxRatio = width / height;
+        let cropW = image.width, cropH = image.height, cropX = 0, cropY = 0;
+        if (boxRatio > imgRatio) {
+            cropH = image.width / boxRatio;
+            cropY = (image.height - cropH) / 2;
+        } else {
+            cropW = image.height * boxRatio;
+            cropX = (image.width - cropW) / 2;
+        }
+        return { x: cropX, y: cropY, width: cropW, height: cropH };
+    }, [image, shapeProps.width, shapeProps.height]);
+
     return (
         <>
-            <KonvaImage ref={shapeRef} {...shapeProps} image={image} draggable
+            <KonvaImage ref={shapeRef} {...shapeProps} image={image} draggable crop={crop}
                 onClick={onSelect} onTap={onSelect}
                 dragBoundFunc={p => constrainDrag(p, shapeRef.current)}
                 onDragEnd={e => onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() })}
+                onTransform={() => {
+                    const node = shapeRef.current;
+                    const scaleX = node.scaleX();
+                    const scaleY = node.scaleY();
+                    
+                    node.scaleX(1);
+                    node.scaleY(1);
+                    
+                    const newW = Math.max(20, node.width() * scaleX);
+                    const newH = Math.max(20, node.height() * scaleY);
+                    
+                    node.width(newW);
+                    node.height(newH);
+
+                    if (image) {
+                        const imgRatio = image.width / image.height;
+                        const boxRatio = newW / newH;
+                        let cropW = image.width, cropH = image.height, cropX = 0, cropY = 0;
+                        if (boxRatio > imgRatio) {
+                            cropH = image.width / boxRatio;
+                            cropY = (image.height - cropH) / 2;
+                        } else {
+                            cropW = image.height * boxRatio;
+                            cropX = (image.width - cropW) / 2;
+                        }
+                        node.crop({ x: cropX, y: cropY, width: cropW, height: cropH });
+                    }
+                }}
                 onTransformEnd={() => {
-                    const n = shapeRef.current, sx = n.scaleX(), sy = n.scaleY();
-                    n.scaleX(1); n.scaleY(1);
-                    onChange({ ...shapeProps, x: n.x(), y: n.y(), rotation: n.rotation(), width: Math.max(5, n.width() * sx), height: Math.max(5, n.height() * sy) });
+                    const n = shapeRef.current;
+                    onChange({ ...shapeProps, x: n.x(), y: n.y(), rotation: n.rotation(), width: n.width(), height: n.height() });
                 }}
             />
             {isSelected && <Transformer ref={trRef} keepRatio={false}

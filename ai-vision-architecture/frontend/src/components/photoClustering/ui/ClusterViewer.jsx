@@ -193,7 +193,9 @@ const ClusterViewer = () => {
       fontFamily: '"Inter", -apple-system, sans-serif',
       display: 'flex',
       flexDirection: 'column',
-      position: 'relative'
+      position: 'relative',
+      overflowX: 'hidden',
+      boxSizing: 'border-box'
     }}>
       <style>{`
         .cv-header {
@@ -263,6 +265,7 @@ const ClusterViewer = () => {
             justify-content: center;
             gap: 0.5rem;
             width: 100%;
+            box-sizing: border-box;
             background: #FFF7ED;
             color: #EA580C;
             border: 1.5px solid #FED7AA;
@@ -284,16 +287,22 @@ const ClusterViewer = () => {
             gap: 0.8rem !important;
             margin-top: 1rem;
             animation: fadeInDown 0.3s ease forwards;
+            width: 100%;
+            box-sizing: border-box;
           }
           .cv-stats-box {
             align-items: center !important;
+            width: 100%;
+            box-sizing: border-box;
           }
           .cv-btn-group {
             flex-direction: column !important;
             gap: 0.6rem !important;
+            width: 100%;
           }
           .cv-btn-group button {
             width: 100% !important;
+            box-sizing: border-box !important;
             justify-content: center !important;
             font-size: 1rem !important;
             padding: 0.9rem !important;
