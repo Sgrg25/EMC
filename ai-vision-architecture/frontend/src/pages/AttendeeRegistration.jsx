@@ -60,10 +60,12 @@ function AttendeeRegistration() {
             selfieRegistration: false,
             photographyService: false
         };
-        // Always prioritize email from URL if present
+        // Always prioritize email from URL if present (invite link)
         if (urlEmail) initial.email = urlEmail;
         return initial;
     });
+    // Email is locked only if it came from an invite link
+    const isEmailFromInvite = !!urlEmail;
     const [eventName, setEventName] = useState('Attendee Access');
 
     const [step, setStep] = useState(savedState?.step || 1); // 1: Details, 2: Camera
@@ -492,18 +494,21 @@ function AttendeeRegistration() {
                                                         placeholder="example23@gmail.com"
                                                         value={formData.email}
                                                         onChange={handleChange}
+                                                        readOnly={isEmailVerified || isEmailFromInvite}
                                                         required
                                                         style={{
                                                             width: '100%',
                                                             padding: '1rem 1.25rem 1rem 3.5rem',
                                                             borderRadius: '12px',
-                                                            border: '1px solid #FED7AA',
+                                                            border: isEmailVerified ? '1px solid #10B981' : '1px solid #FED7AA',
                                                             fontSize: '1.1rem',
                                                             outline: 'none',
-                                                            background: isEmailVerified ? '#F1F5F9' : '#F1F5F9',
+                                                            background: (isEmailVerified || isEmailFromInvite) ? '#F1F5F9' : '#FFFFFF',
+                                                            cursor: (isEmailVerified || isEmailFromInvite) ? 'not-allowed' : 'text',
+                                                            color: '#1E293B'
                                                         }}
                                                     />
-                                                    <Mail size={20} style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
+                                                    <Mail size={20} style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: isEmailVerified ? '#10B981' : '#94A3B8' }} />
                                                 </div>
                                                 {!isEmailVerified && (
                                                     <button
