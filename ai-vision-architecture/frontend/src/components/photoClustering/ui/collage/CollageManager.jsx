@@ -60,22 +60,23 @@ const constrainDrag = (pos, node) => {
     };
 };
 
-// ─── fetchImageSafe ─────────────────────────────────────────────────────────
 const fetchImageSafe = async (url) => {
-    const bust = url.includes('?') ? `${url}&_t=${Date.now()}` : `${url}?_t=${Date.now()}`;
     try {
-        const r = await fetch(bust, { mode: 'cors' });
-        if (!r.ok) throw 0;
-        return r.blob();
-    } catch {
+        const r = await fetch(url, { mode: 'cors' });
+        if (!r.ok) throw new Error(`Primary fetch failed: ${r.status}`);
+        return await r.blob();
+    } catch (e) {
+        console.warn('Primary CORS fetch failed, trying proxy 1...', e);
         try {
-            const r2 = await fetch(`https://corsproxy.io/?url=${encodeURIComponent(url)}`);
-            if (!r2.ok) throw 0;
-            return r2.blob();
-        } catch {
+            const proxy1Url = `https://corsproxy.io/?url=${encodeURIComponent(url)}`;
+            const r2 = await fetch(proxy1Url);
+            if (!r2.ok) throw new Error(`Proxy 1 failed: ${r2.status}`);
+            return await r2.blob();
+        } catch (e2) {
+            console.warn('Proxy 1 failed, trying proxy 2...', e2);
             const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
-            if (!r3.ok) throw new Error('all proxies failed');
-            return r3.blob();
+            if (!r3.ok) throw new Error(`All proxies failed: ${r3.status}`);
+            return await r3.blob();
         }
     }
 };
