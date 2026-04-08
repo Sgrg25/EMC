@@ -284,6 +284,20 @@ const OrganizerDashboard = () => {
 
     const handleRunAI = () => {
         if (!activeEvent) return;
+        const photoCount = trainingMetrics.total_photos || stats.photos || 0;
+        if (photoCount === 0) {
+            openConfirmationModal({
+                title: 'No Photos Uploaded',
+                message: 'There are no photos uploaded for this event yet. Please upload photos before running the AI identification process.',
+                type: 'info',
+                confirmText: 'Upload Photos',
+                onConfirm: () => {
+                    closeConfirmationModal();
+                    handleQuickUpload();
+                }
+            });
+            return;
+        }
         navigate(`/photo-clustering?eventId=${activeEvent.id}`);
     };
 

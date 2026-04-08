@@ -590,7 +590,7 @@ function LandingPage() {
             </footer>
             {/* <div className="copyright">© 2026 Developed by Aiden</div> */}
             <div 
-                onClick={() => navigate('/attendee-registration')}
+                onClick={() => navigate('/attendee/login')}
                 style={{ position: 'fixed', bottom: 0, right: 0, width: '20px', height: '20px', cursor: 'default', zIndex: 9999, background: 'transparent' }}
                 title=" "
             />
