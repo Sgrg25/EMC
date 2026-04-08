@@ -3,7 +3,8 @@ import { Stage, Layer, Image as KonvaImage, Transformer, Rect, Text as KonvaText
 import {
     Download, Layout, LayoutGrid, Layers, ArrowLeft, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
-    Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette
+    Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette,
+    ChevronUp, ChevronDown, Images, Settings2
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
@@ -17,14 +18,44 @@ const TOKENS = {
     colors: {
         primary: '#6366F1',
         primaryHover: '#4F46E5',
+        primaryLight: '#EEF2FF',
         background: '#F8FAFC',
         surface: '#FFFFFF',
         border: '#E2E8F0',
         text: '#1E293B',
         textDim: '#64748B',
+        danger: '#EF4444',
+        dangerLight: '#FEE2E2',
     }
 };
 
+// ─── Responsive breakpoint hook ────────────────────────────────────────────
+const useBreakpoint = () => {
+    const [bp, setBp] = useState(() => ({
+        isMobile: window.innerWidth < 640,
+        isTablet: window.innerWidth >= 640 && window.innerWidth < 1024,
+        isDesktop: window.innerWidth >= 1024,
+        width: window.innerWidth,
+    }));
+
+    useEffect(() => {
+        const update = () => {
+            const w = window.innerWidth;
+            setBp({
+                isMobile: w < 640,
+                isTablet: w >= 640 && w < 1024,
+                isDesktop: w >= 1024,
+                width: w,
+            });
+        };
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+
+    return bp;
+};
+
+// ─── constrainDragBox ───────────────────────────────────────────────────────
 const constrainDragBox = (pos, node) => {
     if (!node) return pos;
     const stage = node.getStage();
@@ -34,22 +65,15 @@ const constrainDragBox = (pos, node) => {
     const bw = node.width() * Math.abs(node.scaleX()) * scale;
     const bh = node.height() * Math.abs(node.scaleY()) * scale;
 
-    const maxX = CANVAS_WIDTH * scale - MIN_VISIBLE;
-    const minX = -bw + MIN_VISIBLE;
-    const maxY = CANVAS_HEIGHT * scale - MIN_VISIBLE;
-    const minY = -bh + MIN_VISIBLE;
-
     return {
-        x: Math.max(minX, Math.min(pos.x, maxX)),
-        y: Math.max(minY, Math.min(pos.y, maxY)),
+        x: Math.max(-bw + MIN_VISIBLE, Math.min(pos.x, CANVAS_WIDTH * scale - MIN_VISIBLE)),
+        y: Math.max(-bh + MIN_VISIBLE, Math.min(pos.y, CANVAS_HEIGHT * scale - MIN_VISIBLE)),
     };
 };
 
-// ---------------------------------------------------------------------------
-// TemplatePreview
-// ---------------------------------------------------------------------------
+// ─── TemplatePreview ────────────────────────────────────────────────────────
 const TemplatePreview = ({ template, onClick, isActive }) => {
-    const previewW = 120;
+    const previewW = 110;
     const previewH = previewW * (template.height / template.width);
     const sx = previewW / template.width;
     const sy = previewH / template.height;
@@ -64,8 +88,10 @@ const TemplatePreview = ({ template, onClick, isActive }) => {
             onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && onClick()}
             style={{
                 cursor: 'pointer',
-                border: isActive ? `2px solid ${TOKENS.colors.primary}` : '2px solid #E2E8F0',
-                borderRadius: '8px',
+                border: isActive
+                    ? `2px solid ${TOKENS.colors.primary}`
+                    : `2px solid ${TOKENS.colors.border}`,
+                borderRadius: 8,
                 overflow: 'hidden',
                 transition: 'all 0.15s',
                 background: 'white',
@@ -103,9 +129,12 @@ const TemplatePreview = ({ template, onClick, isActive }) => {
                 </Layer>
             </Stage>
             <div style={{
-                padding: '4px 6px', fontSize: '0.65rem', fontWeight: '600',
-                color: TOKENS.colors.text, textAlign: 'center',
-                borderTop: '1px solid #F1F5F9'
+                padding: '3px 6px',
+                fontSize: '0.6rem',
+                fontWeight: 700,
+                color: TOKENS.colors.text,
+                textAlign: 'center',
+                borderTop: `1px solid #F1F5F9`,
             }}>
                 {template.name}
             </div>
@@ -113,61 +142,46 @@ const TemplatePreview = ({ template, onClick, isActive }) => {
     );
 };
 
-// ---------------------------------------------------------------------------
-// fetchImageSafe — CORS-safe image fetcher with two proxy fallbacks
-// ---------------------------------------------------------------------------
+// ─── fetchImageSafe ─────────────────────────────────────────────────────────
 const fetchImageSafe = async (imageUrl) => {
-    const cacheBustedUrl = imageUrl.includes('?')
+    const busted = imageUrl.includes('?')
         ? `${imageUrl}&cors_t=${Date.now()}`
         : `${imageUrl}?cors_t=${Date.now()}`;
 
     try {
-        const res = await fetch(cacheBustedUrl, { mode: 'cors' });
+        const res = await fetch(busted, { mode: 'cors' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.blob();
     } catch {
         try {
-            const res1 = await fetch(`https://corsproxy.io/?url=${encodeURIComponent(imageUrl)}`);
-            if (!res1.ok) throw new Error(`Proxy1 HTTP ${res1.status}`);
-            return await res1.blob();
+            const r1 = await fetch(`https://corsproxy.io/?url=${encodeURIComponent(imageUrl)}`);
+            if (!r1.ok) throw new Error(`Proxy1 ${r1.status}`);
+            return await r1.blob();
         } catch {
-            const res2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`);
-            if (!res2.ok) throw new Error(`Proxy2 HTTP ${res2.status}`);
-            return await res2.blob();
+            const r2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(imageUrl)}`);
+            if (!r2.ok) throw new Error(`Proxy2 ${r2.status}`);
+            return await r2.blob();
         }
     }
 };
 
-// ---------------------------------------------------------------------------
-// URLImage
-// Fixes applied:
-//   • shapePropsRef + onChangeRef  → stale-closure bug
-//   • objectUrl at effect scope    → reliable cleanup
-//   • crossOrigin = "anonymous"    → prevents canvas taint on export
-//   • Delayed revoke (500 ms)      → Konva/GPU has time to copy texture
-//   • onLoaded callback            → parent tracks all-images-ready
-//   • origWidth / origHeight       → crop reset restores correct size
-//   • isLoading wired to UI        → user sees placeholder while fetching
-// ---------------------------------------------------------------------------
+// ─── URLImage ───────────────────────────────────────────────────────────────
 const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoaded }) => {
     const shapeRef = useRef();
     const trRef = useRef();
     const [image, setImage] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Always-current refs — avoid stale closure inside async callbacks
     const shapePropsRef = useRef(shapeProps);
     useEffect(() => { shapePropsRef.current = shapeProps; });
-
     const onChangeRef = useRef(onChange);
     useEffect(() => { onChangeRef.current = onChange; });
-
     const onLoadedRef = useRef(onLoaded);
     useEffect(() => { onLoadedRef.current = onLoaded; });
 
     useEffect(() => {
         let isMounted = true;
-        let objectUrl = null;   // ← effect-scope so cleanup always reaches it
+        let objectUrl = null;
 
         const loadImg = async () => {
             setIsLoading(true);
@@ -176,25 +190,20 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                 if (!isMounted) return;
 
                 objectUrl = window.URL.createObjectURL(blob);
-
                 const img = new window.Image();
-                img.crossOrigin = 'anonymous'; // ← prevent canvas taint
+                img.crossOrigin = 'anonymous';
                 img.src = objectUrl;
 
                 img.onload = () => {
                     if (!isMounted) return;
-
-                    // Delay revoke so Konva/GPU has time to copy the texture
                     setTimeout(() => {
-                        if (objectUrl) window.URL.revokeObjectURL(objectUrl);
-                        objectUrl = null;
+                        if (objectUrl) { window.URL.revokeObjectURL(objectUrl); objectUrl = null; }
                     }, 500);
 
                     setImage(img);
                     setIsLoading(false);
                     onLoadedRef.current?.(imageElem.id);
 
-                    // First-time load: fit image inside its slot & store originals
                     const sp = shapePropsRef.current;
                     if (!sp.naturalWidth) {
                         const nW = img.naturalWidth || 1;
@@ -206,11 +215,9 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
 
                         let fitW, fitH;
                         if (imgRatio > containerRatio) {
-                            fitW = containerW;
-                            fitH = containerW / imgRatio;
+                            fitW = containerW; fitH = containerW / imgRatio;
                         } else {
-                            fitH = containerH;
-                            fitW = containerH * imgRatio;
+                            fitH = containerH; fitW = containerH * imgRatio;
                         }
 
                         const xOffset = (containerW - fitW) / 2;
@@ -218,10 +225,9 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
 
                         onChangeRef.current({
                             ...sp,
-                            naturalWidth: nW,
-                            naturalHeight: nH,
-                            origWidth: Math.max(50, fitW),  // ← for crop reset
-                            origHeight: Math.max(50, fitH),  // ← for crop reset
+                            naturalWidth: nW, naturalHeight: nH,
+                            origWidth: Math.max(50, fitW),
+                            origHeight: Math.max(50, fitH),
                             x: (sp.x || 0) + xOffset,
                             y: (sp.y || 0) + yOffset,
                             width: Math.max(50, fitW),
@@ -230,24 +236,17 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                     }
                 };
 
-                img.onerror = () => {
-                    if (isMounted) setIsLoading(false);
-                };
+                img.onerror = () => { if (isMounted) setIsLoading(false); };
             } catch (err) {
-                console.error('Failed to load image for canvas:', err);
+                console.error('Failed to load image:', err);
                 if (isMounted) setIsLoading(false);
             }
         };
 
         loadImg();
-
         return () => {
             isMounted = false;
-            // Revoke immediately on unmount if timeout hasn't fired yet
-            if (objectUrl) {
-                window.URL.revokeObjectURL(objectUrl);
-                objectUrl = null;
-            }
+            if (objectUrl) { window.URL.revokeObjectURL(objectUrl); objectUrl = null; }
         };
     }, [imageElem.url, imageElem.id]);
 
@@ -258,20 +257,17 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
         }
     }, [isSelected, image]);
 
-    // Placeholder while loading
     if (!image) {
         return (
             <>
                 <Rect
                     {...shapeProps}
                     fill={isLoading ? '#F1F5F9' : '#FEE2E2'}
-                    stroke="#CBD5E1"
-                    strokeWidth={2}
-                    dash={[8, 6]}
+                    stroke="#CBD5E1" strokeWidth={2} dash={[8, 6]}
                 />
                 <KonvaText
                     x={shapeProps.x}
-                    y={shapeProps.y + (shapeProps.height / 2) - 10}
+                    y={shapeProps.y + shapeProps.height / 2 - 10}
                     width={shapeProps.width}
                     align="center"
                     text={isLoading ? 'Loading…' : 'Failed to load'}
@@ -291,33 +287,22 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                 {...shapeProps}
                 image={image}
                 draggable
-                dragBoundFunc={(pos) => constrainDragBox(pos, shapeRef.current)}
-                onDragEnd={e => {
-                    onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() });
-                }}
+                dragBoundFunc={pos => constrainDragBox(pos, shapeRef.current)}
+                onDragEnd={e => onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() })}
                 onTransformEnd={() => {
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
                     const scaleY = node.scaleY();
-                    node.scaleX(1);
-                    node.scaleY(1);
-                    
+                    node.scaleX(1); node.scaleY(1);
                     const newW = Math.max(5, node.width() * scaleX);
                     const newH = Math.max(5, node.height() * scaleY);
-                    
-                    const MIN_VISIBLE = 50;
-                    const maxX = CANVAS_WIDTH - MIN_VISIBLE;
-                    const minX = -newW + MIN_VISIBLE;
-                    const maxY = CANVAS_HEIGHT - MIN_VISIBLE;
-                    const minY = -newH + MIN_VISIBLE;
-
+                    const MIN = 50;
                     onChange({
                         ...shapeProps,
-                        x: Math.max(minX, Math.min(node.x(), maxX)),
-                        y: Math.max(minY, Math.min(node.y(), maxY)),
+                        x: Math.max(-newW + MIN, Math.min(node.x(), CANVAS_WIDTH - MIN)),
+                        y: Math.max(-newH + MIN, Math.min(node.y(), CANVAS_HEIGHT - MIN)),
                         rotation: node.rotation(),
-                        width: newW,
-                        height: newH,
+                        width: newW, height: newH,
                     });
                 }}
             />
@@ -325,19 +310,14 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                 <Transformer
                     ref={trRef}
                     keepRatio={false}
-                    boundBoxFunc={(oldBox, newBox) =>
-                        newBox.width < 20 || newBox.height < 20 ? oldBox : newBox
-                    }
+                    boundBoxFunc={(old, nw) => (nw.width < 20 || nw.height < 20 ? old : nw)}
                 />
             )}
         </>
     );
 };
 
-// ---------------------------------------------------------------------------
-// URLText  (NEW)
-// Text layers now get a Transformer so users can select, move, and resize them
-// ---------------------------------------------------------------------------
+// ─── URLText ────────────────────────────────────────────────────────────────
 const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
     const shapeRef = useRef();
     const trRef = useRef();
@@ -353,8 +333,7 @@ const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
         <>
             <KonvaText
                 ref={shapeRef}
-                x={shapeProps.x}
-                y={shapeProps.y}
+                x={shapeProps.x} y={shapeProps.y}
                 text={shapeProps.text}
                 fontSize={shapeProps.fontSize || 24}
                 fontStyle={shapeProps.fontStyle || 'normal'}
@@ -363,28 +342,20 @@ const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
                 align={shapeProps.align || 'left'}
                 rotation={shapeProps.rotation || 0}
                 draggable
-                dragBoundFunc={(pos) => constrainDragBox(pos, shapeRef.current)}
+                dragBoundFunc={pos => constrainDragBox(pos, shapeRef.current)}
                 onClick={onSelect}
                 onTap={onSelect}
                 onDragEnd={e => onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() })}
                 onTransformEnd={() => {
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
-                    node.scaleX(1);
-                    node.scaleY(1);
-                    
+                    node.scaleX(1); node.scaleY(1);
                     const newW = Math.max(40, (shapeProps.width || 200) * scaleX);
-                    const newH = node.height() * scaleX;
-                    const MIN_VISIBLE = 50;
-                    const maxX = CANVAS_WIDTH - MIN_VISIBLE;
-                    const minX = -newW + MIN_VISIBLE;
-                    const maxY = CANVAS_HEIGHT - MIN_VISIBLE;
-                    const minY = -newH + MIN_VISIBLE;
-
+                    const MIN = 50;
                     onChange({
                         ...shapeProps,
-                        x: Math.max(minX, Math.min(node.x(), maxX)),
-                        y: Math.max(minY, Math.min(node.y(), maxY)),
+                        x: Math.max(-newW + MIN, Math.min(node.x(), CANVAS_WIDTH - MIN)),
+                        y: Math.max(-node.height() + MIN, Math.min(node.y(), CANVAS_HEIGHT - MIN)),
                         rotation: node.rotation(),
                         width: newW,
                     });
@@ -394,18 +365,64 @@ const URLText = ({ shapeProps, isSelected, onSelect, onChange }) => {
                 <Transformer
                     ref={trRef}
                     enabledAnchors={['middle-left', 'middle-right']}
-                    boundBoxFunc={(oldBox, newBox) =>
-                        newBox.width < 40 ? oldBox : newBox
-                    }
+                    boundBoxFunc={(old, nw) => (nw.width < 40 ? old : nw)}
                 />
             )}
         </>
     );
 };
 
-// ---------------------------------------------------------------------------
-// CollageManager
-// ---------------------------------------------------------------------------
+// ─── MobileDrawer ───────────────────────────────────────────────────────────
+// Collapsible bottom panel for mobile/tablet
+const MobileDrawer = ({ isOpen, onToggle, title, icon, children }) => (
+    <div style={{
+        background: TOKENS.colors.surface,
+        borderTop: `1px solid ${TOKENS.colors.border}`,
+        flexShrink: 0,
+        transition: 'all 0.25s ease',
+        overflow: 'hidden',
+        maxHeight: isOpen ? 320 : 0,
+    }}>
+        <button
+            onClick={onToggle}
+            style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 16px',
+                background: isOpen ? TOKENS.colors.primaryLight : TOKENS.colors.surface,
+                border: 'none',
+                borderBottom: isOpen ? `1px solid ${TOKENS.colors.border}` : 'none',
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                color: isOpen ? TOKENS.colors.primary : TOKENS.colors.textDim,
+                transition: 'all 0.2s',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                zIndex: 1,
+            }}
+        >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {icon}
+                {title}
+            </span>
+            {isOpen ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+        </button>
+        <div style={{
+            padding: '12px 16px',
+            overflowY: 'auto',
+            maxHeight: 280,
+        }}>
+            {children}
+        </div>
+    </div>
+);
+
+// ─── CollageManager ─────────────────────────────────────────────────────────
 const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => {
     const [images, setImages] = useState([]);
     const [availablePhotos, setAvailablePhotos] = useState([]);
@@ -414,19 +431,21 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     const [scale, setScale] = useState(0.5);
     const [gap, setGap] = useState(20);
     const [activeLayoutCols, setActiveLayoutCols] = useState(null);
-    const [loadedIds, setLoadedIds] = useState(new Set()); // ← tracks loaded images
+    const [loadedIds, setLoadedIds] = useState(new Set());
+
+    // Mobile UI state
+    const [mobileTab, setMobileTab] = useState('photos'); // 'photos' | 'tools'
+    const [drawerOpen, setDrawerOpen] = useState(true);
 
     const stageRef = useRef(null);
     const containerRef = useRef(null);
-    const isMountedRef = useRef(true); // ← guard for async callbacks after unmount
-
+    const isMountedRef = useRef(true);
     const { addToast } = useToast();
+    const bp = useBreakpoint();
 
     useEffect(() => () => { isMountedRef.current = false; }, []);
 
-    // -----------------------------------------------------------------------
-    // Derived: are all non-text images loaded?
-    // -----------------------------------------------------------------------
+    // ── allLoaded ─────────────────────────────────────────────────────────
     const allLoaded = images
         .filter(i => i.type !== 'text' && i.url)
         .every(i => loadedIds.has(i.id));
@@ -435,9 +454,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setLoadedIds(prev => new Set([...prev, id]));
     }, []);
 
-    // -----------------------------------------------------------------------
-    // Grid layout (pure)
-    // -----------------------------------------------------------------------
+    // ── Grid layout ───────────────────────────────────────────────────────
     const applyGridLayout = useCallback((cols, gapSize, currentImages) => {
         if (currentImages.length === 0) return currentImages;
         const totalGapX = (cols + 1) * gapSize;
@@ -449,27 +466,21 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         return currentImages.map((img, i) => {
             const col = i % cols;
             const row = Math.floor(i / cols);
-
-            let drawW = widthPerCell;
-            let drawH = heightPerCell;
+            let drawW = widthPerCell, drawH = heightPerCell;
 
             if (img.naturalWidth && img.naturalHeight) {
                 const imgRatio = img.naturalWidth / img.naturalHeight;
                 const cellRatio = widthPerCell / heightPerCell;
-                if (imgRatio > cellRatio) {
-                    drawH = widthPerCell / imgRatio;
-                } else {
-                    drawW = heightPerCell * imgRatio;
-                }
+                if (imgRatio > cellRatio) { drawH = widthPerCell / imgRatio; }
+                else { drawW = heightPerCell * imgRatio; }
             }
 
-            const xOffset = (widthPerCell - drawW) / 2;
-            const yOffset = (heightPerCell - drawH) / 2;
-
+            const xOff = (widthPerCell - drawW) / 2;
+            const yOff = (heightPerCell - drawH) / 2;
             return {
                 ...img,
-                x: gapSize + col * (widthPerCell + gapSize) + xOffset,
-                y: gapSize + row * (heightPerCell + gapSize) + yOffset,
+                x: gapSize + col * (widthPerCell + gapSize) + xOff,
+                y: gapSize + row * (heightPerCell + gapSize) + yOff,
                 width: Math.max(10, drawW),
                 height: Math.max(10, drawH),
                 rotation: 0,
@@ -484,9 +495,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setSelectedId(null);
     };
 
-    // -----------------------------------------------------------------------
-    // Load initial photos — deduplicated by URL
-    // -----------------------------------------------------------------------
+    // ── Load initial photos ───────────────────────────────────────────────
     useEffect(() => {
         const seen = new Set();
         const deduped = initialPhotos
@@ -504,31 +513,30 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setImages([]);
     }, [initialPhotos]);
 
-    // -----------------------------------------------------------------------
-    // Fit canvas scale to container — clamped to prevent near-zero scale
-    // -----------------------------------------------------------------------
+    // ── Fit canvas scale ──────────────────────────────────────────────────
     useEffect(() => {
         const resize = () => {
             if (!containerRef.current) return;
             const w = containerRef.current.clientWidth;
             const h = containerRef.current.clientHeight;
-            setScale(Math.max(0.1, Math.min((w - 80) / CANVAS_WIDTH, (h - 80) / CANVAS_HEIGHT)));
+            const s = Math.max(0.08, Math.min(
+                (w - (bp.isMobile ? 16 : 48)) / CANVAS_WIDTH,
+                (h - (bp.isMobile ? 16 : 48)) / CANVAS_HEIGHT,
+            ));
+            setScale(s);
         };
-        resize();
+        // Small delay for layout to stabilise
+        const t = setTimeout(resize, 50);
         window.addEventListener('resize', resize);
-        return () => window.removeEventListener('resize', resize);
-    }, []);
+        return () => { clearTimeout(t); window.removeEventListener('resize', resize); };
+    }, [bp.isMobile]);
 
-    // -----------------------------------------------------------------------
-    // Deselect when clicking empty stage area
-    // -----------------------------------------------------------------------
+    // ── Deselect on empty stage ───────────────────────────────────────────
     const checkDeselect = (e) => {
         if (e.target === e.target.getStage()) setSelectedId(null);
     };
 
-    // -----------------------------------------------------------------------
-    // Keyboard delete — guarded against text input focus
-    // -----------------------------------------------------------------------
+    // ── Keyboard delete ───────────────────────────────────────────────────
     useEffect(() => {
         const onKey = (e) => {
             const tag = document.activeElement?.tagName;
@@ -542,18 +550,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         return () => window.removeEventListener('keydown', onKey);
     }, [selectedId]);
 
-    // -----------------------------------------------------------------------
-    // Layer manipulation
-    // -----------------------------------------------------------------------
+    // ── Layer ops ─────────────────────────────────────────────────────────
     const bringToFront = () => {
         if (!selectedId) return;
         setImages(prev => {
             const items = prev.slice();
             const idx = items.findIndex(i => i.id === selectedId);
-            if (idx < items.length - 1) {
-                const [item] = items.splice(idx, 1);
-                items.push(item);
-            }
+            if (idx < items.length - 1) { const [it] = items.splice(idx, 1); items.push(it); }
             return items;
         });
     };
@@ -563,10 +566,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setImages(prev => {
             const items = prev.slice();
             const idx = items.findIndex(i => i.id === selectedId);
-            if (idx > 0) {
-                const [item] = items.splice(idx, 1);
-                items.unshift(item);
-            }
+            if (idx > 0) { const [it] = items.splice(idx, 1); items.unshift(it); }
             return items;
         });
     };
@@ -577,69 +577,48 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setSelectedId(null);
     };
 
-    // -----------------------------------------------------------------------
-    // Toggle photo on/off canvas
-    // -----------------------------------------------------------------------
+    // ── Toggle photo ──────────────────────────────────────────────────────
     const togglePhoto = (photo) => {
         const exists = images.find(img => img.id === photo.id);
         if (exists) {
             setImages(images.filter(img => img.id !== photo.id));
             if (selectedId === photo.id) setSelectedId(null);
         } else {
-            const staggerX = (Math.random() * 100) - 50;
-            const staggerY = (Math.random() * 100) - 50;
+            const sx = (Math.random() * 100) - 50;
+            const sy = (Math.random() * 100) - 50;
             setImages(prev => [...prev, {
-                id: photo.id,
-                url: photo.url,
-                x: CANVAS_WIDTH / 2 - 150 + staggerX,
-                y: CANVAS_HEIGHT / 2 - 150 + staggerY,
-                width: 300,
-                height: 300,
-                rotation: 0,
+                id: photo.id, url: photo.url,
+                x: CANVAS_WIDTH / 2 - 150 + sx,
+                y: CANVAS_HEIGHT / 2 - 150 + sy,
+                width: 300, height: 300, rotation: 0,
             }]);
             setSelectedId(photo.id);
             setActiveLayoutCols(null);
         }
     };
 
-    // -----------------------------------------------------------------------
-    // Apply design template
-    // -----------------------------------------------------------------------
+    // ── Apply template ────────────────────────────────────────────────────
     const applyTemplate = (template) => {
         const imageSlots = template.layers.filter(l => l.type === 'image');
         const textSlots = template.layers.filter(l => l.type === 'text');
 
-        const newImages = imageSlots
-            .map((slot, i) => {
-                const photo = availablePhotos.length > 0
-                    ? availablePhotos[i % availablePhotos.length]
-                    : null;
-                if (!photo) return null;
-                return {
-                    id: photo.id,
-                    url: photo.url,
-                    x: slot.x,
-                    y: slot.y,
-                    width: slot.width,
-                    height: slot.height,
-                    rotation: 0,
-                    isTemplateSlot: true,
-                };
-            })
-            .filter(Boolean);
+        const newImages = imageSlots.map((slot, i) => {
+            const photo = availablePhotos[i % Math.max(availablePhotos.length, 1)];
+            if (!photo) return null;
+            return {
+                id: photo.id, url: photo.url,
+                x: slot.x, y: slot.y,
+                width: slot.width, height: slot.height,
+                rotation: 0, isTemplateSlot: true,
+            };
+        }).filter(Boolean);
 
         const textImages = textSlots.map(slot => ({
-            id: uuidv4(),
-            type: 'text',
-            text: slot.text,
-            fontSize: slot.fontSize || 24,
-            fontStyle: slot.fontStyle || 'normal',
-            fill: slot.fill || '#1E293B',
-            x: slot.x,
-            y: slot.y,
-            width: slot.width || 400,
-            align: slot.align || 'left',
-            rotation: 0,
+            id: uuidv4(), type: 'text',
+            text: slot.text, fontSize: slot.fontSize || 24,
+            fontStyle: slot.fontStyle || 'normal', fill: slot.fill || '#1E293B',
+            x: slot.x, y: slot.y, width: slot.width || 400,
+            align: slot.align || 'left', rotation: 0,
         }));
 
         setImages([...newImages, ...textImages]);
@@ -647,9 +626,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setActiveLayoutCols(null);
     };
 
-    // -----------------------------------------------------------------------
-    // Crop — uses origWidth/origHeight for accurate reset
-    // -----------------------------------------------------------------------
+    // ── Crop ──────────────────────────────────────────────────────────────
     const applyCrop = (ratioType) => {
         if (!selectedId) return;
         setImages(prev => {
@@ -660,35 +637,24 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
             const img = { ...items[idx] };
             if (!img.naturalWidth || !img.naturalHeight) return prev;
 
-            const nW = img.naturalWidth;
-            const nH = img.naturalHeight;
+            const { naturalWidth: nW, naturalHeight: nH } = img;
             let crop, newW = img.width, newH = img.height;
 
             if (ratioType === 'reset') {
                 crop = undefined;
-                // Restore to original fit dimensions stored at first load
                 newW = img.origWidth || img.width;
                 newH = img.origHeight || img.height;
             } else {
                 const ratioMap = { square: 1, portrait: 4 / 5, landscape: 16 / 9 };
                 const targetRatio = ratioMap[ratioType] ?? 1;
                 const imageRatio = nW / nH;
-
                 let cropW, cropH;
                 if (imageRatio > targetRatio) {
-                    cropW = nH * targetRatio;
-                    cropH = nH;
+                    cropW = nH * targetRatio; cropH = nH;
                 } else {
-                    cropH = nW / targetRatio;
-                    cropW = nW;
+                    cropH = nW / targetRatio; cropW = nW;
                 }
-
-                crop = {
-                    x: (nW - cropW) / 2,
-                    y: (nH - cropH) / 2,
-                    width: cropW,
-                    height: cropH,
-                };
+                crop = { x: (nW - cropW) / 2, y: (nH - cropH) / 2, width: cropW, height: cropH };
                 newH = img.width / targetRatio;
             }
 
@@ -698,16 +664,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         setActiveLayoutCols(null);
     };
 
-    // -----------------------------------------------------------------------
-    // Export — Blob conversion, allLoaded guard, isMountedRef safety
-    // -----------------------------------------------------------------------
+    // ── Export ────────────────────────────────────────────────────────────
     const handleExport = () => {
         if (!stageRef.current) return;
         if (!allLoaded) {
             addToast('Please wait for all images to finish loading before exporting.', 'warning');
             return;
         }
-
         setIsExporting(true);
         setSelectedId(null);
 
@@ -715,19 +678,13 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
             if (!isMountedRef.current) return;
             try {
                 const dataURL = stageRef.current.toDataURL({
-                    pixelRatio: 2,
-                    mimeType: 'image/jpeg',
-                    quality: 1,
+                    pixelRatio: 2, mimeType: 'image/jpeg', quality: 1,
                 });
-
-                // Convert dataURL → Blob for reliable cross-browser download
                 const byteString = atob(dataURL.split(',')[1]);
                 const ab = new ArrayBuffer(byteString.length);
                 const ia = new Uint8Array(ab);
                 for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
-                const blob = new Blob([ab], { type: 'image/jpeg' });
-
-                saveAs(blob, `Photo-Collage-${Date.now()}.jpg`);
+                saveAs(new Blob([ab], { type: 'image/jpeg' }), `Photo-Collage-${Date.now()}.jpg`);
                 addToast('Collage exported successfully!', 'success');
             } catch (err) {
                 console.error('Export failed:', err);
@@ -738,131 +695,289 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
         }, 150);
     };
 
-    // -----------------------------------------------------------------------
-    // Render
-    // -----------------------------------------------------------------------
     const loadingCount = images.filter(i => i.type !== 'text' && i.url && !loadedIds.has(i.id)).length;
+    const photoCount = images.filter(i => i.type !== 'text').length;
+    const hasImages = images.length > 0;
 
+    // ── Sidebar content (shared between desktop and mobile) ───────────────
+    const PhotosPanel = () => (
+        <div>
+            <p style={{
+                fontSize: '0.72rem', color: TOKENS.colors.textDim,
+                marginBottom: 10, fontWeight: 600,
+            }}>
+                {photoCount}/{availablePhotos.length} selected — tap to toggle
+            </p>
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: bp.isMobile
+                    ? 'repeat(auto-fill, minmax(64px, 1fr))'
+                    : 'repeat(3, 1fr)',
+                gap: 8,
+            }}>
+                {availablePhotos.map((photo, index) => {
+                    const isAdded = images.some(img => img.id === photo.id);
+                    return (
+                        <div
+                            key={photo.id}
+                            role="checkbox"
+                            aria-checked={isAdded}
+                            aria-label={`Photo ${index + 1}`}
+                            tabIndex={0}
+                            onClick={() => togglePhoto(photo)}
+                            onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && togglePhoto(photo)}
+                            style={{
+                                aspectRatio: '1',
+                                borderRadius: 8,
+                                overflow: 'hidden',
+                                cursor: 'pointer',
+                                border: isAdded
+                                    ? `2px solid ${TOKENS.colors.primary}`
+                                    : `2px solid transparent`,
+                                opacity: isAdded ? 1 : 0.55,
+                                transition: 'all 0.12s',
+                                backgroundImage: `url(${photo.url})`,
+                                backgroundSize: 'cover',
+                                backgroundPosition: 'center',
+                                boxShadow: isAdded ? '0 0 0 2px rgba(99,102,241,0.25)' : 'none',
+                                minHeight: 56,
+                            }}
+                        />
+                    );
+                })}
+            </div>
+        </div>
+    );
+
+    const ToolsPanel = () => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: bp.isDesktop ? 24 : 16 }}>
+            {/* Auto-Grid */}
+            <div>
+                <SectionHead>Auto-Grid Layout</SectionHead>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <LayoutBtn onClick={() => handleAutoLayoutSelected('grid2')} disabled={!hasImages}>
+                        <Layout size={16} /> 2 Col
+                    </LayoutBtn>
+                    <LayoutBtn onClick={() => handleAutoLayoutSelected('grid3')} disabled={!hasImages}>
+                        <LayoutGrid size={16} /> 3 Col
+                    </LayoutBtn>
+                </div>
+
+                <div style={{ marginTop: 14 }}>
+                    <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 6,
+                    }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: TOKENS.colors.textDim }}>
+                            Gap
+                        </span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: TOKENS.colors.primary }}>
+                            {gap}px
+                        </span>
+                    </div>
+                    <input
+                        type="range" min="0" max="150" value={gap}
+                        disabled={!activeLayoutCols}
+                        title={!activeLayoutCols ? 'Apply a grid layout first' : ''}
+                        onChange={e => {
+                            const g = parseInt(e.target.value);
+                            setGap(g);
+                            if (activeLayoutCols) setImages(prev => applyGridLayout(activeLayoutCols, g, prev));
+                        }}
+                        style={{
+                            width: '100%',
+                            accentColor: TOKENS.colors.primary,
+                            cursor: activeLayoutCols ? 'pointer' : 'not-allowed',
+                            opacity: activeLayoutCols ? 1 : 0.4,
+                        }}
+                    />
+                </div>
+            </div>
+
+            <hr style={hrStyle} />
+
+            {/* Templates */}
+            <div>
+                <SectionHead icon={<Palette size={12} />}>Design Templates</SectionHead>
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: bp.isMobile
+                        ? 'repeat(auto-fill, minmax(100px, 1fr))'
+                        : '1fr 1fr',
+                    gap: 8,
+                }}>
+                    {COLLAGE_TEMPLATES.map(t => (
+                        <TemplatePreview
+                            key={t.id}
+                            template={t}
+                            onClick={() => applyTemplate(t)}
+                            isActive={false}
+                        />
+                    ))}
+                </div>
+            </div>
+
+            <hr style={hrStyle} />
+
+            {/* Layer / Delete */}
+            <div style={{
+                opacity: hasImages ? 1 : 0.4,
+                pointerEvents: hasImages ? 'auto' : 'none',
+            }}>
+                <SectionHead>Layering</SectionHead>
+                <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+                    <ActionBtn onClick={bringToFront} disabled={!selectedId} style={{ flex: 1 }}>
+                        <BringToFront size={14} /> Front
+                    </ActionBtn>
+                    <ActionBtn onClick={sendToBack} disabled={!selectedId} style={{ flex: 1 }}>
+                        <SendToBack size={14} /> Back
+                    </ActionBtn>
+                </div>
+                <button
+                    onClick={handleDelete}
+                    disabled={!selectedId}
+                    style={{
+                        width: '100%',
+                        padding: '8px',
+                        background: selectedId ? TOKENS.colors.dangerLight : '#F1F5F9',
+                        color: selectedId ? TOKENS.colors.danger : '#94A3B8',
+                        border: 'none',
+                        borderRadius: 8,
+                        cursor: selectedId ? 'pointer' : 'not-allowed',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        gap: 6, fontWeight: 700, fontSize: '0.82rem',
+                        transition: 'all 0.15s',
+                    }}
+                >
+                    <Trash2 size={15} /> Delete
+                </button>
+
+                {/* Crop */}
+                <div style={{ marginTop: 14, opacity: selectedId ? 1 : 0.4, pointerEvents: selectedId ? 'auto' : 'none' }}>
+                    <SectionHead icon={<Crop size={12} />}>Crop Shape</SectionHead>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        {[
+                            { type: 'square', label: '1:1', icon: <Square size={13} /> },
+                            { type: 'portrait', label: '4:5', icon: <RectangleVertical size={13} /> },
+                            { type: 'landscape', label: '16:9', icon: <RectangleHorizontal size={13} /> },
+                            { type: 'reset', label: 'Reset', icon: <RotateCcw size={13} /> },
+                        ].map(({ type, label, icon }) => (
+                            <button
+                                key={type}
+                                onClick={() => applyCrop(type)}
+                                style={{
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    gap: 5, padding: '7px 4px',
+                                    background: '#F8FAFC', color: '#64748B',
+                                    border: `1px solid ${TOKENS.colors.border}`,
+                                    borderRadius: 6, fontSize: '0.76rem', fontWeight: 600,
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {icon} {label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {!selectedId && hasImages && (
+                    <p style={{
+                        fontSize: '0.72rem', color: TOKENS.colors.textDim,
+                        marginTop: 10, textAlign: 'center', lineHeight: 1.4,
+                    }}>
+                        Tap a photo on the canvas to select it
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+
+    // ── Render ─────────────────────────────────────────────────────────────
     return (
         <div style={{
             position: 'fixed', inset: 0, zIndex: 2000,
             background: TOKENS.colors.background,
             display: 'flex', flexDirection: 'column',
-            fontFamily: '"Inter", -apple-system, sans-serif',
+            fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif',
             color: TOKENS.colors.text,
             overflow: 'hidden',
         }}>
             <style>{`
-                .collage-sidebar {
-                    width: 300px;
-                    background: ${TOKENS.colors.surface};
-                    border-right: 1px solid ${TOKENS.colors.border};
-                    padding: 1.5rem;
-                    overflow-y: auto;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 2rem;
-                    z-index: 20;
-                    flex-shrink: 0;
-                }
-                .collage-step2-wrapper {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 2rem;
-                }
-                
-                @media (max-width: 1024px) {
-                    .collage-editor-main { flex-direction: column-reverse !important; }
-                    .collage-sidebar {
-                        width: 100% !important;
-                        height: 45vh !important;
-                        max-height: none !important;
-                        border-right: none !important;
-                        border-top: 1px solid #E2E8F0 !important;
-                        flex-direction: column !important;
-                        flex-wrap: nowrap !important;
-                        overflow-x: hidden !important;
-                        overflow-y: auto !important;
-                        gap: 2rem !important;
-                        padding: 1.5rem !important;
-                    }
-                    .collage-step2-wrapper {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        gap: 2rem !important;
-                    }
-                    .collage-sidebar hr, .collage-step2-wrapper hr {
-                        display: block !important;
-                        width: 100%;
-                    }
-                    .collage-sidebar-section { 
-                        min-width: 100% !important; 
-                        width: 100% !important;
-                        flex-shrink: 0 !important;
-                        display: flex !important;
-                        flex-direction: column !important;
-                    }
-                    .collage-header-title, .collage-header-divider, .collage-export-label { 
-                        display: none !important; 
-                    }
-                    .collage-photo-grid { 
-                        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)) !important; 
-                        gap: 0.5rem !important;
-                    }
-                }
+                @keyframes spin { to { transform: rotate(360deg); } }
+                * { box-sizing: border-box; }
+                input[type=range] { -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; background: #E2E8F0; outline: none; }
+                input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #6366F1; cursor: pointer; border: 2px solid white; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+                input[type=range]:disabled::-webkit-slider-thumb { background: #C7D2FE; cursor: not-allowed; }
+                ::-webkit-scrollbar { width: 4px; height: 4px; }
+                ::-webkit-scrollbar-track { background: transparent; }
+                ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
             `}</style>
 
-            {/* ── Header ─────────────────────────────────────────────────────── */}
+            {/* ── Header ───────────────────────────────────────────────── */}
             <header style={{
-                padding: '1rem',
-                backgroundColor: 'rgba(255,255,255,0.9)',
+                padding: bp.isMobile ? '8px 12px' : '10px 16px',
+                backgroundColor: 'rgba(255,255,255,0.95)',
                 backdropFilter: 'blur(12px)',
                 borderBottom: `1px solid ${TOKENS.colors.border}`,
-                display: 'flex', flexWrap: 'wrap',
-                justifyContent: 'space-between', alignItems: 'center',
-                gap: '0.75rem',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                zIndex: 30,         // ← header always above sidebar
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 10,
+                boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+                zIndex: 30,
                 flexShrink: 0,
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                {/* Left: Back + Title */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                     <button
                         onClick={onClose}
                         style={{
-                            background: 'white', border: `1px solid ${TOKENS.colors.border}`,
-                            color: TOKENS.colors.text, cursor: 'pointer',
-                            display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            fontSize: '0.9rem', fontWeight: '600',
-                            padding: '0.5rem 1rem', borderRadius: '8px',
-                            transition: 'all 0.2s',
+                            background: 'white',
+                            border: `1px solid ${TOKENS.colors.border}`,
+                            color: TOKENS.colors.text,
+                            cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', gap: 5,
+                            fontSize: '0.82rem', fontWeight: 700,
+                            padding: bp.isMobile ? '6px 10px' : '7px 14px',
+                            borderRadius: 8, transition: 'all 0.2s',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
                         }}
                     >
-                        <ArrowLeft size={18} /> {backLabel}
+                        <ArrowLeft size={16} />
+                        {!bp.isMobile && backLabel}
                     </button>
-                    <div className="collage-header-divider" style={{ width: '1px', height: '24px', background: TOKENS.colors.border }} />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{
-                            width: '32px', height: '32px', borderRadius: '8px',
-                            background: '#EEF2FF', color: TOKENS.colors.primary,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}>
-                            <Layers size={18} />
+
+                    {!bp.isMobile && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{
+                                width: 30, height: 30, borderRadius: 8,
+                                background: '#EEF2FF', color: TOKENS.colors.primary,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            }}>
+                                <Layers size={16} />
+                            </div>
+                            {bp.isDesktop && (
+                                <span style={{ fontSize: '1.05rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                    Canvas Editor
+                                </span>
+                            )}
                         </div>
-                        <h2 className="collage-header-title" style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0 }}>
-                            Interactive Canvas Editor
-                        </h2>
-                    </div>
+                    )}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    {/* Loading indicator */}
+                {/* Right: status + export */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                     {loadingCount > 0 && (
                         <div style={{
-                            display: 'flex', alignItems: 'center', gap: '0.4rem',
-                            fontSize: '0.8rem', color: TOKENS.colors.textDim,
+                            display: 'flex', alignItems: 'center', gap: 5,
+                            fontSize: '0.75rem', color: TOKENS.colors.textDim,
+                            whiteSpace: 'nowrap',
                         }}>
-                            <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                            Loading {loadingCount} image{loadingCount > 1 ? 's' : ''}…
+                            <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+                            {!bp.isMobile && `Loading ${loadingCount}…`}
                         </div>
                     )}
                     <button
@@ -870,334 +985,344 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                         disabled={isExporting || !allLoaded}
                         aria-label="Export collage as HD JPG"
                         style={{
-                            display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            padding: '0.6rem 1.25rem', borderRadius: '8px',
+                            display: 'flex', alignItems: 'center', gap: 6,
+                            padding: bp.isMobile ? '7px 12px' : '8px 18px',
+                            borderRadius: 8,
                             background: (!allLoaded || isExporting)
                                 ? '#C7D2FE'
-                                : `linear-gradient(135deg, ${TOKENS.colors.primary} 0%, ${TOKENS.colors.primaryHover} 100%)`,
-                            border: 'none', color: 'white', fontWeight: '600',
+                                : `linear-gradient(135deg, ${TOKENS.colors.primary}, ${TOKENS.colors.primaryHover})`,
+                            border: 'none', color: 'white', fontWeight: 700,
                             cursor: (!allLoaded || isExporting) ? 'not-allowed' : 'pointer',
-                            fontSize: '0.9rem', transition: 'all 0.2s',
+                            fontSize: '0.82rem', transition: 'all 0.2s',
+                            whiteSpace: 'nowrap',
                         }}
                     >
                         {isExporting
-                            ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
-                            : <Download size={18} />
+                            ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                            : <Download size={15} />
                         }
-                        <span className="collage-export-label">
-                            {isExporting ? 'Exporting HD…' : !allLoaded ? 'Loading…' : 'Export HD JPG'}
-                        </span>
+                        {!bp.isMobile && (isExporting ? 'Exporting…' : !allLoaded ? 'Loading…' : 'Export HD')}
                     </button>
                 </div>
             </header>
 
-            {/* ── Main Editor ─────────────────────────────────────────────────── */}
-            <div className="collage-editor-main" style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+            {/* ── Body ─────────────────────────────────────────────────── */}
+            {bp.isDesktop ? (
+                /* ── DESKTOP: sidebar left, canvas right ── */
+                <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+                    {/* Sidebar */}
+                    <div style={{
+                        width: 280,
+                        background: TOKENS.colors.surface,
+                        borderRight: `1px solid ${TOKENS.colors.border}`,
+                        padding: '20px 16px',
+                        overflowY: 'auto',
+                        display: 'flex', flexDirection: 'column', gap: 20,
+                        flexShrink: 0,
+                    }}>
+                        <div>
+                            <SectionHead>Photos ({photoCount}/{availablePhotos.length})</SectionHead>
+                            <PhotosPanel />
+                        </div>
 
-                {/* ── Sidebar ─────────────────────────────────────────────────── */}
-                <div className="collage-sidebar">
+                        <hr style={hrStyle} />
 
-                    {/* ── Step 1: Cluster Photos ─────────────────────────────── */}
-                    <div className="collage-sidebar-section">
-                        <h3 style={sectionHeadStyle}>
-                            Step 1: Choose Photos ({images.filter(i => i.type !== 'text').length}/{availablePhotos.length})
-                        </h3>
-                        <div
-                            className="collage-photo-grid"
-                            style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}
-                        >
-                            {availablePhotos.map((photo, index) => {
-                                const isAdded = images.some(img => img.id === photo.id);
-                                return (
-                                    <div
-                                        key={photo.id}
-                                        role="checkbox"
-                                        aria-checked={isAdded}
-                                        aria-label={`Photo ${index + 1} — ${isAdded ? 'on canvas' : 'not on canvas'}`}
-                                        tabIndex={0}
-                                        onClick={() => togglePhoto(photo)}
-                                        onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && togglePhoto(photo)}
-                                        style={{
-                                            aspectRatio: '1', borderRadius: '6px', overflow: 'hidden',
-                                            cursor: 'pointer',
-                                            border: isAdded ? `2px solid ${TOKENS.colors.primary}` : '2px solid transparent',
-                                            opacity: isAdded ? 1 : 0.6,
-                                            transition: 'all 0.1s',
-                                            backgroundImage: `url(${photo.url})`,
-                                            backgroundSize: 'cover',
-                                            backgroundPosition: 'center',
-                                        }}
-                                    />
-                                );
-                            })}
+                        <div style={{
+                            opacity: hasImages ? 1 : 0.4,
+                            pointerEvents: hasImages ? 'auto' : 'none',
+                        }}>
+                            <ToolsPanel />
                         </div>
                     </div>
 
-                    <hr style={hrStyle} />
+                    {/* Canvas */}
+                    <CanvasArea
+                        containerRef={containerRef}
+                        scale={scale}
+                        stageRef={stageRef}
+                        images={images}
+                        setImages={setImages}
+                        selectedId={selectedId}
+                        setSelectedId={setSelectedId}
+                        setActiveLayoutCols={setActiveLayoutCols}
+                        checkDeselect={checkDeselect}
+                        handleLoaded={handleLoaded}
+                        loadedIds={loadedIds}
+                    />
+                </div>
+            ) : (
+                /* ── MOBILE / TABLET: canvas top, tabs bottom ── */
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    {/* Canvas fills remaining space */}
+                    <div style={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
+                        <CanvasArea
+                            containerRef={containerRef}
+                            scale={scale}
+                            stageRef={stageRef}
+                            images={images}
+                            setImages={setImages}
+                            selectedId={selectedId}
+                            setSelectedId={setSelectedId}
+                            setActiveLayoutCols={setActiveLayoutCols}
+                            checkDeselect={checkDeselect}
+                            handleLoaded={handleLoaded}
+                            loadedIds={loadedIds}
+                        />
+                    </div>
 
-                    {/* ── Step 2: Tools (Locked until photos selected) ───────── */}
-                    <div className="collage-step2-wrapper" style={{
-                        opacity: images.length === 0 ? 0.4 : 1,
-                        pointerEvents: images.length === 0 ? 'none' : 'auto',
+                    {/* Bottom panel */}
+                    <div style={{
+                        background: TOKENS.colors.surface,
+                        borderTop: `1px solid ${TOKENS.colors.border}`,
+                        flexShrink: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        maxHeight: drawerOpen ? '42vh' : 44,
+                        transition: 'max-height 0.3s ease',
+                        overflow: 'hidden',
                     }}>
-                        {/* Auto-Grid Layouts */}
-                        <div className="collage-sidebar-section">
-                            <h3 style={sectionHeadStyle}>Step 2: Auto-Grid Layouts</h3>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                                <button onClick={() => handleAutoLayoutSelected('grid2')} style={layoutBtnStyle}>
-                                    <Layout size={20} /> 2 Col
-                                </button>
-                                <button onClick={() => handleAutoLayoutSelected('grid3')} style={layoutBtnStyle}>
-                                    <LayoutGrid size={20} /> 3 Col
-                                </button>
-                            </div>
-
-                            <div style={{ marginTop: '1.5rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', alignItems: 'center' }}>
-                                    <h3 style={{ ...sectionHeadStyle, margin: 0 }}>Generation Gap</h3>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: '600', color: TOKENS.colors.primary }}>{gap}px</span>
-                                </div>
-                                {/* Gap slider — show hint when no active grid layout */}
-                                <input
-                                    type="range" min="0" max="150" value={gap}
-                                    disabled={!activeLayoutCols}
-                                    title={!activeLayoutCols ? 'Apply a grid layout first to use this slider' : ''}
-                                    onChange={e => {
-                                        const newGap = parseInt(e.target.value);
-                                        setGap(newGap);
-                                        if (activeLayoutCols) {
-                                            setImages(prev => applyGridLayout(activeLayoutCols, newGap, prev));
+                        {/* Tab bar */}
+                        <div style={{
+                            display: 'flex',
+                            borderBottom: drawerOpen ? `1px solid ${TOKENS.colors.border}` : 'none',
+                            flexShrink: 0,
+                        }}>
+                            {[
+                                { key: 'photos', label: 'Photos', icon: <Images size={14} /> },
+                                { key: 'tools', label: 'Tools', icon: <Settings2 size={14} /> },
+                            ].map(tab => (
+                                <button
+                                    key={tab.key}
+                                    onClick={() => {
+                                        if (mobileTab === tab.key) {
+                                            setDrawerOpen(v => !v);
+                                        } else {
+                                            setMobileTab(tab.key);
+                                            setDrawerOpen(true);
                                         }
                                     }}
                                     style={{
-                                        width: '100%', accentColor: TOKENS.colors.primary, cursor: activeLayoutCols ? 'pointer' : 'not-allowed',
-                                        opacity: activeLayoutCols ? 1 : 0.4,
+                                        flex: 1,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                                        padding: '10px 8px',
+                                        background: mobileTab === tab.key && drawerOpen
+                                            ? TOKENS.colors.primaryLight
+                                            : 'transparent',
+                                        color: mobileTab === tab.key && drawerOpen
+                                            ? TOKENS.colors.primary
+                                            : TOKENS.colors.textDim,
+                                        border: 'none',
+                                        borderBottom: mobileTab === tab.key && drawerOpen
+                                            ? `2px solid ${TOKENS.colors.primary}`
+                                            : '2px solid transparent',
+                                        cursor: 'pointer',
+                                        fontSize: '0.8rem', fontWeight: 700,
+                                        transition: 'all 0.15s',
                                     }}
-                                />
-                                {!activeLayoutCols && (
-                                    <p style={{ fontSize: '0.7rem', color: TOKENS.colors.textDim, marginTop: '0.4rem' }}>
-                                        Apply a grid layout above to enable gap control.
-                                    </p>
-                                )}
-                            </div>
-                            <p style={{ fontSize: '0.7rem', color: TOKENS.colors.textDim, marginTop: '0.75rem', lineHeight: 1.4 }}>
-                                Tip: After placing photos you can freely drag, resize, and rotate them.
-                            </p>
-                        </div>
-
-                        <hr style={hrStyle} />
-
-                        {/* Design Templates */}
-                        <div className="collage-sidebar-section">
-                            <h3 style={{ ...sectionHeadStyle, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                <Palette size={14} /> Design Templates
-                            </h3>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                                {COLLAGE_TEMPLATES.map(t => (
-                                    <TemplatePreview
-                                        key={t.id}
-                                        template={t}
-                                        onClick={() => applyTemplate(t)}
-                                        isActive={false}
-                                    />
-                                ))}
-                            </div>
-                            {availablePhotos.length === 0 && (
-                                <p style={{ fontSize: '0.7rem', color: '#EF4444', marginTop: '0.75rem', lineHeight: 1.4 }}>
-                                    Add photos from the cluster below before applying a template.
-                                </p>
-                            )}
-                        </div>
-
-                        <hr style={hrStyle} />
-
-                        {/* Active Photo Tools */}
-                        <div className="collage-sidebar-section">
-                            <h3 style={sectionHeadStyle}>Layering & Cropping</h3>
-                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                                <button onClick={bringToFront} disabled={!selectedId} style={{ flex: 1, ...btnStyle(!!selectedId) }}>
-                                    <BringToFront size={16} /> Front
+                                >
+                                    {tab.icon} {tab.label}
+                                    {tab.key === 'photos' && photoCount > 0 && (
+                                        <span style={{
+                                            background: TOKENS.colors.primary,
+                                            color: 'white',
+                                            borderRadius: 10,
+                                            padding: '1px 6px',
+                                            fontSize: '0.65rem',
+                                            fontWeight: 800,
+                                        }}>{photoCount}</span>
+                                    )}
+                                    <span style={{ marginLeft: 2, opacity: 0.5 }}>
+                                        {drawerOpen && mobileTab === tab.key
+                                            ? <ChevronDown size={12} />
+                                            : <ChevronUp size={12} />}
+                                    </span>
                                 </button>
-                                <button onClick={sendToBack} disabled={!selectedId} style={{ flex: 1, ...btnStyle(!!selectedId) }}>
-                                    <SendToBack size={16} /> Back
-                                </button>
-                            </div>
-                            <button
-                                onClick={handleDelete}
-                                disabled={!selectedId}
-                                style={{
-                                    width: '100%', marginTop: '0.5rem',
-                                    background: selectedId ? '#FEE2E2' : '#F1F5F9',
-                                    color: selectedId ? '#EF4444' : '#94A3B8',
-                                    border: 'none', padding: '0.75rem', borderRadius: '8px',
-                                    cursor: selectedId ? 'pointer' : 'not-allowed',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    gap: '0.5rem', fontWeight: '600',
-                                }}
-                            >
-                                <Trash2 size={16} /> Delete Photo
-                            </button>
-
-                            {/* Crop */}
-                            <div style={{ marginTop: '1.5rem', opacity: selectedId ? 1 : 0.4, pointerEvents: selectedId ? 'auto' : 'none' }}>
-                                <h3 style={{ ...sectionHeadStyle, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                    <Crop size={14} /> Crop Shape
-                                </h3>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                                    <button onClick={() => applyCrop('square')} style={btnStyle(false)}><Square size={16} /> 1:1</button>
-                                    <button onClick={() => applyCrop('portrait')} style={btnStyle(false)}><RectangleVertical size={16} /> 4:5</button>
-                                    <button onClick={() => applyCrop('landscape')} style={btnStyle(false)}><RectangleHorizontal size={16} /> 16:9</button>
-                                    <button onClick={() => applyCrop('reset')} style={btnStyle(false)}><RotateCcw size={16} /> Reset</button>
-                                </div>
-                            </div>
-
-                            {!selectedId && (
-                                <p style={{ fontSize: '0.75rem', color: TOKENS.colors.textDim, marginTop: '1rem', textAlign: 'center' }}>
-                                    Click a photo on the canvas to select it.
-                                </p>
-                            )}
+                            ))}
                         </div>
+
+                        {/* Panel content */}
+                        {drawerOpen && (
+                            <div style={{
+                                overflowY: 'auto',
+                                padding: '12px 16px',
+                                flex: 1,
+                            }}>
+                                {mobileTab === 'photos' ? <PhotosPanel /> : <ToolsPanel />}
+                            </div>
+                        )}
                     </div>
                 </div>
-
-                {/* ── Canvas Area ──────────────────────────────────────────────── */}
-                <div
-                    ref={containerRef}
-                    style={{
-                        flex: 1,
-                        backgroundColor: '#E2E8F0',
-                        backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
-                        backgroundSize: '20px 20px',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        position: 'relative', overflow: 'hidden',
-                        minHeight: '180px', // ← prevent near-zero height on landscape mobile
-                    }}
-                >
-                    {/* Shadow box sized to match scaled canvas */}
-                    <div style={{
-                        width: CANVAS_WIDTH * scale,
-                        height: CANVAS_HEIGHT * scale,
-                        boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-                        backgroundColor: 'white',
-                        position: 'relative',
-                        overflow: 'hidden',
-                    }}>
-                        {/*
-                            Stage uses Konva's own scaleX/scaleY instead of CSS transform.
-                            This ensures pointer events are mapped correctly on all browsers,
-                            including older Android WebView and Samsung Internet.
-                        */}
-                        <Stage
-                            width={CANVAS_WIDTH * scale}
-                            height={CANVAS_HEIGHT * scale}
-                            scaleX={scale}
-                            scaleY={scale}
-                            onMouseDown={checkDeselect}
-                            onTouchStart={checkDeselect}
-                            ref={stageRef}
-                            style={{ cursor: selectedId ? 'move' : 'default' }}
-                        >
-                            <Layer>
-                                {/* White paper background */}
-                                <Rect x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="white" />
-
-                                {/* Empty-canvas onboarding hint */}
-                                {images.length === 0 && (
-                                    <KonvaText
-                                        x={CANVAS_WIDTH / 2 - 340}
-                                        y={CANVAS_HEIGHT / 2 - 18}
-                                        width={680}
-                                        align="center"
-                                        text="← Select photos from the sidebar to begin building your collage"
-                                        fontSize={26}
-                                        fill="#CBD5E1"
-                                    />
-                                )}
-
-                                {images.map((img, i) => {
-                                    if (img.type === 'text') {
-                                        return (
-                                            <URLText
-                                                key={img.id}
-                                                shapeProps={img}
-                                                isSelected={img.id === selectedId}
-                                                onSelect={() => setSelectedId(img.id)}
-                                                onChange={newAttrs => {
-                                                    const imgs = images.slice();
-                                                    imgs[i] = newAttrs;
-                                                    setImages(imgs);
-                                                }}
-                                            />
-                                        );
-                                    }
-
-                                    return (
-                                        <URLImage
-                                            key={img.id}
-                                            imageElem={img}
-                                            shapeProps={img}
-                                            isSelected={img.id === selectedId}
-                                            onSelect={() => setSelectedId(img.id)}
-                                            onLoaded={handleLoaded}
-                                            onChange={newAttrs => {
-                                                const imgs = images.slice();
-                                                imgs[i] = newAttrs;
-                                                setImages(imgs);
-                                                setActiveLayoutCols(null);
-                                            }}
-                                        />
-                                    );
-                                })}
-                            </Layer>
-                        </Stage>
-                    </div>
-
-                    {/* Canvas info badge */}
-                    <div style={{
-                        position: 'absolute', bottom: '2rem', right: '2rem',
-                        background: 'white', padding: '0.5rem 1rem', borderRadius: '30px',
-                        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                        fontSize: '0.8rem', fontWeight: '600', color: TOKENS.colors.textDim,
-                        display: 'flex', alignItems: 'center', gap: '0.5rem',
-                        pointerEvents: 'none',
-                    }}>
-                        <Maximize size={15} color={TOKENS.colors.primary} />
-                        Poster Size ({(CANVAS_WIDTH * scale).toFixed(0)} × {(CANVAS_HEIGHT * scale).toFixed(0)} display)
-                    </div>
-                </div>
-            </div>
-
-            {/* Spin keyframe (no external CSS dependency) */}
-            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+            )}
         </div>
     );
 };
 
-// ---------------------------------------------------------------------------
-// Style helpers
-// ---------------------------------------------------------------------------
-const sectionHeadStyle = {
-    fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em',
-    color: TOKENS.colors.textDim, marginBottom: '1rem', fontWeight: '700', margin: '0 0 1rem 0',
+// ─── CanvasArea (extracted to avoid re-render issues) ───────────────────────
+const CanvasArea = ({
+    containerRef, scale, stageRef, images, setImages,
+    selectedId, setSelectedId, setActiveLayoutCols,
+    checkDeselect, handleLoaded, loadedIds,
+}) => (
+    <div
+        ref={containerRef}
+        style={{
+            flex: 1,
+            width: '100%',
+            height: '100%',
+            backgroundColor: '#E2E8F0',
+            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            position: 'relative', overflow: 'hidden',
+        }}
+    >
+        <div style={{
+            width: CANVAS_WIDTH * scale,
+            height: CANVAS_HEIGHT * scale,
+            boxShadow: '0 20px 60px -10px rgba(0,0,0,0.28)',
+            backgroundColor: 'white',
+            position: 'relative',
+            overflow: 'hidden',
+            flexShrink: 0,
+        }}>
+            <Stage
+                width={CANVAS_WIDTH * scale}
+                height={CANVAS_HEIGHT * scale}
+                scaleX={scale}
+                scaleY={scale}
+                onMouseDown={checkDeselect}
+                onTouchStart={checkDeselect}
+                ref={stageRef}
+                style={{ cursor: selectedId ? 'move' : 'default', display: 'block' }}
+            >
+                <Layer>
+                    <Rect x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill="white" />
+
+                    {images.length === 0 && (
+                        <KonvaText
+                            x={CANVAS_WIDTH / 2 - 340}
+                            y={CANVAS_HEIGHT / 2 - 18}
+                            width={680}
+                            align="center"
+                            text="← Select photos from the panel below to begin"
+                            fontSize={26}
+                            fill="#CBD5E1"
+                        />
+                    )}
+
+                    {images.map((img, i) => {
+                        if (img.type === 'text') {
+                            return (
+                                <URLText
+                                    key={img.id}
+                                    shapeProps={img}
+                                    isSelected={img.id === selectedId}
+                                    onSelect={() => setSelectedId(img.id)}
+                                    onChange={newAttrs => {
+                                        const imgs = images.slice();
+                                        imgs[i] = newAttrs;
+                                        setImages(imgs);
+                                    }}
+                                />
+                            );
+                        }
+                        return (
+                            <URLImage
+                                key={img.id}
+                                imageElem={img}
+                                shapeProps={img}
+                                isSelected={img.id === selectedId}
+                                onSelect={() => setSelectedId(img.id)}
+                                onLoaded={handleLoaded}
+                                onChange={newAttrs => {
+                                    const imgs = images.slice();
+                                    imgs[i] = newAttrs;
+                                    setImages(imgs);
+                                    setActiveLayoutCols(null);
+                                }}
+                            />
+                        );
+                    })}
+                </Layer>
+            </Stage>
+        </div>
+
+        {/* Info badge */}
+        <div style={{
+            position: 'absolute', bottom: 12, right: 12,
+            background: 'rgba(255,255,255,0.9)',
+            padding: '4px 10px', borderRadius: 20,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+            fontSize: '0.7rem', fontWeight: 700,
+            color: TOKENS.colors.textDim,
+            display: 'flex', alignItems: 'center', gap: 5,
+            pointerEvents: 'none',
+            backdropFilter: 'blur(8px)',
+        }}>
+            <Maximize size={12} color={TOKENS.colors.primary} />
+            {(CANVAS_WIDTH * scale).toFixed(0)} × {(CANVAS_HEIGHT * scale).toFixed(0)}
+        </div>
+    </div>
+);
+
+// ─── Style helpers ───────────────────────────────────────────────────────────
+const SectionHead = ({ children, icon }) => (
+    <div style={{
+        fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em',
+        color: TOKENS.colors.textDim, marginBottom: 10, fontWeight: 800,
+        display: 'flex', alignItems: 'center', gap: 5,
+    }}>
+        {icon}
+        {children}
+    </div>
+);
+
+const LayoutBtn = ({ children, onClick, disabled }) => (
+    <button
+        onClick={onClick}
+        disabled={disabled}
+        style={{
+            padding: '10px 4px',
+            background: disabled ? '#F8FAFC' : 'white',
+            border: `1px solid ${TOKENS.colors.border}`,
+            borderRadius: 8,
+            color: disabled ? '#CBD5E1' : '#475569',
+            fontSize: '0.78rem', fontWeight: 700,
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            display: 'flex', flexDirection: 'column',
+            alignItems: 'center', gap: 6,
+            transition: 'all 0.15s',
+        }}
+    >
+        {children}
+    </button>
+);
+
+const ActionBtn = ({ children, onClick, disabled, style: extraStyle }) => (
+    <button
+        onClick={onClick}
+        disabled={disabled}
+        style={{
+            padding: '7px 8px',
+            background: disabled ? '#F8FAFC' : TOKENS.colors.primaryLight,
+            color: disabled ? '#CBD5E1' : '#4F46E5',
+            border: `1px solid ${disabled ? '#E2E8F0' : '#C7D2FE'}`,
+            borderRadius: 8,
+            fontSize: '0.76rem', fontWeight: 700,
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+            transition: 'all 0.15s',
+            ...extraStyle,
+        }}
+    >
+        {children}
+    </button>
+);
+
+const hrStyle = {
+    border: 'none',
+    borderTop: `1px solid ${TOKENS.colors.border}`,
+    margin: 0,
 };
-
-const hrStyle = { border: 'none', borderTop: `1px solid ${TOKENS.colors.border}`, margin: 0 };
-
-const btnStyle = (active) => ({
-    padding: '0.6rem',
-    background: active ? '#EEF2FF' : '#F8FAFC',
-    color: active ? '#4F46E5' : '#64748B',
-    border: `1px solid ${active ? '#C7D2FE' : '#E2E8F0'}`,
-    borderRadius: '6px', fontSize: '0.8rem', fontWeight: '600',
-    cursor: active ? 'pointer' : 'not-allowed',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
-});
-
-const layoutBtnStyle = {
-    padding: '1rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px',
-    color: '#475569', fontSize: '0.8rem', fontWeight: '600', cursor: 'pointer',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem',
-};
-// export
 
 export default CollageManager;
