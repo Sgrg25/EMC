@@ -134,11 +134,10 @@ const PaymentView = ({ onBack, onSuccess, formData }) => {
         setIsProcessing(true);
 
         try {
-            // 1. Generate and download a receipt image FIRST (Optional)
-            await handleDownloadReceipt();
-
-            // Transition to the success view (Step 1: Upload Receipt / Recorded Details)
-            setCurrentStep(1);
+            if (onSuccess) {
+                await onSuccess(billingData);
+            }
+            setTimeout(() => setShowSuccessModal(true), 800);
         } catch (error) {
             console.error("Recording transaction info failed", error);
         } finally {

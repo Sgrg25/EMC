@@ -80,14 +80,31 @@ class NotificationService:
 
 
     @staticmethod
-    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str):
+    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
         try:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You're Invited: {event_name}"
             registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}"
 
+            args = [NODE_BIN, script_path, email, subject, event_name, registration_url]
+            
+            if qr_code_path:
+                backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                project_root = os.path.dirname(backend_dir)
+                
+                relative_path = qr_code_path.lstrip('/').lstrip('\\')
+                full_qr_path = os.path.join(project_root, relative_path)
+                
+                if not os.path.exists(full_qr_path):
+                     logger.warning(f"QR code file not found at {full_qr_path}")
+                     if os.path.exists(os.path.join(backend_dir, relative_path)):
+                         full_qr_path = os.path.join(backend_dir, relative_path)
+
+                logger.info(f"Using QR code path: {full_qr_path}")
+                args.append(full_qr_path)
+
             result = subprocess.run(
-                [NODE_BIN, script_path, email, subject, event_name, registration_url],
+                args,
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.stderr.strip():
