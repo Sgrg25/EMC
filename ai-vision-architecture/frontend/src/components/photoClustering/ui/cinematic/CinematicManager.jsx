@@ -486,72 +486,17 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
             const loadedPhotos = await Promise.all(
                 initialPhotos.map(url => new Promise((resolve) => {
-                    // ── Mandatory CORS-only pipeline ─────────────────────────
-                    // A non-CORS load taints the canvas and breaks the entire
-                    // WebCodecs export with a SecurityError. We never fall back
-                    // to a credential-less load; a skipped photo is safer.
-
-                    // data: URIs are already same-origin clean — skip CORS logic
-                    if (url.startsWith('data:')) {
-                        const img = new Image();
-                        img.onload = () => resolve({ url, imageElement: img });
-                        img.onerror = () => resolve(null);
-                        img.src = url;
-                        return;
-                    }
-
-                    const tryDirect = () => {
-                        const img = new Image();
-                        img.crossOrigin = 'anonymous';
-                        img.onload = () => resolve({ url, imageElement: img });
-                        img.onerror = () => tryProxy();
-                        img.src = url;
-                    };
-
-                    const tryProxy = () => {
-                        // wsrv.nl fetches server-side (bypasses CloudFront CORS restriction).
-                        // NOTE: do NOT add &default=1 — that makes wsrv.nl return a silent
-                        // 1×1 transparent pixel on failure instead of a proper error status,
-                        // which would cause blank video frames.
-                        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`;
-                        fetch(proxyUrl)
-                            .then(r => { if (!r.ok) throw new Error('wsrv ' + r.status); return r.blob(); })
-                            .then(blob => {
-                                const objectUrl = URL.createObjectURL(blob);
-                                const img = new Image();
-                                img.crossOrigin = 'anonymous';
-                                img.onload = () => {
-                                    // Guard against wsrv.nl returning a silent 1×1 fallback pixel
-                                    if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
-                                        console.warn('CinematicManager: proxy returned degenerate image, skipping:', url);
-                                        URL.revokeObjectURL(objectUrl);
-                                        resolve(null);
-                                        return;
-                                    }
-                                    resolve({ url, imageElement: img, _objectUrl: objectUrl });
-                                };
-                                img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(null); };
-                                img.src = objectUrl;
-                            })
-                            .catch(() => {
-                                console.warn('CinematicManager: skipping photo (all CORS paths failed):', url);
-                                resolve(null);
-                            });
-                    };
-
-                    const isRemote = url.startsWith('http') && !url.includes(window.location.hostname);
-                    if (isRemote) {
-                        tryDirect();
-                    } else {
-                        // Same-origin — load directly, still with crossOrigin so canvas stays clean
-                        const img = new Image();
-                        img.crossOrigin = 'anonymous';
-                        img.onload = () => resolve({ url, imageElement: img });
-                        img.onerror = () => resolve(null);
-                        img.src = url;
-                    }
-                }))
-            );
+                    // ── Plain load — no crossOrigin ───────────────────────────
+                    // The Remotion Player only needs the image to *display*.
+                    // CORS-clean images for the export canvas are fetched
+                    // separately at export time (see handleDownloadVideo §1a).
+                    // Setting crossOrigin here triggers CORS enforcement and
+                    // causes CloudFront images to 404 at the browser level.
+                    const img = new Image();
+                    img.onload = () => resolve({ url, imageElement: img });
+                    img.onerror = () => resolve(null);
+                    img.src = url;
+                })));
 
             const validPhotos = loadedPhotos.filter(p => p !== null);
             setPhotos(validPhotos);
@@ -568,17 +513,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [photos]);
 
-    // Revoke proxy blob URLs on unmount — can't do it earlier because
-    // the Remotion Player may still re-read imageElement.src on seek/loop.
-    useEffect(() => {
-        return () => {
-            processedPhotos.forEach(slide =>
-                slide.photos.forEach(p => {
-                    if (p._objectUrl) URL.revokeObjectURL(p._objectUrl);
-                })
-            );
-        };
-    }, [processedPhotos]);
 
     const selectDefaultMusic = () => {
         const track = DEFAULT_MUSIC_TRACKS[Math.floor(Math.random() * DEFAULT_MUSIC_TRACKS.length)];
@@ -764,7 +698,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         };
 
         // ── Active-slide lookup ───────────────────────────────────────────────
-        const getActiveSlide = (f) => {
+        // Pass `slides` explicitly so PATH A can use proxy-fetched clean images
+        // while PATH B reuses the original processedPhotos (tainted canvas is
+        // fine for captureStream — SecurityError only occurs with VideoFrame).
+        const getActiveSlide = (f, slides = processedPhotos) => {
             const time = f / FPS;
             let idx = 0;
             for (let i = timeline.length - 1; i >= 0; i--) {
@@ -772,7 +709,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             }
             const tInfo = timeline[idx];
             return {
-                slide: processedPhotos[idx],
+                slide: slides[idx],
                 frameInSlide: f - Math.floor(tInfo.startTime * FPS),
                 durationInFrames: Math.floor(tInfo.duration * FPS),
             };
@@ -837,6 +774,65 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         audioBuffer = null; // explicit; export continues without throw
                     }
                 }
+
+                // 1a. Proxy-fetch clean images for export canvas ──────────────
+                // The Remotion Player loads images without crossOrigin (works
+                // with any CDN). For WebCodecs we MUST draw from canvas-clean
+                // sources or VideoFrame() throws SecurityError. We re-fetch
+                // every remote photo via wsrv.nl server-side and create blob
+                // URLs — blob URLs are always same-origin, never taint canvas.
+                setAnalysisStep({ text: 'Fetching photos for export…', progress: 2 });
+                const exportBlobUrls = []; // track for cleanup in finally
+
+                const fetchCleanImage = async (url) => {
+                    if (!url.startsWith('http') || url.includes(window.location.hostname) || url.startsWith('data:')) {
+                        // Same-origin — already safe, reuse original imageElement
+                        return null; // null = use original
+                    }
+                    const proxies = [
+                        `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`,
+                        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+                    ];
+                    for (const proxyUrl of proxies) {
+                        try {
+                            const r = await fetch(proxyUrl);
+                            if (!r.ok) continue;
+                            const blob = await r.blob();
+                            const objectUrl = URL.createObjectURL(blob);
+                            exportBlobUrls.push(objectUrl);
+                            const cleanImg = await new Promise((res, rej) => {
+                                const img = new Image();
+                                img.onload = () => {
+                                    if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
+                                        rej(new Error('degenerate'));
+                                    } else {
+                                        res(img);
+                                    }
+                                };
+                                img.onerror = () => rej(new Error('img failed'));
+                                img.src = objectUrl;
+                            });
+                            return cleanImg; // success
+                        } catch (_) { /* try next proxy */ }
+                    }
+                    console.warn('CinematicManager: export will skip photo (all proxies failed):', url);
+                    return undefined; // undefined = skip this photo in render
+                };
+
+                // Build exportSlides: same structure as processedPhotos but
+                // imageElements replaced with proxy-fetched clean images.
+                const exportSlides = await Promise.all(
+                    processedPhotos.map(async slide => ({
+                        ...slide,
+                        photos: await Promise.all(
+                            slide.photos.map(async photo => {
+                                const clean = await fetchCleanImage(photo.url);
+                                if (clean === undefined) return null; // proxy failed
+                                return { ...photo, imageElement: clean ?? photo.imageElement };
+                            })
+                        ),
+                    }))
+                );
 
                 // 2. Set up muxer ─────────────────────────────────────────────
                 const hasAudio = audioBuffer !== null;
@@ -918,7 +914,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     if (f % 15 === 0) {
                         setAnalysisStep({
                             text: `Encoding frame ${f} / ${totalFrames}…`,
-                            progress: Math.round(2 + (f / totalFrames) * 96),
+                            progress: Math.round(5 + (f / totalFrames) * 93),
                         });
                         await new Promise(r => setTimeout(r, 0)); // yield to UI thread
                     }
@@ -926,8 +922,14 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     ctx.fillStyle = '#050505';
                     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-                    const { slide, frameInSlide, durationInFrames } = getActiveSlide(f);
-                    drawSlide(slide, frameInSlide, durationInFrames);
+                    // Use exportSlides (proxy-fetched clean images) not processedPhotos
+                    const { slide, frameInSlide, durationInFrames } = getActiveSlide(f, exportSlides);
+                    // Skip any photos whose proxy fetch failed (null)
+                    const drawableSlide = {
+                        ...slide,
+                        photos: slide.photos.filter(p => p !== null),
+                    };
+                    if (drawableSlide.photos.length > 0) drawSlide(drawableSlide, frameInSlide, durationInFrames);
                     drawOverlays(f);
 
                     const videoFrame = new VideoFrame(canvas, {
@@ -1017,6 +1019,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             console.error('Export error:', err);
             alert('Export failed: ' + err.message);
         } finally {
+            // Revoke all blob URLs created during export image pre-fetch
+            exportBlobUrls.forEach(u => URL.revokeObjectURL(u));
             setIsExportingVideo(false);
             setAnalysisStep({ text: '', progress: 0 });
         }
