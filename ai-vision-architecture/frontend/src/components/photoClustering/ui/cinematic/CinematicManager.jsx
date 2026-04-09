@@ -1066,7 +1066,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             fontFamily: TOKENS.fonts.body,
             zIndex: isModal ? 150 : 2000,
             overflow: 'hidden',
-            borderRadius: (isModal && !isRotated) ? '16px' : 0
+            borderRadius: (isModal && !isRotated) ? '16px' : 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
         }}>
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
@@ -1134,10 +1137,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         style={{
                             width: '100%',
                             height: '100%',
-                            aspectRatio: '16/9',
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                            objectFit: 'contain'
+                            pointerEvents: 'auto',
                         }}
                         controls
                         loop
