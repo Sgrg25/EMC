@@ -1047,6 +1047,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
 
+    const isModal = mode === 'modal';
+
     return (
         <div style={{
             position: 'fixed',
