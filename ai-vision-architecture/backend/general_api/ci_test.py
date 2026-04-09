@@ -2,3 +2,4 @@
 "Changed the python version due to error"
 "Updated the .yml file to include db as well"
 'Idiot'
+'Idiot 2'

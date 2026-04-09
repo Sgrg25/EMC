@@ -398,17 +398,22 @@ function EventRegistration() {
             // Save dummy setting for the frontend attendee registration flow
             localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
 
-            if (result?.qr_code_path) {
-                const apiUrl = import.meta.env.VITE_API_URL || 'https://api.digitalnexusai.com';
-                setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
-            } else {
-                await generateQRCode(newEventId);
-            }
+            // Always generate QR code client-side (reliable, no filesystem dependency)
+            await generateQRCode(newEventId);
 
             if (result?.banner_path) {
-                const apiUrl = import.meta.env.VITE_API_URL || 'https://api.digitalnexusai.com';
-                setBannerUrl(`${apiUrl}${result.banner_path}`);
+                setBannerUrl(`https://api.digitalnexusai.com${result.banner_path}`);
+            } else {
+                // Fallback: derive banner from event name
+                const { getFinalEventCover } = await import('../utils/eventConstants');
+                const cover = getFinalEventCover({ name: formData.eventName });
+                if (cover && !cover.startsWith('http')) {
+                    setBannerUrl(`https://api.digitalnexusai.com${cover}`);
+                } else {
+                    setBannerUrl(cover);
+                }
             }
+
 
             addToast('Payment successful! Event created.', 'success');
             setSubmitted(true);

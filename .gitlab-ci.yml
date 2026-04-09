@@ -114,7 +114,7 @@ deploy_general_api_ec2:
           pgvector/pgvector:pg17
       
         echo "🏗 Building GENERAL API..."
-        docker build -t general_api .
+        docker build --no-cache -t general_api .
       
         docker stop photo-clustering-general-api 2>/dev/null || true
         docker rm photo-clustering-general-api 2>/dev/null || true
