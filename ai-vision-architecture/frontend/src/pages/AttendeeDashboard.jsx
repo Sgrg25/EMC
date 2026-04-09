@@ -526,6 +526,7 @@ const AttendeeDashboard = () => {
                     padding: 'clamp(0px, 2vw, 2rem)'
                 }} onClick={() => setShowMemories(false)}>
                     <div
+                        className="ad-cinematic-wrapper"
                         style={{
                             position: 'relative',
                             width: '100%',
@@ -616,13 +617,21 @@ const AttendeeDashboard = () => {
                     .ad-welcome-title { font-size: 1.6rem !important; }
                     .ad-name-input { font-size: 1.5rem !important; }
                     .ad-action-buttons { gap: 0.5rem; }
-                    .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); justify-content: center; font-size: 0.82rem !important; padding: 0.65rem 0.75rem !important; }
+                    .ad-action-btn { flex: 1 1 auto; justify-content: center; font-size: 0.82rem !important; padding: 0.65rem 0.75rem !important; }
                     .ad-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+                    
+                    /* Free constraints for deep modal rotation */
+                    .ad-cinematic-wrapper {
+                        max-width: 100vw !important;
+                        height: 100dvh !important;
+                        max-height: 100dvh !important;
+                        border-radius: 0 !important;
+                    }
                 }
 
                 /* Very small screens */
                 @media (max-width: 380px) {
-                    .ad-action-btn { flex: 1 1 100%; }
+                    .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); }
                     .ad-photo-grid { grid-template-columns: 1fr; }
                 }
             `}</style>

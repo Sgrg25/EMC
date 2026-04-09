@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
 import { CinematicComposition } from '../../../../remotion/CinematicComposition';
+import { Smartphone, RotateCcw } from 'lucide-react';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
 // ========================================
@@ -471,7 +472,15 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isExportingVideo, setIsExportingVideo] = useState(false);
+    const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
+    const [viewNormally, setViewNormally] = useState(false);
     const playerRef = useRef(null);
+
+    useEffect(() => {
+        const handleResize = () => setIsPortrait(window.innerHeight > window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const mood = MOOD_PRESETS[selectedMood];
 
@@ -1039,20 +1048,25 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
 
     const isModal = mode === 'modal';
+    const isRotated = isPortrait && !viewNormally && isModal;
 
     return (
         <div style={{
-            position: isModal ? 'relative' : 'fixed',
-            inset: isModal ? 'auto' : 0,
-            width: isModal ? '100%' : 'auto',
-            height: isModal ? '100%' : 'auto',
-            minHeight: isModal ? '400px' : 'auto',
+            position: (isModal && !isRotated) ? 'relative' : 'fixed',
+            top: isRotated ? '50%' : (isModal ? 'auto' : 0),
+            left: isRotated ? '50%' : (isModal ? 'auto' : 0),
+            bottom: isRotated ? 'auto' : (isModal ? 'auto' : 0),
+            right: isRotated ? 'auto' : (isModal ? 'auto' : 0),
+            width: isRotated ? '100vh' : (isModal ? '100%' : '100vw'),
+            height: isRotated ? '100vw' : (isModal ? '100%' : '100dvh'),
+            minHeight: (isModal && !isRotated) ? '400px' : 'auto',
+            transform: isRotated ? 'translate(-50%, -50%) rotate(90deg)' : 'none',
             background: TOKENS.colors.black,
             color: TOKENS.colors.gold,
             fontFamily: TOKENS.fonts.body,
-            zIndex: isModal ? 1 : 2000,
+            zIndex: isModal ? 150 : 2000,
             overflow: 'hidden',
-            borderRadius: isModal ? '16px' : 0
+            borderRadius: (isModal && !isRotated) ? '16px' : 0
         }}>
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
