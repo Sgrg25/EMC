@@ -715,6 +715,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             };
         };
 
+        let exportBlobUrls = []; // Tracked here so finally can clean up even if try throws
+
         try {
             const hasWebCodecs =
                 typeof VideoEncoder !== 'undefined' &&
@@ -782,7 +784,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 // every remote photo via wsrv.nl server-side and create blob
                 // URLs — blob URLs are always same-origin, never taint canvas.
                 setAnalysisStep({ text: 'Fetching photos for export…', progress: 2 });
-                const exportBlobUrls = []; // track for cleanup in finally
+                // Note: exportBlobUrls array declared above try block
 
                 const fetchCleanImage = async (url) => {
                     if (!url.startsWith('http') || url.includes(window.location.hostname) || url.startsWith('data:')) {
