@@ -459,6 +459,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [photos, setPhotos] = useState([]);
     const [processedPhotos, setProcessedPhotos] = useState([]);
     const [music, setMusic] = useState(null);
+    const musicRef = useRef(null); // always-current music for async callbacks
     const [selectedMood, setSelectedMood] = useState('cinematic');
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisStep, setAnalysisStep] = useState({ text: '', progress: 0 });
@@ -485,37 +486,58 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
             const loadedPhotos = await Promise.all(
                 initialPhotos.map(url => new Promise((resolve) => {
-                    const img = new Image();
+                    // ── Mandatory CORS-only pipeline ─────────────────────────
+                    // A non-CORS load taints the canvas and breaks the entire
+                    // WebCodecs export with a SecurityError. We never fall back
+                    // to a credential-less load; a skipped photo is safer.
 
-                    const tryLoad = (useCors) => {
-                        if (useCors) {
-                            img.crossOrigin = "Anonymous";
-                        } else {
-                            img.crossOrigin = null;
-                        }
+                    // data: URIs are already same-origin clean — skip CORS logic
+                    if (url.startsWith('data:')) {
+                        const img = new Image();
+                        img.onload = () => resolve({ url, imageElement: img });
+                        img.onerror = () => resolve(null);
+                        img.src = url;
+                        return;
+                    }
 
-                        img.onload = () => {
-                            resolve({ url, imageElement: img });
-                        };
-
-                        img.onerror = () => {
-                            if (useCors) {
-                                console.warn('CinematicManager: CORS load failed, retrying without crossOrigin', url);
-                                img.onload = null;
-                                img.onerror = null;
-                                const retryImg = new Image();
-                                retryImg.onload = () => resolve({ url, imageElement: retryImg });
-                                retryImg.onerror = () => resolve(null);
-                                retryImg.src = url;
-                            } else {
-                                resolve(null);
-                            }
-                        };
+                    const tryDirect = () => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => resolve({ url, imageElement: img });
+                        img.onerror = () => tryProxy();
                         img.src = url;
                     };
 
-                    const needsCors = url.startsWith('http') && !url.includes(window.location.hostname);
-                    tryLoad(needsCors);
+                    const tryProxy = () => {
+                        // wsrv.nl returns the image as a CORS-safe blob
+                        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg&default=1`;
+                        fetch(proxyUrl)
+                            .then(r => { if (!r.ok) throw new Error('wsrv ' + r.status); return r.blob(); })
+                            .then(blob => {
+                                const objectUrl = URL.createObjectURL(blob);
+                                const img = new Image();
+                                img.crossOrigin = 'anonymous';
+                                img.onload = () => resolve({ url, imageElement: img, _objectUrl: objectUrl });
+                                img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(null); };
+                                img.src = objectUrl;
+                            })
+                            .catch(() => {
+                                console.warn('CinematicManager: skipping photo (all CORS paths failed):', url);
+                                resolve(null);
+                            });
+                    };
+
+                    const isRemote = url.startsWith('http') && !url.includes(window.location.hostname);
+                    if (isRemote) {
+                        tryDirect();
+                    } else {
+                        // Same-origin — load directly, still with crossOrigin so canvas stays clean
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => resolve({ url, imageElement: img });
+                        img.onerror = () => resolve(null);
+                        img.src = url;
+                    }
                 }))
             );
 
@@ -534,6 +556,18 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [photos]);
 
+    // Revoke proxy blob URLs on unmount — can't do it earlier because
+    // the Remotion Player may still re-read imageElement.src on seek/loop.
+    useEffect(() => {
+        return () => {
+            processedPhotos.forEach(slide =>
+                slide.photos.forEach(p => {
+                    if (p._objectUrl) URL.revokeObjectURL(p._objectUrl);
+                })
+            );
+        };
+    }, [processedPhotos]);
+
     const selectDefaultMusic = () => {
         const track = DEFAULT_MUSIC_TRACKS[Math.floor(Math.random() * DEFAULT_MUSIC_TRACKS.length)];
         setMusic({ ...track, isCustom: false });
@@ -549,6 +583,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             musicToUse = DEFAULT_MUSIC_TRACKS[0];
             setMusic(musicToUse);
         }
+        // Keep ref in sync so handleDownloadVideo never reads stale closure
+        musicRef.current = musicToUse;
 
         const steps = [
             { text: 'Analyzing photo quality...', progress: 15 },
@@ -598,6 +634,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         const generatedTimeline = createTimeline(slides);
         setTimeline(generatedTimeline);
         setProcessedPhotos(slides);
+
 
         await new Promise(resolve => setTimeout(resolve, 500));
 
@@ -741,33 +778,51 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 // ════════════════════════════════════════════════════════════
 
                 // 1. Fetch + decode audio via CORS proxy ─────────────────────
+                // Uses codetabs (a general-purpose CORS proxy) instead of wsrv.nl
+                // (which is image-only and returns 403/garbled data for audio).
+                // All failures are soft-warnings; the export continues video-only.
                 let audioBuffer = null;
-                const musicUrl = music?.url;
+                const musicUrl = musicRef.current?.url;
                 if (musicUrl) {
+                    let _audioFetched = false;
                     try {
                         setAnalysisStep({ text: 'Fetching music…', progress: 1 });
-                        // Try corsproxy.io first, fall back to allorigins
-                        let resp = null;
-                        const proxies = [
-                            `https://corsproxy.io/?url=${encodeURIComponent(musicUrl)}`,
-                            `https://api.allorigins.win/raw?url=${encodeURIComponent(musicUrl)}`,
+
+                        // Proxy pipeline — try each in order, stop on first success
+                        const audioProxies = [
+                            musicUrl, // try direct first (works when CDN allows CORS)
+                            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(musicUrl)}`,
                         ];
-                        for (const proxyUrl of proxies) {
+
+                        let resp = null;
+                        for (const proxyUrl of audioProxies) {
                             try {
-                                resp = await fetch(proxyUrl);
-                                if (resp.ok) break;
+                                const r = await fetch(proxyUrl);
+                                if (r.ok) { resp = r; break; }
                             } catch (_) { /* try next */ }
                         }
-                        if (!resp || !resp.ok) throw new Error('All proxies failed');
-                        const rawBuf = await resp.arrayBuffer();
-                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-                        audioBuffer = await audioCtx.decodeAudioData(rawBuf);
-                        audioCtx.close();
-                        console.log('Audio decoded:', audioBuffer.duration.toFixed(1), 's',
-                            audioBuffer.numberOfChannels, 'ch @', audioBuffer.sampleRate, 'Hz');
-                    } catch (e) {
-                        console.warn('Audio fetch failed — exporting video-only:', e.message);
-                        audioBuffer = null;
+
+                        if (resp && resp.ok) {
+                            const rawBuf = await resp.arrayBuffer();
+                            // decodeAudioData can reject with EncodingError if
+                            // the proxy returned non-audio data — isolate it.
+                            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+                            try {
+                                audioBuffer = await audioCtx.decodeAudioData(rawBuf);
+                                _audioFetched = true;
+                                console.log('Audio decoded:', audioBuffer.duration.toFixed(1), 's',
+                                    audioBuffer.numberOfChannels, 'ch @', audioBuffer.sampleRate, 'Hz');
+                            } catch (decodeErr) {
+                                console.warn('CinematicManager: audio decode failed (proxy may have returned non-audio data):', decodeErr.message);
+                            } finally {
+                                audioCtx.close();
+                            }
+                        }
+                    } catch (_e) { /* fall through to soft-warn below */ }
+
+                    if (!_audioFetched) {
+                        console.warn('CinematicManager: audio unavailable — exporting video-only (no music muxed)');
+                        audioBuffer = null; // explicit; export continues without throw
                     }
                 }
 
@@ -953,7 +1008,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             setIsExportingVideo(false);
             setAnalysisStep({ text: '', progress: 0 });
         }
-    }, [processedPhotos, isExportingVideo, music, totalDuration, timeline, eventName]);
+    }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
 
     const isModal = mode === 'modal';
 
@@ -1045,6 +1100,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         controls
                         loop
                         autoPlay
+                        acknowledgeRemotionLicense
                     />
                     <motion.button
                         onClick={handleDownloadVideo}
