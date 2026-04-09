@@ -382,43 +382,6 @@ const OrganizerEventsPage = () => {
                     gap: '1.25rem',
                     paddingBottom: '2rem'
                 }}>
-                    {/* Create New Card */}
-                    <motion.div
-                        onClick={() => navigate('/create')}
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.35, ease: 'easeOut' }}
-                        whileHover={{ y: -4, boxShadow: '0 12px 20px -5px rgba(249, 115, 22, 0.1)' }}
-                        whileTap={{ scale: 0.96 }}
-                        style={{
-                            border: '1.5px solid #FED7AA',
-                            borderRadius: '16px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            minHeight: '280px',
-                            transition: 'border-color 0.3s ease',
-                            backgroundColor: 'white',
-                            position: 'relative'
-                        }}
-                    >
-                        <div style={{
-                            width: '44px', height: '44px',
-                            borderRadius: '50%',
-                            backgroundColor: '#FFF7ED',
-                            border: '1.5px solid #FED7AA',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            marginBottom: '1.25rem',
-                            color: '#F97316'
-                        }}>
-                            <Plus size={24} strokeWidth={2.5} />
-                        </div>
-                        <span style={{ fontWeight: '700', color: '#1E293B', fontSize: '1.05rem' }}>Create Event</span>
-                        <span style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.4rem' }}>Start A New Collection</span>
-                    </motion.div>
-
                     <AnimatePresence>
                         {filteredEvents.map((event) => (
                             <motion.div

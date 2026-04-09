@@ -1,0 +1,139 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  AWS_DEFAULT_REGION: ap-south-1
+
+# ---------------- FRONTEND BUILD ----------------
+
+build_frontend:
+  stage: build
+  image: node:20
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/frontend/**/*
+  script:
+    - cd ai-vision-architecture/frontend
+    - npm install
+    - npm run build
+  artifacts:
+    paths:
+      - ai-vision-architecture/frontend/dist
+
+# ---------------- FRONTEND DEPLOY (S3) ----------------
+
+deploy_to_s3:
+  stage: deploy
+  image:
+    name: amazon/aws-cli
+    entrypoint: [""]
+  dependencies:
+    - build_frontend
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/frontend/**/*
+  script:
+    - aws s3 sync ai-vision-architecture/frontend/dist s3://photo-cluster-frontend
+
+# ---------------- GENERAL API BUILD ----------------
+
+build_general_api:
+  stage: build
+  image: alpine:latest
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/backend/general_api/**/*
+      - ai-vision-architecture/backend/package*.json
+  script:
+    - echo "📦 Preparing GENERAL API build context (flat)..."
+    - mkdir -p backend_build
+    - cp -r ai-vision-architecture/backend/general_api/* backend_build/
+    - cp ai-vision-architecture/backend/package*.json backend_build/
+    - cp ai-vision-architecture/backend/general_api/Dockerfile backend_build/
+    - cp ai-vision-architecture/backend/general_api/schema.sql backend_build/init-db.sql
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - backend_build/
+
+# ---------------- GENERAL API + DB DEPLOY (EC2 #1) ----------------
+
+deploy_general_api_ec2:
+  stage: deploy
+  image: ubuntu:22.04
+  dependencies:
+    - build_general_api
+  only:
+    refs:
+      - main
+    changes:
+      - ai-vision-architecture/backend/general_api/**/*
+      - ai-vision-architecture/backend/package*.json
+  before_script:
+    - apt-get update -y && apt-get install -y openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$EC2_GENERAL_SSH_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - |
+      if [ -z "$EC2_GENERAL_HOST" ]; then
+        echo "❌ EC2_GENERAL_HOST is not set! Please add it in GitLab CI/CD Variables."
+        exit 1
+      fi
+    - ssh-keyscan -H $EC2_GENERAL_HOST >> ~/.ssh/known_hosts
+  script:
+    - echo "🚀 Deploying GENERAL API + DB..."
+    - ssh $EC2_USER@$EC2_GENERAL_HOST "rm -rf /home/ubuntu/general_api && mkdir -p /home/ubuntu/general_api"
+    - scp -r backend_build/* $EC2_USER@$EC2_GENERAL_HOST:/home/ubuntu/general_api/
+    - |
+        ssh $EC2_USER@$EC2_GENERAL_HOST << EOF
+        set -e
+        cd /home/ubuntu/general_api
+
+        echo "🐘 Starting DB..."
+        docker rm -f photo-clustering-db 2>/dev/null || true
+        docker rm -f photo-clustering-general-api 2>/dev/null || true
+
+        docker run -d \
+          --name photo-clustering-db \
+          --network host \
+          -e POSTGRES_USER=postgres \
+          -e POSTGRES_PASSWORD=postgres \
+          -e POSTGRES_DB=digitalnexusai_emc_db \
+          -v photo-clustering-db-data:/var/lib/postgresql/data \
+          -v /home/ubuntu/general_api/init-db.sql:/docker-entrypoint-initdb.d/01-schema.sql \
+          --restart unless-stopped \
+          pgvector/pgvector:pg17
+
+        echo "🏗 Building GENERAL API (no cache)..."
+        docker build --no-cache -t general_api .
+
+        docker stop photo-clustering-general-api 2>/dev/null || true
+        docker rm photo-clustering-general-api 2>/dev/null || true
+
+        echo "🚀 Starting GENERAL API..."
+        docker run -d \
+          --name photo-clustering-general-api \
+          --network host \
+          -e DB_HOST=127.0.0.1 \
+          -e DB_PORT=5432 \
+          -e DB_USER=postgres \
+          -e DB_PASSWORD=postgres \
+          -e DB_NAME=digitalnexusai_emc_db \
+          -e AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID \
+          -e AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY \
+          -e AWS_REGION=${AWS_DEFAULT_REGION:-ap-south-1} \
+          -v photo-clustering-uploads:/app/uploads \
+          -v photo-clustering-downloads:/app/downloads \
+          --restart unless-stopped \
+          general_api
+
+        echo "✅ GENERAL API deployed."
+        EOF

@@ -92,8 +92,7 @@ const Footer = ({ style, className }) => {
       `}</style>
       <div className="f-container">
 
-        <div className="f-grid">
-          {/* Brand Column */}
+        {/* <div className="f-grid">
           <div className="f-brand">
             <div style={{ color: '#F8FAFC', fontWeight: '700', fontSize: '1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <div style={{ width: '8px', height: '8px', background: '#60A5FA', borderRadius: '50%' }}></div>
@@ -104,7 +103,6 @@ const Footer = ({ style, className }) => {
             </p>
           </div>
 
-          {/* Platform */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ color: '#93C5FD', fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Platform</div>
             <a href="/organizer/login" className="f-link">Create Event</a>
@@ -113,7 +111,6 @@ const Footer = ({ style, className }) => {
             <a href="/gallery" className="f-link">Photo Gallery</a>
           </div>
 
-          {/* Resources */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ color: '#93C5FD', fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resources</div>
             <a href="/docs" className="f-link">Documentation</a>
@@ -121,23 +118,22 @@ const Footer = ({ style, className }) => {
             <a href="/status" className="f-link">System Status</a>
           </div>
 
-          {/* Legal */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ color: '#93C5FD', fontWeight: '600', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Legal</div>
             <a href="/privacy" className="f-link">Privacy</a>
             <a href="/terms" className="f-link">Terms</a>
             <a href="/security" className="f-link">Security</a>
           </div>
-        </div>
+        </div> */}
 
         <div className="f-bottom">
-          <p style={{ margin: 0, fontSize: '0.75rem', color: '#BFDBFE' }}>
+          {/* <p style={{ margin: 0, fontSize: '0.75rem', color: '#BFDBFE' }}>
             <span style={{ display: 'inline-block', width: '6px', height: '6px', background: '#4ADE80', borderRadius: '50%', marginRight: '6px' }}></span>
             All systems operational
           </p>
           <p style={{ margin: 0, fontSize: '0.75rem', color: '#93C5FD' }}>
             <span>© 2026 Developed by Aiden</span>
-          </p>
+          </p> */}
         </div>
       </div>
     </footer>
