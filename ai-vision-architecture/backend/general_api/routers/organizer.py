@@ -113,3 +113,9 @@ async def remove_photographer(event_id: int, photographer_id: int):
     execute_update("DELETE FROM event_photographers WHERE event_id = %s AND photographer_id = %s", (event_id, photographer_id))
     execute_update("DELETE FROM user_events WHERE event_id = %s AND user_id = %s AND role = 'photographer'", (event_id, photographer_id))
     return {"status": "success", "message": "Photographer removed"}
+
+@router.delete("/photographers/{photographer_id}")
+async def delete_photographer_entirely(photographer_id: int):
+    """Delete a photographer from the system entirely (Superadmin feature)"""
+    execute_update("DELETE FROM users WHERE id = %s", (photographer_id,))
+    return {"status": "success", "message": "Photographer deleted"}

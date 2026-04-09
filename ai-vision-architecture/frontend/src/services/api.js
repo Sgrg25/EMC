@@ -480,6 +480,12 @@ export const organizerAPI = {
         });
     },
 
+    deletePhotographer: async (photographerId) => {
+        return apiCall(`/organizer/photographers/${photographerId}`, {
+            method: 'DELETE',
+        });
+    },
+
     createPhotographer: async (data) => {
         const formData = new FormData();
         formData.append('name', data.name);

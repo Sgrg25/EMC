@@ -159,6 +159,40 @@ const AdminDashboard = () => {
         }
     };
 
+    // View Photographers State
+    const [showPhotographersModal, setShowPhotographersModal] = useState(false);
+    const [photographers, setPhotographers] = useState([]);
+    const [loadingPhotographers, setLoadingPhotographers] = useState(false);
+
+    const fetchPhotographers = async () => {
+        setLoadingPhotographers(true);
+        try {
+            const result = await organizerAPI.getPhotographers();
+            if (result.status === 'success') {
+                setPhotographers(result.photographers || []);
+            } else {
+                addToast('Failed to load photographers.', 'error');
+            }
+        } catch (error) {
+            console.error("Failed to load photographers", error);
+            addToast('Error fetching photographers.', 'error');
+        } finally {
+            setLoadingPhotographers(false);
+        }
+    };
+
+    const handleDeletePhotographer = async (photographerId, name) => {
+        if (!window.confirm(`Are you sure you want to permanently delete photographer "${name}"?`)) return;
+        try {
+            await organizerAPI.deletePhotographer(photographerId);
+            addToast('Photographer deleted successfully', 'success');
+            setPhotographers(prev => prev.filter(p => p.id !== photographerId));
+        } catch (error) {
+            console.error('Failed to delete photographer', error);
+            addToast('Failed to delete photographer', 'error');
+        }
+    };
+
     // Add Organizer State
     const [showAddOrganizerModal, setShowAddOrganizerModal] = useState(false);
     const [isAddingOrganizer, setIsAddingOrganizer] = useState(false);
@@ -413,6 +447,9 @@ const AdminDashboard = () => {
                             <>
                                 <motion.button onClick={() => { setShowOrganizersModal(true); fetchOrganizers(); }} whileTap={{ scale: 0.92 }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', backgroundColor: '#F1F5F9', border: '1.5px solid #E2E8F0', borderRadius: '100px', color: '#475569', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#E2E8F0'; }} onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#F1F5F9'; }}>
                                     <Users size={18} /><span>View Organizers</span>
+                                </motion.button>
+                                <motion.button onClick={() => { setShowPhotographersModal(true); fetchPhotographers(); }} whileTap={{ scale: 0.92 }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', backgroundColor: '#F1F5F9', border: '1.5px solid #E2E8F0', borderRadius: '100px', color: '#475569', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#E2E8F0'; }} onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#F1F5F9'; }}>
+                                    <Users size={18} /><span>View Photographers</span>
                                 </motion.button>
                                 <motion.button onClick={() => setShowAddOrganizerModal(true)} whileTap={{ scale: 0.92 }} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', backgroundColor: 'white', border: '1.5px solid #F97316', borderRadius: '100px', color: '#F97316', fontWeight: '700', fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#FFF7ED'; }} onMouseOut={(e) => { e.currentTarget.style.backgroundColor = 'white'; }}>
                                     <UserPlus size={18} /><span>Add Organizer</span>
@@ -762,6 +799,96 @@ const AdminDashboard = () => {
                                                         <Users size={48} color="#CBD5E1" style={{ margin: '0 auto 1.5rem' }} />
                                                         <h3 style={{ fontSize: '1.25rem', color: '#1E293B', marginBottom: '0.5rem', fontWeight: '700' }}>No Organizers Found</h3>
                                                         <p>Create an organizer to see them listed here.</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </motion.div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* View Photographers Modal */}
+                            <AnimatePresence>
+                                {showPhotographersModal && (
+                                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+                                        <div onClick={() => setShowPhotographersModal(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(8px)' }} />
+
+                                        <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} style={{ backgroundColor: '#F8FAFC', borderRadius: '24px', width: '100%', maxWidth: '900px', maxHeight: '85vh', position: 'relative', zIndex: 101, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+                                            <div style={{ background: 'white', padding: '1.5rem 2.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                <div>
+                                                    <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                                        <Users size={24} color="#F97316" /> Registered Photographers
+                                                    </h2>
+                                                    <p style={{ color: '#64748B', fontSize: '0.9rem', margin: '4px 0 0' }}>Global list of all photographer users.</p>
+                                                </div>
+                                                <button onClick={() => setShowPhotographersModal(false)} style={{ background: '#F1F5F9', border: 'none', width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = '#E2E8F0'; e.currentTarget.style.color = '#1E293B'; }} onMouseOut={(e) => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = '#64748B'; }}>
+                                                    <X size={18} />
+                                                </button>
+                                            </div>
+
+                                            <div style={{ flex: 1, overflowY: 'auto', padding: '2rem 2.5rem' }}>
+                                                {loadingPhotographers ? (
+                                                    <div style={{ padding: '4rem 0', textAlign: 'center' }}>
+                                                        <div style={{ width: '48px', height: '48px', border: '4px solid #E2E8F0', borderTopColor: '#F97316', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1.5rem' }} />
+                                                        <p style={{ color: '#64748B', fontWeight: '600' }}>Loading photographers...</p>
+                                                    </div>
+                                                ) : photographers.length > 0 ? (
+                                                    <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden' }}>
+                                                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                                                            <thead>
+                                                                <tr style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0' }}>
+                                                                    <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>ID</th>
+                                                                    <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Name / Org</th>
+                                                                    <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569' }}>Email & Username</th>
+                                                                    <th style={{ padding: '1rem 1.5rem', fontWeight: '700', color: '#475569', textAlign: 'center' }}>Actions</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {photographers.map((photographer, i) => (
+                                                                    <tr key={photographer.id} style={{ borderBottom: i === photographers.length - 1 ? 'none' : '1px solid #F1F5F9' }}>
+                                                                        <td style={{ padding: '1.25rem 1.5rem', color: '#64748B', fontWeight: '600' }}>#{photographer.id}</td>
+                                                                        <td style={{ padding: '1.25rem 1.5rem' }}>
+                                                                            <div style={{ fontWeight: '600', color: '#1E293B' }}>{photographer.full_name}</div>
+                                                                            <div style={{ fontSize: '0.85rem', color: '#475569' }}>{photographer.organization || 'Freelance'}</div>
+                                                                        </td>
+                                                                        <td style={{ padding: '1.25rem 1.5rem' }}>
+                                                                            <div style={{ color: '#1E293B', fontWeight: '500' }}>{photographer.email}</div>
+                                                                            <div style={{ fontSize: '0.8rem', color: '#94A3B8' }}>{photographer.username}</div>
+                                                                        </td>
+                                                                        <td style={{ padding: '1.25rem 1.5rem', textAlign: 'center' }}>
+                                                                            <button
+                                                                                onClick={() => handleDeletePhotographer(photographer.id, photographer.full_name || photographer.email)}
+                                                                                style={{
+                                                                                    background: '#FEF2F2',
+                                                                                    color: '#EF4444',
+                                                                                    border: 'none',
+                                                                                    padding: '0.5rem 1rem',
+                                                                                    borderRadius: '8px',
+                                                                                    cursor: 'pointer',
+                                                                                    fontWeight: '600',
+                                                                                    fontSize: '0.85rem',
+                                                                                    display: 'inline-flex',
+                                                                                    alignItems: 'center',
+                                                                                    justifyContent: 'center',
+                                                                                    gap: '0.4rem',
+                                                                                    transition: 'all 0.2s'
+                                                                                }}
+                                                                                onMouseOver={(e) => { e.currentTarget.style.background = '#FEE2E2'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                                                                                onMouseOut={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.transform = 'none'; }}
+                                                                            >
+                                                                                <Trash2 size={14} /> Remove
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                ) : (
+                                                    <div style={{ padding: '6rem 0', textAlign: 'center', color: '#94A3B8' }}>
+                                                        <Users size={48} color="#CBD5E1" style={{ margin: '0 auto 1.5rem' }} />
+                                                        <h3 style={{ fontSize: '1.25rem', color: '#1E293B', marginBottom: '0.5rem', fontWeight: '700' }}>No Photographers Found</h3>
+                                                        <p>Register a photographer to see them listed here.</p>
                                                     </div>
                                                 )}
                                             </div>

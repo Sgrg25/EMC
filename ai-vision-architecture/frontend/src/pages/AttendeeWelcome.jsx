@@ -261,7 +261,8 @@ const AttendeeWelcome = () => {
         if (eventStatus === 'pre-event') {
             buttonText = "Event Hasn't Started Yet";
             buttonDisabled = true;
-            message = `You have been successfully registered for ${eventName}. We look forward to see you there!`;
+            message = `You have been successfully registered for ${eventName}. We look forward to see you there!
+            You will get an successfull event registration email shortly.`;
         } else if (eventStatus === 'active') {
             buttonText = "Gallery Not Ready";
             buttonDisabled = true;
