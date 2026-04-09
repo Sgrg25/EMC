@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, forwardRef } from 'react';
 import HTMLFlipBook from 'react-pageflip';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Download, PackageOpen, ChevronDown, FileText, FileCode2 } from 'lucide-react';
+import { X, ArrowLeft, ChevronLeft, ChevronRight, Loader2, Download, PackageOpen, ChevronDown, FileText, FileCode2, Smartphone, RotateCcw } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import { jsPDF } from 'jspdf';
 
@@ -449,6 +449,15 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     const [showExportMenu, setShowExportMenu] = useState(false);
     const dropdownRef = useRef(null);
 
+    const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
+    const [viewNormally, setViewNormally] = useState(false);
+
+    useEffect(() => {
+        const handleResize = () => setIsPortrait(window.innerHeight > window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
     useEffect(() => {
         const filtered = initialPhotos.filter(p => !!p);
         setPhotos(filtered);
@@ -458,13 +467,18 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
     /* Calculate landscape book size to fill screen */
     useEffect(() => {
         const calc = () => {
+            const isRotated = window.innerHeight > window.innerWidth && !viewNormally;
+            
             const topBar = 48;
             const bottomBar = 40;
             const vPad = 20;
             const hPad = 140; // room for nav arrows
 
-            const availH = window.innerHeight - topBar - bottomBar - vPad;
-            const availW = window.innerWidth - hPad;
+            const logicalW = isRotated ? window.innerHeight : window.innerWidth;
+            const logicalH = isRotated ? window.innerWidth : window.innerHeight;
+
+            const availH = logicalH - topBar - bottomBar - vPad;
+            const availW = logicalW - hPad;
 
             // Landscape: each page is wider than tall (4:3 per page)
             // The book shows one page at a time in portrait mode
@@ -479,8 +493,8 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                 pageH = pageW / pageRatio;
             }
 
-            pageW = Math.max(300, Math.min(pageW, 900));
-            pageH = Math.max(220, Math.min(pageH, 700));
+            pageW = Math.max(150, Math.min(pageW, 900));
+            pageH = Math.max(150, Math.min(pageH, 700));
 
             setDimensions({ width: Math.round(pageW), height: Math.round(pageH) });
         };
@@ -488,7 +502,7 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
         calc();
         window.addEventListener('resize', calc);
         return () => window.removeEventListener('resize', calc);
-    }, []);
+    }, [viewNormally]);
 
     const onFlip = useCallback((e) => setCurrentPage(e.data), []);
     const onInit = useCallback(() => setIsReady(true), []);
@@ -683,9 +697,19 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
         );
     }
 
+    const isRotated = isPortrait && !viewNormally;
+
     return (
         <div style={{
-            position: 'fixed', inset: 0, zIndex: 2000,
+            position: 'fixed',
+            top: isRotated ? '50%' : 0,
+            left: isRotated ? '50%' : 0,
+            bottom: isRotated ? 'auto' : 0,
+            right: isRotated ? 'auto' : 0,
+            width: isRotated ? '100vh' : '100vw',
+            height: isRotated ? '100vw' : '100dvh',
+            transform: isRotated ? 'translate(-50%, -50%) rotate(90deg)' : 'none',
+            zIndex: 2000,
             background: '#020617',
             display: 'flex', flexDirection: 'column',
             fontFamily: '"Inter", -apple-system, sans-serif',
@@ -760,6 +784,23 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                 {/* Right side actions */}
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.5rem' }}>
                     
+                    {isPortrait && (
+                        <button
+                            onClick={() => setViewNormally(!viewNormally)}
+                            style={{
+                                background: viewNormally ? 'rgba(99,102,241,0.25)' : 'rgba(255,255,255,0.08)', 
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                color: viewNormally ? '#fff' : 'rgba(255,255,255,0.7)',
+                                cursor: 'pointer', padding: '0.35rem 0.6rem', borderRadius: '6px',
+                                display: 'flex', alignItems: 'center', gap: '0.35rem', transition: 'all 0.2s',
+                                fontSize: '0.82rem', fontWeight: '600'
+                            }}
+                        >
+                            {viewNormally ? <RotateCcw size={15} /> : <Smartphone size={15} />}
+                            {viewNormally ? 'Auto-Rotate' : 'Normal'}
+                        </button>
+                    )}
+
                     {/* Export Dropdown Container */}
                     <div style={{ position: 'relative' }} ref={dropdownRef}>
                         <button
@@ -868,9 +909,9 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                         width={dimensions.width}
                         height={dimensions.height}
                         size="fixed"
-                        minWidth={300}
+                        minWidth={150}
                         maxWidth={900}
-                        minHeight={220}
+                        minHeight={200}
                         maxHeight={700}
                         maxShadowOpacity={0.5}
                         showCover={true}
@@ -879,7 +920,7 @@ const FlipbookManager = ({ initialPhotos = [], onClose, backLabel = "Back", even
                         onInit={onInit}
                         drawShadow={true}
                         flippingTime={600}
-                        usePortrait={false}
+                        usePortrait={isPortrait && viewNormally}
                         startZIndex={0}
                         autoSize={false}
                         clickEventForward={false}

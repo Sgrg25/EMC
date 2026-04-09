@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
 import { CinematicComposition } from '../../../../remotion/CinematicComposition';
+import { Smartphone, RotateCcw } from 'lucide-react';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
 // ========================================
@@ -432,7 +433,9 @@ function drawKenBurnsOnCtx(ctx, photo, frameInSlide, durationInFrames, rect) {
     ctx.clip();
 
     const img = photo.imageElement;
-    const imgAspect = img.width / img.height;
+    const imgWidth = img.naturalWidth || img.width;
+    const imgHeight = img.naturalHeight || img.height;
+    const imgAspect = imgWidth / imgHeight;
     const rectAspect = rect.w / rect.h;
     let drawW, drawH;
     if (imgAspect > rectAspect) {
@@ -469,7 +472,15 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
     const [isExportingVideo, setIsExportingVideo] = useState(false);
+    const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
+
     const playerRef = useRef(null);
+
+    useEffect(() => {
+        const handleResize = () => setIsPortrait(window.innerHeight > window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const mood = MOOD_PRESETS[selectedMood];
 
@@ -793,6 +804,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     }
                     const proxies = [
                         `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`,
+                        `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+                        `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
                         `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
                     ];
                     for (const proxyUrl of proxies) {
@@ -804,7 +817,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                             exportBlobUrls.push(objectUrl);
                             const cleanImg = await new Promise((res, rej) => {
                                 const img = new Image();
-                                img.onload = () => {
+                                img.onload = async () => {
+                                    try { await img.decode(); } catch (e) {} // Ensure decoded
                                     if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
                                         rej(new Error('degenerate'));
                                     } else {
@@ -835,6 +849,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         ),
                     }))
                 );
+
+                const hasValidPhotos = exportSlides.some(s => s.photos.some(p => p !== null));
+                if (!hasValidPhotos) {
+                    throw new Error("Cannot export: CloudFront or proxies blocked the download of your images. Try downloading from another network.");
+                }
 
                 // 2. Set up muxer ─────────────────────────────────────────────
                 const hasAudio = audioBuffer !== null;
@@ -1032,17 +1051,17 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
     return (
         <div style={{
-            position: isModal ? 'relative' : 'fixed',
-            inset: isModal ? 'auto' : 0,
-            width: isModal ? '100%' : 'auto',
-            height: isModal ? '100%' : 'auto',
-            minHeight: isModal ? '400px' : 'auto',
+            position: 'fixed',
+            inset: 0,
             background: TOKENS.colors.black,
             color: TOKENS.colors.gold,
             fontFamily: TOKENS.fonts.body,
-            zIndex: isModal ? 1 : 2000,
+            zIndex: 2000,
             overflow: 'hidden',
-            borderRadius: isModal ? '16px' : 0
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'column'
         }}>
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
@@ -1110,9 +1129,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         style={{
                             width: '100%',
                             height: '100%',
+                            maxWidth: '100%',
+                            maxHeight: '100%',
                             aspectRatio: '16/9',
-                            maxWidth: '100vw',
-                            maxHeight: '100vh',
+                            pointerEvents: 'auto',
                             objectFit: 'contain'
                         }}
                         controls
@@ -1229,7 +1249,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 style={{
                     position: 'absolute',
                     top: 'calc(24px + env(safe-area-inset-top))',
-                    left: 'calc(24px + env(safe-area-inset-left))',
+                    right: 'calc(24px + env(safe-area-inset-right))',
                     width: 40,
                     height: 40,
                     borderRadius: '50%',
