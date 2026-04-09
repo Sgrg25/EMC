@@ -10,6 +10,9 @@ export const EVENT_COVERS = [
     "https://images.unsplash.com/photo-1475721027187-4024733923f9?q=80&w=2070&auto=format&fit=crop"  // Presentation
 ];
 
+// Full API URL — banners live on the backend, not the S3 frontend
+const HARI_RAYA_BANNER = "https://api.digitalnexusai.com/banners/corporate/hari_raya.jpeg";
+
 export const getEventCover = (id, name = "") => {
     if (name) {
         const lowerName = name.toLowerCase();
@@ -21,7 +24,7 @@ export const getEventCover = (id, name = "") => {
             lowerName.includes("serikandi") ||
             lowerName.includes("kampong")
         ) {
-            return "/banners/corporate/hari_raya.jpeg";
+            return HARI_RAYA_BANNER;
         }
     }
 
@@ -46,7 +49,7 @@ export const getEventCover = (id, name = "") => {
 
 export const getFinalEventCover = (event) => {
     if (!event) return EVENT_COVERS[0];
-    
+
     // 1. Keyword override always wins
     const name = event.name || event.event_name || event.title || "";
     if (name) {
@@ -59,7 +62,7 @@ export const getFinalEventCover = (event) => {
             lowerName.includes("serikandi") ||
             lowerName.includes("kampong")
         ) {
-            return "/banners/corporate/hari_raya.jpeg";
+            return HARI_RAYA_BANNER;
         }
     }
 
