@@ -67,15 +67,10 @@
   justify-content: space-between;
 }
 
-.photo-landing .brand-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: linear-gradient(150deg, #3ea8ff, #f5821f);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  color: #fff;
+.photo-landing .brand-logo-img {
+  max-height: 48px;
+  width: auto;
+  object-fit: contain;
 }
 
 .photo-landing .landing-hero-nav {

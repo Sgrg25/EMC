@@ -21,7 +21,7 @@ export const getEventCover = (id, name = "") => {
             lowerName.includes("serikandi") ||
             lowerName.includes("kampong")
         ) {
-            return "/hari_raya.jpeg";
+            return "/banners/corporate/hari_raya.jpeg";
         }
     }
 
@@ -59,7 +59,7 @@ export const getFinalEventCover = (event) => {
             lowerName.includes("serikandi") ||
             lowerName.includes("kampong")
         ) {
-            return "/hari_raya.jpeg";
+            return "/banners/corporate/hari_raya.jpeg";
         }
     }
 
