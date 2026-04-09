@@ -1249,7 +1249,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                 style={{
                     position: 'absolute',
                     top: 'calc(24px + env(safe-area-inset-top))',
-                    left: 'calc(24px + env(safe-area-inset-left))',
+                    right: 'calc(24px + env(safe-area-inset-right))',
                     width: 40,
                     height: 40,
                     borderRadius: '50%',

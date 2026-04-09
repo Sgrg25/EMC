@@ -518,12 +518,13 @@ const AttendeeDashboard = () => {
 
             {/* Cinematic Modal */}
             {showMemories && (
-                <div style={{
+                <div className="ad-cinematic-modal-overlay" style={{
                     position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0, 0, 0, 0.92)', zIndex: 100,
+                    background: 'rgba(0, 0, 0, 0.92)', zIndex: 9999,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     backdropFilter: 'blur(8px)',
-                    padding: 'clamp(0px, 2vw, 2rem)'
+                    padding: 'clamp(0px, 2vw, 2rem)',
+                    overflow: 'hidden'
                 }} onClick={() => setShowMemories(false)}>
                     <div
                         className="ad-cinematic-wrapper"
@@ -620,6 +621,7 @@ const AttendeeDashboard = () => {
                     .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); justify-content: center; font-size: 0.82rem !important; padding: 0.65rem 0.75rem !important; }
                     .ad-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
                     
+                    .ad-cinematic-modal-overlay { padding: 0 !important; }
                     /* Free constraints for deep modal rotation */
                     .ad-cinematic-wrapper {
                         max-width: 100vw !important;
