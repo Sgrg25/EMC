@@ -509,15 +509,27 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     };
 
                     const tryProxy = () => {
-                        // wsrv.nl returns the image as a CORS-safe blob
-                        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg&default=1`;
+                        // wsrv.nl fetches server-side (bypasses CloudFront CORS restriction).
+                        // NOTE: do NOT add &default=1 — that makes wsrv.nl return a silent
+                        // 1×1 transparent pixel on failure instead of a proper error status,
+                        // which would cause blank video frames.
+                        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`;
                         fetch(proxyUrl)
                             .then(r => { if (!r.ok) throw new Error('wsrv ' + r.status); return r.blob(); })
                             .then(blob => {
                                 const objectUrl = URL.createObjectURL(blob);
                                 const img = new Image();
                                 img.crossOrigin = 'anonymous';
-                                img.onload = () => resolve({ url, imageElement: img, _objectUrl: objectUrl });
+                                img.onload = () => {
+                                    // Guard against wsrv.nl returning a silent 1×1 fallback pixel
+                                    if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
+                                        console.warn('CinematicManager: proxy returned degenerate image, skipping:', url);
+                                        URL.revokeObjectURL(objectUrl);
+                                        resolve(null);
+                                        return;
+                                    }
+                                    resolve({ url, imageElement: img, _objectUrl: objectUrl });
+                                };
                                 img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(null); };
                                 img.src = objectUrl;
                             })
