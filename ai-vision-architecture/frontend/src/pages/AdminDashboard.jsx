@@ -298,10 +298,12 @@ const AdminDashboard = () => {
             {/* Top Most Header with Logo and Home */}
             <header className="oe-top-header" style={{
                 display: 'flex',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end', // Moves Home to the right to clear space for the global Back button
                 alignItems: 'center',
-                padding: '1.5rem 2.5rem',
+                height: '64px',
+                padding: '0 2.5rem',
                 backgroundColor: 'white',
+                borderBottom: '1px solid #E2E8F0',
                 zIndex: 20
             }}>
                 {/* <div style={{ display: 'flex', alignItems: 'center' }}>

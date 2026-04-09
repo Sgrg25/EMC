@@ -49,7 +49,6 @@ services:
     volumes:
       - uploads:/app/uploads
       - downloads:/app/downloads
-      - banners:/app/banners
     depends_on:
       db:
         condition: service_healthy
@@ -99,4 +98,3 @@ volumes:
   pgdata:
   uploads:
   downloads:
-  banners:

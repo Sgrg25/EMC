@@ -302,7 +302,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
     const bp = useBreakpoint();
 
     // Fixed heights
-    const HEADER_H = bp.isMobile ? 52 : 58;
+    const HEADER_H = 64;
     const TAB_H = 44;
     // Panel content height when open — 36% of viewport, min 220, max 340
     const PANEL_CONTENT_H = Math.min(340, Math.max(220, Math.round(bp.h * 0.36)));
@@ -685,7 +685,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
 
             {/* Header */}
             <header style={{ height: HEADER_H, minHeight: HEADER_H, flexShrink: 0, padding: bp.isMobile ? '0 12px' : '0 20px', background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 1px 4px rgba(0,0,0,.06)', zIndex: 30 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: bp.isMobile ? '120px' : '160px' }}>
                     {/* Back button removed: User uses an external floating orange back button instead */}
                     {!bp.isMobile && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

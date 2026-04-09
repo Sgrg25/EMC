@@ -204,7 +204,7 @@ const AttendeeLogin = () => {
                         }}
                     >
                         <img
-                            src={eventDetails.banner_path.startsWith('http') ? eventDetails.banner_path : `https://api.digitalnexusai.com${eventDetails.banner_path}`}
+                            src={eventDetails.banner_path.startsWith('http') ? eventDetails.banner_path : `${import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api'}${eventDetails.banner_path}`}
                             alt={eventDetails.name || "Event Banner"}
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
