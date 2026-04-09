@@ -473,7 +473,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [isInitializing, setIsInitializing] = useState(true);
     const [isExportingVideo, setIsExportingVideo] = useState(false);
     const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
-    const [viewNormally, setViewNormally] = useState(false);
+
     const playerRef = useRef(null);
 
     useEffect(() => {
@@ -1047,40 +1047,19 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
 
-    const [screenDims, setScreenDims] = useState({ 
-        w: typeof window !== 'undefined' ? window.innerWidth : 400, 
-        h: typeof window !== 'undefined' ? window.innerHeight : 800 
-    });
-
-    useEffect(() => {
-        const handleResize = () => setScreenDims({ w: window.innerWidth, h: window.innerHeight });
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
-
-    const isModal = mode === 'modal';
-    const isRotated = isPortrait && !viewNormally && isModal;
-
     return (
         <div style={{
-            position: (isModal && !isRotated) ? 'relative' : 'fixed',
-            top: isRotated ? '50%' : (isModal ? 'auto' : 0),
-            left: isRotated ? '50%' : (isModal ? 'auto' : 0),
-            bottom: isRotated ? 'auto' : (isModal ? 'auto' : 0),
-            right: isRotated ? 'auto' : (isModal ? 'auto' : 0),
-            width: isRotated ? `${screenDims.h}px` : (isModal ? '100%' : '100vw'),
-            height: isRotated ? `${screenDims.w}px` : (isModal ? '100%' : '100dvh'),
-            minHeight: (isModal && !isRotated) ? '400px' : 'auto',
-            transform: isRotated ? 'translate(-50%, -50%) rotate(90deg)' : 'none',
+            position: 'fixed',
+            inset: 0,
             background: TOKENS.colors.black,
             color: TOKENS.colors.gold,
             fontFamily: TOKENS.fonts.body,
-            zIndex: isModal ? 150 : 2000,
+            zIndex: 2000,
             overflow: 'hidden',
-            borderRadius: (isModal && !isRotated) ? '16px' : 0,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexDirection: 'column'
         }}>
             <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
@@ -1148,8 +1127,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         style={{
                             width: '100%',
                             height: '100%',
-                            maxWidth: isRotated ? `${screenDims.h}px` : '100vw',
-                            maxHeight: isRotated ? `${screenDims.w}px` : '100dvh',
+                            maxWidth: '100%',
+                            maxHeight: '100%',
                             aspectRatio: '16/9',
                             pointerEvents: 'auto',
                             objectFit: 'contain'
