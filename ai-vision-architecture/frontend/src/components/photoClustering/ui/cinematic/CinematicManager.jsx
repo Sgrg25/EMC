@@ -1047,6 +1047,17 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
 
+    const [screenDims, setScreenDims] = useState({ 
+        w: typeof window !== 'undefined' ? window.innerWidth : 400, 
+        h: typeof window !== 'undefined' ? window.innerHeight : 800 
+    });
+
+    useEffect(() => {
+        const handleResize = () => setScreenDims({ w: window.innerWidth, h: window.innerHeight });
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
     const isModal = mode === 'modal';
     const isRotated = isPortrait && !viewNormally && isModal;
 
@@ -1057,8 +1068,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             left: isRotated ? '50%' : (isModal ? 'auto' : 0),
             bottom: isRotated ? 'auto' : (isModal ? 'auto' : 0),
             right: isRotated ? 'auto' : (isModal ? 'auto' : 0),
-            width: isRotated ? '100vh' : (isModal ? '100%' : '100vw'),
-            height: isRotated ? '100vw' : (isModal ? '100%' : '100dvh'),
+            width: isRotated ? `${screenDims.h}px` : (isModal ? '100%' : '100vw'),
+            height: isRotated ? `${screenDims.w}px` : (isModal ? '100%' : '100dvh'),
             minHeight: (isModal && !isRotated) ? '400px' : 'auto',
             transform: isRotated ? 'translate(-50%, -50%) rotate(90deg)' : 'none',
             background: TOKENS.colors.black,
@@ -1137,7 +1148,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         style={{
                             width: '100%',
                             height: '100%',
+                            maxWidth: isRotated ? `${screenDims.h}px` : '100vw',
+                            maxHeight: isRotated ? `${screenDims.w}px` : '100dvh',
+                            aspectRatio: '16/9',
                             pointerEvents: 'auto',
+                            objectFit: 'contain'
                         }}
                         controls
                         loop
