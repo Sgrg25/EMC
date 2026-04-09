@@ -46,11 +46,12 @@ const AttendeeEventUpload = () => {
     const handleFileSelect = (e) => {
         const files = Array.from(e.target.files);
         if (files.length > 0) {
-            // Revoke old preview URLs before creating new ones
-            setPreviewUrls(prev => { prev.forEach(u => URL.revokeObjectURL(u)); return []; });
             const urls = files.map(f => URL.createObjectURL(f));
-            setSelectedFiles(files);
-            setPreviewUrls(urls);
+            setSelectedFiles(prev => [...prev, ...files]);
+            setPreviewUrls(prev => [...prev, ...urls]);
+        }
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
         }
     };
 
@@ -227,22 +228,27 @@ const AttendeeEventUpload = () => {
                                 />
 
                                 {selectedFiles.length === 0 ? (
-                                    <button
-                                        onClick={handleUploadClick}
-                                        style={{
-                                            width: '100%', padding: '1.25rem', borderRadius: '16px',
-                                            border: '2px dashed #CBD5E1', background: '#F8FAFC',
-                                            color: '#475569', fontSize: '1rem', fontWeight: '600',
-                                            cursor: 'pointer', display: 'flex', flexDirection: 'column',
-                                            alignItems: 'center', gap: '0.75rem', transition: 'all 0.2s',
-                                            marginBottom: '1.5rem'
-                                        }}
-                                        onMouseOver={(e) => { e.currentTarget.style.borderColor = '#f97316'; e.currentTarget.style.background = '#fff7ed'; }}
-                                        onMouseOut={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.background = '#F8FAFC'; }}
-                                    >
-                                        <Upload size={24} style={{ color: '#f97316' }} />
-                                        <span>Select Photos to Upload</span>
-                                    </button>
+                                    <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
+                                        <button
+                                            onClick={handleUploadClick}
+                                            style={{
+                                                width: '100%', padding: '1.25rem', borderRadius: '16px',
+                                                border: '2px dashed #CBD5E1', background: '#F8FAFC',
+                                                color: '#475569', fontSize: '1rem', fontWeight: '600',
+                                                cursor: 'pointer', display: 'flex', flexDirection: 'column',
+                                                alignItems: 'center', gap: '0.75rem', transition: 'all 0.2s',
+                                                marginBottom: '0.5rem'
+                                            }}
+                                            onMouseOver={(e) => { e.currentTarget.style.borderColor = '#f97316'; e.currentTarget.style.background = '#fff7ed'; }}
+                                            onMouseOut={(e) => { e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.background = '#F8FAFC'; }}
+                                        >
+                                            <Upload size={24} style={{ color: '#f97316' }} />
+                                            <span>Select Photos to Upload</span>
+                                        </button>
+                                        <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
+                                            Allowed formats: .jpg, .jpeg, .png, .webp
+                                        </div>
+                                    </div>
                                 ) : (
                                     <div style={{ background: '#F8FAFC', padding: '1.5rem', borderRadius: '16px', border: '1px solid #E2E8F0', marginBottom: '1.5rem' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
@@ -295,7 +301,10 @@ const AttendeeEventUpload = () => {
 
                                         <div style={{ display: 'flex', gap: '1rem' }}>
                                             <button
-                                                onClick={() => setSelectedFiles([])}
+                                                onClick={() => {
+                                                    setSelectedFiles([]);
+                                                    setPreviewUrls(prev => { prev.forEach(u => URL.revokeObjectURL(u)); return []; });
+                                                }}
                                                 disabled={uploading}
                                                 style={{
                                                     flex: 1, padding: '0.75rem', borderRadius: '10px', border: '1px solid #E2E8F0',
@@ -315,6 +324,26 @@ const AttendeeEventUpload = () => {
                                             >
                                                 {uploading ? 'Uploading...' : 'Confirm Upload'}
                                             </button>
+                                        </div>
+                                        
+                                        {!uploading && (
+                                            <button
+                                                onClick={handleUploadClick}
+                                                style={{
+                                                    width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px dashed #CBD5E1',
+                                                    background: 'transparent', color: '#f97316', fontWeight: '600', cursor: 'pointer',
+                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                                    marginTop: '1rem', transition: 'all 0.2s'
+                                                }}
+                                                onMouseOver={(e) => { e.currentTarget.style.background = '#fff7ed'; }}
+                                                onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                                            >
+                                                <Upload size={16} /> Select More Photos
+                                            </button>
+                                        )}
+                                        
+                                        <div style={{ fontSize: '0.8rem', color: '#64748B', textAlign: 'center', marginTop: '1rem' }}>
+                                            Allowed formats: .jpg, .jpeg, .png, .webp
                                         </div>
                                     </div>
                                 )}
