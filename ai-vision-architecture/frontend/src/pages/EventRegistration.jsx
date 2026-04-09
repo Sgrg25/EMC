@@ -399,14 +399,14 @@ function EventRegistration() {
             localStorage.setItem(`requireConsent_${newEventId}`, formData.requireConsent);
 
             if (result?.qr_code_path) {
-                const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
+                const apiUrl = import.meta.env.VITE_API_URL || 'https://api.digitalnexusai.com';
                 setQrCodeUrl(`${apiUrl}${result.qr_code_path}`);
             } else {
                 await generateQRCode(newEventId);
             }
 
             if (result?.banner_path) {
-                const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
+                const apiUrl = import.meta.env.VITE_API_URL || 'https://api.digitalnexusai.com';
                 setBannerUrl(`${apiUrl}${result.banner_path}`);
             }
 
