@@ -117,6 +117,17 @@ const AttendeeEventUpload = () => {
 
     const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
 
+    const getBannerUrl = (ev) => {
+        if (!ev) return getFinalEventCover(ev);
+        if (ev.banner_path) {
+            if (ev.banner_path.startsWith('http')) return ev.banner_path;
+            // Use the base API URL without /api path since banners reside at the root /banners folder
+            const baseUrl = apiUrl.endsWith('/api') ? apiUrl.replace('/api', '') : 'https://api.digitalnexusai.com';
+            return `${baseUrl}${ev.banner_path}`;
+        }
+        return getFinalEventCover(ev);
+    };
+
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', fontFamily: '"Inter", sans-serif', position: 'relative' }}>
 
@@ -136,7 +147,7 @@ const AttendeeEventUpload = () => {
                     <div style={{
                         margin: '-2.5rem -2.5rem 1.5rem -2.5rem',
                         height: '200px',
-                        background: `url('${event.banner_path ? `${apiUrl}${event.banner_path}` : getFinalEventCover(event)}') center/cover no-repeat`,
+                        background: `url('${getBannerUrl(event)}') center/cover no-repeat`,
                         borderTopLeftRadius: '24px',
                         borderTopRightRadius: '24px',
                         position: 'relative'

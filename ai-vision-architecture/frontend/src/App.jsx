@@ -146,9 +146,8 @@ function App() {
 
   // Determine if Navbar should be shown
   const showNavbar =
-    path !== '/attendee/login' &&
+    !path.includes('/attendee/') &&
     path !== '/attendee-registration' &&
-    !path.includes('/attendee/welcome') &&
     path !== '/organizer/login' &&
     path !== '/organizer/events' &&
     path !== '/organizer/payment' &&
