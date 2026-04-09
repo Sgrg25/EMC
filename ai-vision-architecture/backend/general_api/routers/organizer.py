@@ -87,8 +87,8 @@ async def get_photographers_by_event(event_id: int):
 @router.post("/photographers/{event_id}/assign")
 async def assign_photographer(event_id: int, photographer_id: int = Form(...)):
     """Assign a photographer to an event"""
-    execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
-    execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
+    execute_update("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
+    execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
     
     # Fetch details for notification
     event_data = execute_query("SELECT name, photographer_ids FROM events WHERE id = %s", (event_id,))
