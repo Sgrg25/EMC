@@ -72,3 +72,16 @@ export const getFinalEventCover = (event) => {
     // 3. Fallback to hash-based cover
     return getEventCover(event.id, name);
 };
+
+export const getBannerUrl = (event) => {
+    if (!event || !event.banner_path) return getFinalEventCover(event);
+    if (event.banner_path.startsWith('http')) return event.banner_path;
+    
+    // For local development, VITE_API_URL might be defined. 
+    // In production, banners are reliably hosted at api.digitalnexusai.com.
+    const baseUrl = import.meta.env.VITE_API_URL 
+        ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') 
+        : 'https://api.digitalnexusai.com';
+        
+    return `${baseUrl}${event.banner_path}`;
+};

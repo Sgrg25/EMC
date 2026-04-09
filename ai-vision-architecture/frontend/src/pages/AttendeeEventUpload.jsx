@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, MapPin, Clock, Upload, CheckCircle, ArrowRight, Camera, ArrowLeft } from 'lucide-react';
 import { eventAPI, attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { getFinalEventCover } from '../utils/eventConstants';
+import { getFinalEventCover, getBannerUrl } from '../utils/eventConstants';
 
 const AttendeeEventUpload = () => {
     const { attendeeId, eventId } = useParams();
@@ -116,17 +116,6 @@ const AttendeeEventUpload = () => {
     }
 
     const apiUrl = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
-
-    const getBannerUrl = (ev) => {
-        if (!ev) return getFinalEventCover(ev);
-        if (ev.banner_path) {
-            if (ev.banner_path.startsWith('http')) return ev.banner_path;
-            // Use the base API URL without /api path since banners reside at the root /banners folder
-            const baseUrl = apiUrl.endsWith('/api') ? apiUrl.replace('/api', '') : 'https://api.digitalnexusai.com';
-            return `${baseUrl}${ev.banner_path}`;
-        }
-        return getFinalEventCover(ev);
-    };
 
     return (
         <div style={{ minHeight: '100dvh', background: '#F8FAFC', fontFamily: '"Inter", sans-serif', position: 'relative' }}>

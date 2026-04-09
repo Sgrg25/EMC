@@ -6,6 +6,7 @@ import '../landing.css';
 import { authAPI, eventAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
+import { getBannerUrl } from '../utils/eventConstants';
 
 import { validateEmail } from '../utils/validation';
 
@@ -204,7 +205,7 @@ const AttendeeLogin = () => {
                         }}
                     >
                         <img
-                            src={eventDetails.banner_path.startsWith('http') ? eventDetails.banner_path : `${import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api'}${eventDetails.banner_path}`}
+                            src={getBannerUrl(eventDetails)}
                             alt={eventDetails.name || "Event Banner"}
                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
