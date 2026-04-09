@@ -331,7 +331,7 @@ function AttendeeRegistration() {
                     </h2>
 
                     <p style={{ color: '#64748B', fontSize: '1.1rem', fontWeight: '500', lineHeight: 1.6, marginBottom: '2.5rem' }}>
-                        You're all set! Our AI system is now processing your biometric profile. You will be able to access your photos shortly.
+                        You're all set! Our AI system is now processing your biometric profile. You will be able to access your photos shortly. An email will also be sent where you can log in to view your gallery and contribute your own photos from the event.
                     </p>
 
                     <div style={{ background: '#FFF7ED', padding: '1.5rem', borderRadius: '16px', border: '1px solid #FED7AA', marginBottom: '2.5rem', textAlign: 'left' }}>
