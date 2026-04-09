@@ -5,8 +5,9 @@ import json
 import logging
 import qrcode
 from PIL import Image, ImageDraw, ImageFont
-from fastapi import APIRouter, HTTPException, Form, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Form, BackgroundTasks, UploadFile, File
 from typing import Optional, List
+import io
 
 from config import BASE_DIR, FRONTEND_URL, BANNERS_DIR
 from database import execute_query, execute_insert, execute_update, execute_update_safely, get_connection
@@ -194,7 +195,41 @@ async def get_event_by_id(event_id: int):
     event_payload = {**event_data, **stats[0]}
     return {"status": "success", "event": event_payload}
 
+@router.put("/{event_id}/banner")
+async def update_event_banner(event_id: int, banner: UploadFile = File(...)):
+    """
+    Upload a new banner image for an existing event.
+    Stored on S3 so it persists across Docker rebuilds.
+    """
+    event = execute_query("SELECT id FROM events WHERE id = %s", (event_id,))
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    ext = os.path.splitext(banner.filename)[1].lower() or ".jpg"
+    if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+        raise HTTPException(status_code=400, detail="Only jpg, jpeg, png, webp are allowed")
+
+    s3_key = f"banners/events/{event_id}/banner{ext}"
+    bucket_name = os.environ.get("AWS_S3_BUCKET_NAME", "photo-cluster-frontend")
+    cloudfront_base = os.environ.get("CLOUDFRONT_URL", "https://dn1aj8426jdep.cloudfront.net")
+
+    content = await banner.read()
+    file_obj = io.BytesIO(content)
+
+    from services.s3_service import upload_file_to_s3
+    success = upload_file_to_s3(file_obj, bucket_name, s3_key, banner.content_type)
+    if not success:
+        raise HTTPException(status_code=500, detail="Failed to upload banner to S3")
+
+    # Store as full CloudFront URL — survives any Docker rebuild
+    banner_url = f"{cloudfront_base}/{s3_key}"
+    execute_update("UPDATE events SET banner_path = %s WHERE id = %s", (banner_url, event_id))
+    logger.info(f"Event {event_id} banner updated: {banner_url}")
+
+    return {"status": "success", "banner_path": banner_url}
+
 @router.delete("/{event_id}")
+
 async def delete_event(event_id: int):
     logger.info(f"Deleting event {event_id}")
 

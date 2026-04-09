@@ -60,7 +60,17 @@ const OrganizerEventsPage = () => {
                         total_photos: event.photo_count || 0,
                         processed_photos: event.face_count || 0, // faces detected = processed
                         attendees: event.attendee_count || 0,
-                        cover_image: getFinalEventCover(event)
+                        cover_image: (() => {
+                            // 1. Use the DB banner_path if present
+                            if (event.banner_path) {
+                                // Full URL (e.g. CloudFront/S3) — use directly
+                                if (event.banner_path.startsWith('http')) return event.banner_path;
+                                // Relative path from the API (e.g. /banners/corporate/x.jpg)
+                                return `https://api.digitalnexusai.com${event.banner_path}`;
+                            }
+                            // 2. Fallback: keyword matching + hash-based covers
+                            return getFinalEventCover(event);
+                        })()
                     }));
                     setEvents(mappedEvents);
                 } else {
