@@ -45,7 +45,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Show global back button on all pages except the absolute landing page and photo clustering views.
+  // Show global back button on all pages except the absolute landing page, photo clustering views, and superadmin dashboard.
   const showBackButton = location.pathname !== '/' &&
     location.pathname !== '/photo-clustering' &&
     !location.pathname.startsWith('/clusters/') &&
@@ -94,8 +94,8 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
       )}
 
       {/* {showNavbar && <Navbar />} */}
-      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{ 
-        paddingTop: showNavbar ? '80px' : '0' 
+      <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{
+        paddingTop: showNavbar ? '80px' : '0'
       }}>
         <AnimatePresence mode="wait">
           {children}
