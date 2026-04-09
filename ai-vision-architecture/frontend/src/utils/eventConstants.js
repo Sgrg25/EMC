@@ -10,7 +10,21 @@ export const EVENT_COVERS = [
     "https://images.unsplash.com/photo-1475721027187-4024733923f9?q=80&w=2070&auto=format&fit=crop"  // Presentation
 ];
 
-export const getEventCover = (id) => {
+export const getEventCover = (id, name = "") => {
+    if (name) {
+        const lowerName = name.toLowerCase();
+        if (
+            lowerName.includes("hari") ||
+            lowerName.includes("raya") ||
+            lowerName.includes("aidilfitri") ||
+            lowerName.includes("celebration") ||
+            lowerName.includes("serikandi") ||
+            lowerName.includes("kampong")
+        ) {
+            return "/hari_raya.jpeg";
+        }
+    }
+
     if (!id) return EVENT_COVERS[0];
 
     // If it's already a number, just use it

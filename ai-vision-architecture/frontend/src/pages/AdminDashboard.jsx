@@ -218,7 +218,7 @@ const AdminDashboard = () => {
                         total_photos: event.photo_count || 0,
                         processed_photos: event.face_count || 0, // faces detected = processed
                         attendees: event.attendee_count || 0,
-                        cover_image: event.cover_image || getEventCover(event.id)
+                        cover_image: event.cover_image || getEventCover(event.id, event.name)
                     }));
                     setEvents(mappedEvents);
                 } else {
@@ -554,7 +554,7 @@ const AdminDashboard = () => {
                                         >
                                             <div style={{ height: '160px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
                                                 <img
-                                                    src={event?.cover_image || getEventCover(event?.id)}
+                                                    src={event?.cover_image || getEventCover(event?.id, event?.name)}
                                                     onError={(e) => {
                                                         e.target.onerror = null;
                                                         e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';

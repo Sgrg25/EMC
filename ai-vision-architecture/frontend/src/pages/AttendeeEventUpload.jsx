@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, MapPin, Clock, Upload, CheckCircle, ArrowRight, Camera, ArrowLeft } from 'lucide-react';
 import { eventAPI, attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { getEventCover } from '../utils/eventConstants';
 
 const AttendeeEventUpload = () => {
     const { attendeeId, eventId } = useParams();
@@ -132,45 +133,28 @@ const AttendeeEventUpload = () => {
                     }}
                 >
                     {/* Event Banner */}
-                    {event.banner_path ? (
+                    <div style={{
+                        margin: '-2.5rem -2.5rem 1.5rem -2.5rem',
+                        height: '200px',
+                        background: `url('${event.banner_path ? `${apiUrl}${event.banner_path}` : (event.cover_image || getEventCover(event.id, event.name))}') center/cover no-repeat`,
+                        borderTopLeftRadius: '24px',
+                        borderTopRightRadius: '24px',
+                        position: 'relative'
+                    }}>
                         <div style={{
-                            margin: '-2.5rem -2.5rem 1.5rem -2.5rem',
-                            height: '200px',
-                            background: `url('${apiUrl}${event.banner_path}') center/cover no-repeat`,
+                            position: 'absolute',
+                            inset: 0,
+                            background: 'linear-gradient(to top, rgba(15, 23, 42, 0.8), transparent)',
                             borderTopLeftRadius: '24px',
-                            borderTopRightRadius: '24px',
-                            position: 'relative'
-                        }}>
-                            <div style={{
-                                position: 'absolute',
-                                inset: 0,
-                                background: 'linear-gradient(to top, rgba(15, 23, 42, 0.8), transparent)',
-                                borderTopLeftRadius: '24px',
-                                borderTopRightRadius: '24px'
-                            }} />
+                            borderTopRightRadius: '24px'
+                        }} />
 
-                            <div style={{ position: 'absolute', bottom: '1.5rem', left: '2.5rem', right: '2.5rem', textAlign: 'left' }}>
-                                <h1 style={{ fontSize: '2rem', fontWeight: '800', color: 'white', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
-                                    {event.name}
-                                </h1>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <div style={{
-                                width: '64px', height: '64px', margin: '0 auto 1.5rem',
-                                background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
-                                color: '#ea580c', borderRadius: '20px',
-                                display: 'flex', alignItems: 'center', justifyContent: 'center'
-                            }}>
-                                <Camera size={32} />
-                            </div>
-
-                            <h1 style={{ fontSize: '1.75rem', fontWeight: '800', color: '#0F172A', marginBottom: '1.5rem' }}>
+                        <div style={{ position: 'absolute', bottom: '1.5rem', left: '2.5rem', right: '2.5rem', textAlign: 'left' }}>
+                            <h1 style={{ fontSize: '2rem', fontWeight: '800', color: 'white', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
                                 {event.name}
                             </h1>
-                        </>
-                    )}
+                        </div>
+                    </div>
 
                     {/* Event Details Box */}
                     <div style={{

@@ -561,7 +561,7 @@ const OrganizerDashboard = () => {
         }
     };
 
-    const eventCover = activeEvent ? getEventCover(activeEvent.id) : null;
+    const eventCover = activeEvent ? getEventCover(activeEvent.id, activeEvent.name) : null;
 
     // Missing state for settings - adding it here to prevent errors
     const [settings, setSettings] = useState({ organizationName: '' });

@@ -100,22 +100,31 @@ class DatabaseManager:
                         logger.error(f"❌ Failed to create connection pool after {retries} attempts: {err}")
             return False
 
-    def get_connection(self):
+    def get_connection(self, retries=3):
         if self._pool is None:
             if not self.init_pool(retries=3, delay=1):
                 raise Exception("Database connection pool not initialized")
-        try:
-            conn = self._pool.getconn()
-            conn.autocommit = True
-            return conn
-        except psycopg2.Error as err:
-            logger.error(f"Error checking out connection: {err}")
-            raise
+        
+        for _ in range(retries):
+            try:
+                conn = self._pool.getconn()
+                if getattr(conn, 'closed', True):
+                    # Discard dead connection
+                    self._pool.putconn(conn, close=True)
+                    continue
+                conn.autocommit = True
+                return conn
+            except psycopg2.Error as err:
+                logger.error(f"Error checking out connection: {err}")
+                time.sleep(0.5)
+        
+        raise Exception("Failed to acquire a valid database connection from pool")
 
     def return_connection(self, conn):
         if self._pool and conn:
             try:
-                self._pool.putconn(conn)
+                is_closed = getattr(conn, 'closed', True)
+                self._pool.putconn(conn, close=bool(is_closed))
             except Exception:
                 pass
 
@@ -174,7 +183,9 @@ def execute_insert(query: str, params: tuple = None) -> int:
         return last_id
     except psycopg2.Error as err:
         logger.error(f"Insert execution error: {err}")
-        if conn: conn.rollback()
+        if conn and not getattr(conn, 'closed', True):
+            try: conn.rollback()
+            except Exception: pass
         raise
     finally:
         if cursor: cursor.close()
@@ -193,7 +204,9 @@ def execute_update(query: str, params: tuple = None) -> int:
         return affected
     except psycopg2.Error as err:
         logger.error(f"Update execution error: {err}")
-        if conn: conn.rollback()
+        if conn and not getattr(conn, 'closed', True):
+            try: conn.rollback()
+            except Exception: pass
         raise
     finally:
         if cursor: cursor.close()
@@ -212,7 +225,9 @@ def execute_many(query: str, params_list: List[tuple]) -> int:
         return affected
     except psycopg2.Error as err:
         logger.error(f"Bulk execution error: {err}")
-        if conn: conn.rollback()
+        if conn and not getattr(conn, 'closed', True):
+            try: conn.rollback()
+            except Exception: pass
         raise
     finally:
         if cursor: cursor.close()
@@ -231,7 +246,9 @@ class DatabaseTransaction:
     def __exit__(self, exc_type, exc_val, exc_tb):
         if self.conn:
             if exc_type:
-                self.conn.rollback()
+                if not getattr(self.conn, 'closed', True):
+                    try: self.conn.rollback()
+                    except Exception: pass
             else:
                 self.conn.commit()
             if self.cursor: self.cursor.close()

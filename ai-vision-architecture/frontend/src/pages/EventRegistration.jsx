@@ -1366,7 +1366,11 @@ function EventRegistration() {
                     })}
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} onKeyDown={(e) => {
+                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                    }
+                }}>
                     <div className="er-card" style={{
                         backgroundColor: 'white',
                         borderRadius: '16px',

@@ -260,7 +260,7 @@ function SingleEventLanding() {
                         <StandardCard style={{ padding: '0.75rem', transform: 'rotate(-2deg)' }}>
                             <div style={{ borderRadius: '16px', overflow: 'hidden', aspectRatio: '4/3', position: 'relative' }}>
                                 <img
-                                    src={event?.cover_image || getEventCover(event?.id)}
+                                    src={event?.cover_image || getEventCover(event?.id, event?.name)}
                                     onError={(e) => {
                                         e.target.onerror = null; // Prevent infinite loops
                                         e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';
