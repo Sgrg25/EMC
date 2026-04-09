@@ -295,8 +295,20 @@ function LandingPage() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.5 }}
+                        style={{
+                            background: 'rgba(255, 255, 255, 0.1)',
+                            backdropFilter: 'blur(10px)',
+                            WebkitBackdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255, 255, 255, 0.2)',
+                            borderRadius: '16px',
+                            padding: '8px 16px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1)'
+                        }}
                     >
-                        <img src={Logo} alt="Logo" className="brand-logo-img" />
+                        <img src={Logo} alt="Logo" className="brand-logo-img" style={{ height: '40px', objectFit: 'contain' }} />
                     </motion.div>
 
                     <button

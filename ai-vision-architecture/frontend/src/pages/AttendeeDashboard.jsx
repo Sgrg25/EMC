@@ -301,7 +301,7 @@ const AttendeeDashboard = () => {
     }
 
     return (
-        <div style={{ minHeight: '80vh', zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', paddingTop: '70px', boxSizing: 'border-box', position: 'relative', overflowX: 'hidden' }}>
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', boxSizing: 'border-box', position: 'relative', overflowX: 'hidden' }}>
 
             {/* Ambient Background Elements */}
             <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
