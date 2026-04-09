@@ -432,7 +432,9 @@ function drawKenBurnsOnCtx(ctx, photo, frameInSlide, durationInFrames, rect) {
     ctx.clip();
 
     const img = photo.imageElement;
-    const imgAspect = img.width / img.height;
+    const imgWidth = img.naturalWidth || img.width;
+    const imgHeight = img.naturalHeight || img.height;
+    const imgAspect = imgWidth / imgHeight;
     const rectAspect = rect.w / rect.h;
     let drawW, drawH;
     if (imgAspect > rectAspect) {
@@ -793,6 +795,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     }
                     const proxies = [
                         `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`,
+                        `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+                        `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
                         `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
                     ];
                     for (const proxyUrl of proxies) {
@@ -804,7 +808,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                             exportBlobUrls.push(objectUrl);
                             const cleanImg = await new Promise((res, rej) => {
                                 const img = new Image();
-                                img.onload = () => {
+                                img.onload = async () => {
+                                    try { await img.decode(); } catch (e) {} // Ensure decoded
                                     if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
                                         rej(new Error('degenerate'));
                                     } else {
@@ -835,6 +840,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         ),
                     }))
                 );
+
+                const hasValidPhotos = exportSlides.some(s => s.photos.some(p => p !== null));
+                if (!hasValidPhotos) {
+                    throw new Error("Cannot export: CloudFront or proxies blocked the download of your images. Try downloading from another network.");
+                }
 
                 // 2. Set up muxer ─────────────────────────────────────────────
                 const hasAudio = audioBuffer !== null;
