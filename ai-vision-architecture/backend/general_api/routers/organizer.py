@@ -91,7 +91,7 @@ async def assign_photographer(event_id: int, photographer_id: int = Form(...)):
     execute_update("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
     
     # Fetch details for notification
-    event_data = execute_query("SELECT name, photographer_ids FROM events WHERE id = %s", (event_id,))
+    event_data = execute_query("SELECT name FROM events WHERE id = %s", (event_id,))
     user_data = execute_query("SELECT email FROM users WHERE id = %s", (photographer_id,))
     
     if event_data and user_data:
