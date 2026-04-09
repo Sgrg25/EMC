@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
 import { CinematicComposition } from '../../../../remotion/CinematicComposition';
+import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 
 // ========================================
 // PHASE 1: VISUAL WEIGHT ANALYZER
@@ -64,7 +65,6 @@ class VisualWeightAnalyzer {
                 aspectRatio: canvas.width / canvas.height
             };
         } catch (e) {
-            // CORS error - return center-focused fallback
             console.log('VisualWeightAnalyzer: CORS fallback used');
             return {
                 primary: { x: 0.5, y: 0.4, weight: 1.0 },
@@ -107,7 +107,6 @@ class MotionPathGenerator {
         else if (isSquare) pattern = MOTION_PATTERNS.INTIMATE_CLOSE;
         else pattern = MOTION_PATTERNS.HERO_REVEAL;
 
-        // Add 3D effects randomly
         if (Math.random() < 0.4) {
             const alternates = [MOTION_PATTERNS.PARALLAX_TILT, MOTION_PATTERNS.ORBIT];
             pattern = alternates[Math.floor(Math.random() * alternates.length)];
@@ -118,8 +117,6 @@ class MotionPathGenerator {
 
     static getPatternTransform(pattern, focal) {
         const microRotate = () => (Math.random() - 0.5) * 1.2;
-        // 3D rotation helpers
-        const tiltX = (val) => ({ rotateX: val, rotateY: val * 0.5 });
 
         const transforms = {
             [MOTION_PATTERNS.HERO_REVEAL]: {
@@ -233,11 +230,10 @@ class PhotoQualityAnalyzer {
                 isScreenshot: screenshotPenalty > 0
             };
         } catch (e) {
-            // CORS error - return high quality fallback (assume good quality)
             console.log('PhotoQualityAnalyzer: CORS fallback used');
             const resolutionScore = Math.min(30, (imageElement.width * imageElement.height) / 100000);
             return {
-                score: resolutionScore + 30, // Assume decent quality
+                score: resolutionScore + 30,
                 isScreenshot: false
             };
         }
@@ -256,17 +252,15 @@ class LayoutGenerator {
             const current = photos[i];
             const next = photos[i + 1];
 
-            // Check if we can make a split screen (two vertical photos)
             if (next && this.isPortrait(current) && this.isPortrait(next) && Math.random() > 0.3) {
                 slides.push({
                     type: 'split',
                     photos: [current, next],
                     id: `slide-${i}`,
-                    duration: 0 // Will be set later
+                    duration: 0
                 });
                 i += 2;
             } else {
-                // Single photo slide
                 slides.push({
                     type: 'single',
                     photos: [current],
@@ -315,7 +309,6 @@ class SimpleFaceDetector {
 
             return skinPixels / totalPixels > 0.05;
         } catch (e) {
-            // CORS error - assume face is present (these are face cluster photos after all)
             console.log('SimpleFaceDetector: CORS fallback used');
             return true;
         }
@@ -381,7 +374,6 @@ const PulsingOrbLoader = ({ progress = 0 }) => {
 
     return (
         <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {/* Ambient glow behind */}
             <motion.div
                 animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.45, 0.2] }}
                 transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
@@ -394,7 +386,6 @@ const PulsingOrbLoader = ({ progress = 0 }) => {
                     filter: 'blur(20px)',
                 }}
             />
-            {/* Progress ring */}
             <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', position: 'relative', zIndex: 1 }}>
                 <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth={strokeWidth} />
                 <motion.circle
@@ -406,7 +397,6 @@ const PulsingOrbLoader = ({ progress = 0 }) => {
                     style={{ strokeDasharray: circumference, filter: `drop-shadow(0 0 6px ${TOKENS.colors.gold}40)` }}
                 />
             </svg>
-            {/* Center percentage */}
             <span style={{
                 position: 'absolute',
                 fontFamily: TOKENS.fonts.body,
@@ -421,6 +411,46 @@ const PulsingOrbLoader = ({ progress = 0 }) => {
         </div>
     );
 };
+
+// ========================================
+// EXPORT HELPER — Ken Burns on Canvas
+// Defined outside the component so it is
+// not recreated on every render cycle.
+// ========================================
+function drawKenBurnsOnCtx(ctx, photo, frameInSlide, durationInFrames, rect) {
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const p = ease(Math.min(1, frameInSlide / Math.max(1, durationInFrames)));
+    const { start, end } = photo.motion;
+
+    const scale = start.scale + (end.scale - start.scale) * p;
+    const tx = start.x + (end.x - start.x) * p;
+    const ty = start.y + (end.y - start.y) * p;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.w, rect.h);
+    ctx.clip();
+
+    const img = photo.imageElement;
+    const imgAspect = img.width / img.height;
+    const rectAspect = rect.w / rect.h;
+    let drawW, drawH;
+    if (imgAspect > rectAspect) {
+        drawW = rect.w;
+        drawH = rect.w / imgAspect;
+    } else {
+        drawH = rect.h;
+        drawW = rect.h * imgAspect;
+    }
+
+    const finalW = drawW * scale;
+    const finalH = drawH * scale;
+    const offsetX = (rect.w - finalW) / 2 + (tx / 100) * finalW;
+    const offsetY = (rect.h - finalH) / 2 + (ty / 100) * finalH;
+
+    ctx.drawImage(img, rect.x + offsetX, rect.y + offsetY, finalW, finalH);
+    ctx.restore();
+}
 
 // ========================================
 // MAIN MANAGER COMPONENT
@@ -440,8 +470,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [isExportingVideo, setIsExportingVideo] = useState(false);
     const playerRef = useRef(null);
 
-
-
     const mood = MOOD_PRESETS[selectedMood];
 
     // Initialize from props
@@ -454,12 +482,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             }
 
             console.log('CinematicManager: Loading', initialPhotos.length, 'photos');
-            console.log('Sample URLs:', initialPhotos.slice(0, 3));
 
             const loadedPhotos = await Promise.all(
                 initialPhotos.map(url => new Promise((resolve) => {
                     const img = new Image();
-                    
+
                     const tryLoad = (useCors) => {
                         if (useCors) {
                             img.crossOrigin = "Anonymous";
@@ -468,42 +495,31 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         }
 
                         img.onload = () => {
-                            console.log(`CinematicManager: Loaded image (cors: ${useCors})`, url.substring(0, 50));
                             resolve({ url, imageElement: img });
                         };
 
-                        img.onerror = (e) => {
+                        img.onerror = () => {
                             if (useCors) {
                                 console.warn('CinematicManager: CORS load failed, retrying without crossOrigin', url);
-                                // Clean up and retry without CORS
                                 img.onload = null;
                                 img.onerror = null;
                                 const retryImg = new Image();
-                                retryImg.onload = () => {
-                                    console.log('CinematicManager: Loaded image on retry', url.substring(0, 50));
-                                    resolve({ url, imageElement: retryImg });
-                                };
-                                retryImg.onerror = (err) => {
-                                    console.error('CinematicManager: Final failure loading image', url, err);
-                                    resolve(null);
-                                };
+                                retryImg.onload = () => resolve({ url, imageElement: retryImg });
+                                retryImg.onerror = () => resolve(null);
                                 retryImg.src = url;
                             } else {
-                                console.error('CinematicManager: Failed to load image without CORS', url, e);
                                 resolve(null);
                             }
                         };
                         img.src = url;
                     };
 
-                    // Start with CORS for analysis if it's an external URL
                     const needsCors = url.startsWith('http') && !url.includes(window.location.hostname);
                     tryLoad(needsCors);
                 }))
             );
 
             const validPhotos = loadedPhotos.filter(p => p !== null);
-            console.log('CinematicManager: Successfully loaded', validPhotos.length, 'of', initialPhotos.length, 'photos');
             setPhotos(validPhotos);
             setIsInitializing(false);
         };
@@ -518,13 +534,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         }
     }, [photos]);
 
-    // Auto-select default music
     const selectDefaultMusic = () => {
         const track = DEFAULT_MUSIC_TRACKS[Math.floor(Math.random() * DEFAULT_MUSIC_TRACKS.length)];
         setMusic({ ...track, isCustom: false });
     };
 
-    // Generate memory
     const generateMemory = useCallback(async () => {
         if (photos.length === 0) return;
 
@@ -532,12 +546,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
         let musicToUse = music;
         if (!musicToUse) {
-            // Should be initialized by default, but fallback just in case
             musicToUse = DEFAULT_MUSIC_TRACKS[0];
             setMusic(musicToUse);
         }
 
-        // Analysis steps
         const steps = [
             { text: 'Analyzing photo quality...', progress: 15 },
             { text: 'Detecting visual weight...', progress: 35 },
@@ -552,7 +564,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             await new Promise(resolve => setTimeout(resolve, 600));
         }
 
-        // Process photos
         const analyzed = photos.map(photo => {
             const quality = PhotoQualityAnalyzer.analyze(photo.imageElement);
             const hasFaces = SimpleFaceDetector.detect(photo.imageElement);
@@ -571,25 +582,19 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
         const filtered = analyzed
             .filter(p => !p.quality.isScreenshot)
-            // Allow slightly lower quality for clusters as they might be smaller sets
             .sort((a, b) => b.score - a.score);
 
         const topN = Math.min(50, filtered.length);
         let curated = filtered.slice(0, topN);
 
-        // Fallback if filtering removed too many
         if (curated.length < 5 && analyzed.length > 0) {
             curated = analyzed.slice(0, Math.min(20, analyzed.length));
         }
 
-        // Mark hero shots
         const heroCount = Math.ceil(curated.length * 0.2);
         curated.slice(0, heroCount).forEach(photo => { photo.isHero = true; });
 
-        // Generate Layouts (Slides)
         const slides = LayoutGenerator.createSlides(curated);
-
-        // Create timeline
         const generatedTimeline = createTimeline(slides);
         setTimeline(generatedTimeline);
         setProcessedPhotos(slides);
@@ -602,7 +607,6 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         setProgress(0);
     }, [photos, music]);
 
-    // Create timeline
     const createTimeline = (slides) => {
         const baseDuration = 2.5;
         const timeline = [];
@@ -613,12 +617,11 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
             if (slide.type === 'single') {
                 duration += (Math.random() - 0.5) * 1.5;
-                if (slide.photos[0].isHero) duration *= 1.5; // Longer for hero shots
+                if (slide.photos[0].isHero) duration *= 1.5;
             } else {
-                duration *= 1.2; // Longer for split screens
+                duration *= 1.2;
             }
 
-            // Update slide duration
             slide.duration = duration;
 
             timeline.push({
@@ -634,16 +637,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         return timeline;
     };
 
-    // Calculate total duration from timeline
     const totalDuration = useMemo(() => {
         if (timeline.length === 0) return 0;
         return timeline[timeline.length - 1]?.endTime || 0;
     }, [timeline]);
-
-    // Simplified progress tracking for UI only (optional, since Player handles playback)
-    // We can keeps some state if we want to show a custom progress bar, but for now let's reliance on Player controls
-    // or just simple state if needed.
-    // For now, removing the complex manual sync logic.
 
     const handleAudioEnd = () => {
         setIsPlaying(false);
@@ -651,227 +648,312 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         setCurrentIndex(0);
     };
 
-    const handleDownloadVideo = async () => {
-        if (!playerRef.current || processedPhotos.length === 0) return;
-        if (isExportingVideo) return;
+    // ========================================
+    // FIXED EXPORT — WebCodecs MP4 + Audio
+    // ========================================
+    const handleDownloadVideo = useCallback(async () => {
+        if (!processedPhotos.length || isExportingVideo) return;
 
-        const confirmExport = window.confirm(
-            "Ready to export your cinematic memory? This will generate a high-quality video file directly in your browser. Start now?"
+        const confirmed = window.confirm(
+            'Export your cinematic memory as a high-quality MP4? This runs entirely in your browser and may take a few minutes.'
         );
-        if (!confirmExport) return;
+        if (!confirmed) return;
 
         setIsExportingVideo(true);
-        const originalFrame = playerRef.current.getCurrentFrame();
-        playerRef.current.pause();
+
+        const FPS = 30;
+        const WIDTH = 1920;
+        const HEIGHT = 1080;
+        const totalFrames = Math.floor(totalDuration * FPS);
+
+        // ── Canvas ────────────────────────────────────────────────────────────
+        const canvas = document.createElement('canvas');
+        canvas.width = WIDTH;
+        canvas.height = HEIGHT;
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        // ── Shared draw helpers ───────────────────────────────────────────────
+        const drawSlide = (slide, frameInSlide, durationInFrames) => {
+            if (slide.type === 'split') {
+                drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: WIDTH / 2, h: HEIGHT });
+                drawKenBurnsOnCtx(ctx, slide.photos[1], frameInSlide, durationInFrames, { x: WIDTH / 2, y: 0, w: WIDTH / 2, h: HEIGHT });
+            } else {
+                drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: WIDTH, h: HEIGHT });
+            }
+        };
+
+        const drawOverlays = (f) => {
+            // Letterbox bars
+            ctx.fillStyle = '#000';
+            const lbH = HEIGHT * 0.12;
+            ctx.fillRect(0, 0, WIDTH, lbH);
+            ctx.fillRect(0, HEIGHT - lbH, WIDTH, lbH);
+
+            // Vignette
+            const grad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, WIDTH * 0.2, WIDTH / 2, HEIGHT / 2, WIDTH * 0.7);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+            // Title overlay — first 6 s (180 frames)
+            if (f < 180) {
+                const fadeIn = Math.min(1, f / 45);
+                const fadeOut = f > 120 ? Math.max(0, 1 - (f - 120) / 40) : 1;
+                ctx.save();
+                ctx.globalAlpha = fadeIn * fadeOut;
+                ctx.fillStyle = 'white';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = '400 72px Georgia, serif';
+                ctx.fillText((eventName || 'Cinematic Memory').toUpperCase(), WIDTH / 2, HEIGHT / 2);
+                const lineW = 100 * Math.min(1, f / 60);
+                ctx.fillRect(WIDTH / 2 - lineW / 2, HEIGHT / 2 + 58, lineW, 2);
+                ctx.globalAlpha = 1;
+                ctx.restore();
+            }
+        };
+
+        // ── Active-slide lookup ───────────────────────────────────────────────
+        const getActiveSlide = (f) => {
+            const time = f / FPS;
+            let idx = 0;
+            for (let i = timeline.length - 1; i >= 0; i--) {
+                if (time >= timeline[i].startTime) { idx = i; break; }
+            }
+            const tInfo = timeline[idx];
+            return {
+                slide: processedPhotos[idx],
+                frameInSlide: f - Math.floor(tInfo.startTime * FPS),
+                durationInFrames: Math.floor(tInfo.duration * FPS),
+            };
+        };
 
         try {
-            const fps = 30;
-            const totalFrames = Math.floor(totalDuration * fps);
-            const width = 1920;
-            const height = 1080;
+            const hasWebCodecs =
+                typeof VideoEncoder !== 'undefined' &&
+                typeof AudioEncoder !== 'undefined';
 
-            // 1. Setup Offscreen Canvas
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d', { alpha: false });
+            if (hasWebCodecs) {
+                // ════════════════════════════════════════════════════════════
+                // PATH A — WebCodecs + mp4-muxer → .mp4 with audio
+                //          Chrome 94+, Edge 94+, Safari 16.4+
+                // ════════════════════════════════════════════════════════════
 
-            // 2. Setup Recording
-            const stream = canvas.captureStream(fps);
-            const chunks = [];
-
-            // Attempt to capture audio
-            let finalStream = stream;
-            const containerNode = playerRef.current.getContainerNode();
-            const audioElem = containerNode?.querySelector('audio');
-
-            if (audioElem) {
-                try {
-                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    const dest = audioCtx.createMediaStreamDestination();
-                    const source = audioCtx.createMediaElementSource(audioElem);
-                    source.connect(dest);
-                    source.connect(audioCtx.destination);
-                    finalStream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-                } catch (e) { console.warn("Audio bypass failed:", e); }
-            }
-
-            // Setup MediaRecorder
-            let mimeType = 'video/webm';
-            if (MediaRecorder.isTypeSupported('video/webm; codecs=vp9')) {
-                mimeType = 'video/webm; codecs=vp9';
-            } else if (MediaRecorder.isTypeSupported('video/webm; codecs=vp8')) {
-                mimeType = 'video/webm; codecs=vp8';
-            }
-
-            const recorder = new MediaRecorder(finalStream, {
-                mimeType: mimeType,
-                videoBitsPerSecond: 15000000 // 15mbps
-            });
-
-            recorder.ondataavailable = (e) => {
-                if (e.data && e.data.size > 0) {
-                    chunks.push(e.data);
-                }
-            };
-
-            recorder.onstop = () => {
-                try {
-                    const blob = new Blob(chunks, { type: mimeType });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.style.display = 'none';
-                    a.href = url;
-                    a.download = `Cinematic_Memory_${new Date().getTime()}.webm`;
-                    document.body.appendChild(a);
-                    a.click();
-                    setTimeout(() => {
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(url);
-                    }, 100);
-                } catch (error) {
-                    console.error("Error creating download blob:", error);
-                    alert("Failed to save the exported video file.");
-                } finally {
-                    setIsExportingVideo(false);
-                    playerRef.current.seekTo(originalFrame);
-
-                    // Stop any tracks we created
-                    finalStream.getTracks().forEach(track => track.stop());
-                }
-            };
-
-            recorder.start();
-
-            // 3. Helper: Ken Burns Draw
-            const drawKenBurns = (photo, frameInSlide, durationInFrames, rect) => {
-                const p = frameInSlide / durationInFrames;
-                const { start, end } = photo.motion;
-
-                // Simple easeInOut quint if easing is missing, or linear
-                const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-                const t = ease(p);
-
-                const scale = start.scale + (end.scale - start.scale) * t;
-                const tx = start.x + (end.x - start.x) * t;
-                const ty = start.y + (end.y - start.y) * t;
-
-                ctx.save();
-                // Clip to rect
-                ctx.beginPath();
-                ctx.rect(rect.x, rect.y, rect.w, rect.h);
-                ctx.clip();
-
-                const img = photo.imageElement;
-                const imgAspect = img.width / img.height;
-                const rectAspect = rect.w / rect.h;
-
-                let drawW, drawH;
-                if (imgAspect > rectAspect) {
-                    // Image is wider than rect context. 
-                    // Fit to width, scale height down (letterbox)
-                    drawW = rect.w;
-                    drawH = rect.w / imgAspect;
-                } else {
-                    // Image is taller than rect context.
-                    // Fit to height, scale width down (pillarbox)
-                    drawH = rect.h;
-                    drawW = rect.h * imgAspect;
+                // 1. Fetch + decode audio via CORS proxy ─────────────────────
+                let audioBuffer = null;
+                const musicUrl = music?.url;
+                if (musicUrl) {
+                    try {
+                        setAnalysisStep({ text: 'Fetching music…', progress: 1 });
+                        // Try corsproxy.io first, fall back to allorigins
+                        let resp = null;
+                        const proxies = [
+                            `https://corsproxy.io/?url=${encodeURIComponent(musicUrl)}`,
+                            `https://api.allorigins.win/raw?url=${encodeURIComponent(musicUrl)}`,
+                        ];
+                        for (const proxyUrl of proxies) {
+                            try {
+                                resp = await fetch(proxyUrl);
+                                if (resp.ok) break;
+                            } catch (_) { /* try next */ }
+                        }
+                        if (!resp || !resp.ok) throw new Error('All proxies failed');
+                        const rawBuf = await resp.arrayBuffer();
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+                        audioBuffer = await audioCtx.decodeAudioData(rawBuf);
+                        audioCtx.close();
+                        console.log('Audio decoded:', audioBuffer.duration.toFixed(1), 's',
+                            audioBuffer.numberOfChannels, 'ch @', audioBuffer.sampleRate, 'Hz');
+                    } catch (e) {
+                        console.warn('Audio fetch failed — exporting video-only:', e.message);
+                        audioBuffer = null;
+                    }
                 }
 
-                // Apply Ken Burns
-                const finalW = drawW * scale;
-                const finalH = drawH * scale;
-                const offsetX = (rect.w - finalW) / 2 + (tx / 100) * finalW;
-                const offsetY = (rect.h - finalH) / 2 + (ty / 100) * finalH;
+                // 2. Set up muxer ─────────────────────────────────────────────
+                const hasAudio = audioBuffer !== null;
+                const target = new ArrayBufferTarget();
+                const muxer = new Muxer({
+                    target,
+                    video: { codec: 'avc', width: WIDTH, height: HEIGHT },
+                    ...(hasAudio && {
+                        audio: {
+                            codec: 'aac',
+                            sampleRate: audioBuffer.sampleRate,
+                            numberOfChannels: audioBuffer.numberOfChannels,
+                        },
+                    }),
+                    fastStart: 'in-memory',
+                });
 
-                ctx.drawImage(img, rect.x + offsetX, rect.y + offsetY, finalW, finalH);
-                ctx.restore();
-            };
+                // 3. VideoEncoder ──────────────────────────────────────────────
+                const videoEncoder = new VideoEncoder({
+                    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+                    error: (e) => { throw new Error('VideoEncoder: ' + e.message); },
+                });
+                videoEncoder.configure({
+                    codec: 'avc1.640034',       // H.264 High Profile, Level 5.2
+                    width: WIDTH,
+                    height: HEIGHT,
+                    bitrate: 15_000_000,         // 15 Mbps
+                    framerate: FPS,
+                    avc: { format: 'annexb' },
+                });
 
-            // 4. Render Loop
-            for (let f = 0; f < totalFrames; f++) {
-                setAnalysisStep({ text: `Rendering frame ${f}/${totalFrames}...`, progress: Math.round((f / totalFrames) * 100) });
-
-                // Find active slide(s) - handle overlapping transitions
-                const time = f / fps;
-                ctx.fillStyle = '#050505';
-                ctx.fillRect(0, 0, width, height);
-
-                // Multi-slide transition check (Remotion overlapped duration logic)
-                // Simplified: draw the active slide
-                let activeSlideIndex = timeline.findIndex(t => time >= t.startTime && time <= t.endTime);
-                if (activeSlideIndex === -1) activeSlideIndex = timeline.length - 1;
-
-                const slide = processedPhotos[activeSlideIndex];
-                const tInfo = timeline[activeSlideIndex];
-                const frameInSlide = f - Math.floor(tInfo.startTime * fps);
-                const durationInFrames = Math.floor(tInfo.duration * fps);
-
-                if (slide.type === 'split') {
-                    drawKenBurns(slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: width / 2, h: height });
-                    drawKenBurns(slide.photos[1], frameInSlide, durationInFrames, { x: width / 2, y: 0, w: width / 2, h: height });
-                } else {
-                    drawKenBurns(slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: width, h: height });
-                }
-
-                // 5. Overlays
-                // Letterbox
-                ctx.fillStyle = 'black';
-                const lbH = height * 0.12;
-                ctx.fillRect(0, 0, width, lbH);
-                ctx.fillRect(0, height - lbH, width, lbH);
-
-                // Vignette
-                const grad = ctx.createRadialGradient(width / 2, height / 2, width * 0.2, width / 2, height / 2, width * 0.7);
-                grad.addColorStop(0, 'rgba(0,0,0,0)');
-                grad.addColorStop(1, 'rgba(0,0,0,0.5)');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, width, height);
-
-                // Text (Title)
-                if (f < 180) { // First 6 seconds
-                    const textP = Math.min(1, f / 45); // Fade in
-                    const textOutP = f > 120 ? Math.max(0, 1 - (f - 120) / 40) : 1;
-                    const opacity = textP * textOutP;
-
-                    ctx.globalAlpha = opacity;
-                    ctx.fillStyle = 'white';
-                    ctx.font = '400 80px "Cinzel", serif';
-                    ctx.textAlign = 'center';
-                    // ctx.textTransform = 'uppercase'; // Not supported by canvas
-                    const title = (eventName || "Cinematic Memory").toUpperCase();
-
-                    // Letter spacing hack for canvas
-                    const chars = title.split('');
-                    const spacing = 15;
-                    let totalW = 0;
-                    chars.forEach(c => totalW += ctx.measureText(c).width + spacing);
-
-                    let currX = (width - totalW) / 2;
-                    chars.forEach(c => {
-                        ctx.fillText(c, currX, height / 2);
-                        currX += ctx.measureText(c).width + spacing;
+                // 4. AudioEncoder ─────────────────────────────────────────────
+                let audioEncoder = null;
+                if (hasAudio) {
+                    audioEncoder = new AudioEncoder({
+                        output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+                        error: (e) => console.warn('AudioEncoder:', e.message),
+                    });
+                    audioEncoder.configure({
+                        codec: 'mp4a.40.2',     // AAC-LC
+                        sampleRate: audioBuffer.sampleRate,
+                        numberOfChannels: audioBuffer.numberOfChannels,
+                        bitrate: 128_000,
                     });
 
-                    // Line
-                    const lineW = 100 * Math.min(1, f / 60);
-                    ctx.fillRect(width / 2 - lineW / 2, height / 2 + 40, lineW, 2);
-                    ctx.globalAlpha = 1.0;
+                    // 5. Enqueue all audio frames up front ────────────────────
+                    const CHUNK = 1024;
+                    const sr = audioBuffer.sampleRate;
+                    const ch = audioBuffer.numberOfChannels;
+                    const totalAudioSamples = Math.floor(totalDuration * sr);
+                    const channels = Array.from({ length: ch }, (_, i) => audioBuffer.getChannelData(i));
+
+                    for (let offset = 0; offset < totalAudioSamples; offset += CHUNK) {
+                        const count = Math.min(CHUNK, totalAudioSamples - offset);
+                        const planar = new Float32Array(count * ch);
+                        for (let c = 0; c < ch; c++) {
+                            const src = channels[c];
+                            for (let i = 0; i < count; i++) {
+                                // Loop audio if music shorter than video; apply 0.5 volume
+                                planar[c * count + i] = src[(offset + i) % src.length] * 0.5;
+                            }
+                        }
+                        const audioData = new AudioData({
+                            format: 'f32-planar',
+                            sampleRate: sr,
+                            numberOfFrames: count,
+                            numberOfChannels: ch,
+                            timestamp: Math.round((offset / sr) * 1_000_000), // µs
+                            data: planar,
+                        });
+                        audioEncoder.encode(audioData);
+                        audioData.close();
+                    }
+                    await audioEncoder.flush();
                 }
 
-                // Push frame to stream
-                await new Promise(r => setTimeout(r, 0));
+                // 6. Video render loop ─────────────────────────────────────────
+                for (let f = 0; f < totalFrames; f++) {
+                    if (f % 15 === 0) {
+                        setAnalysisStep({
+                            text: `Encoding frame ${f} / ${totalFrames}…`,
+                            progress: Math.round(2 + (f / totalFrames) * 96),
+                        });
+                        await new Promise(r => setTimeout(r, 0)); // yield to UI thread
+                    }
+
+                    ctx.fillStyle = '#050505';
+                    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+                    const { slide, frameInSlide, durationInFrames } = getActiveSlide(f);
+                    drawSlide(slide, frameInSlide, durationInFrames);
+                    drawOverlays(f);
+
+                    const videoFrame = new VideoFrame(canvas, {
+                        timestamp: Math.round((f / FPS) * 1_000_000),
+                        duration: Math.round((1 / FPS) * 1_000_000),
+                    });
+                    const keyFrame = f % (FPS * 2) === 0;
+                    videoEncoder.encode(videoFrame, { keyFrame });
+                    videoFrame.close();
+                }
+
+                await videoEncoder.flush();
+                muxer.finalize();
+
+                // 7. Download ──────────────────────────────────────────────────
+                setAnalysisStep({ text: 'Saving file…', progress: 99 });
+                const blob = new Blob([target.buffer], { type: 'video/mp4' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Cinematic_Memory_${Date.now()}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+            } else {
+                // ════════════════════════════════════════════════════════════
+                // PATH B — MediaRecorder WebM fallback (Firefox)
+                // Audio cannot be muxed without WebCodecs; video-only export.
+                // ════════════════════════════════════════════════════════════
+                alert(
+                    'Your browser does not support WebCodecs (Firefox).\n\n' +
+                    'The export will be video-only in WebM format.\n' +
+                    'For a version with music, use Chrome or Safari 16.4+.'
+                );
+
+                const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+                    ? 'video/webm;codecs=vp9'
+                    : 'video/webm;codecs=vp8';
+
+                const stream = canvas.captureStream(FPS);
+                const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 15_000_000 });
+                const chunks = [];
+                recorder.ondataavailable = e => e.data?.size > 0 && chunks.push(e.data);
+
+                await new Promise((resolve, reject) => {
+                    recorder.onstop = resolve;
+                    recorder.onerror = e => reject(e.error);
+                    recorder.start();
+
+                    (async () => {
+                        for (let f = 0; f < totalFrames; f++) {
+                            if (f % 15 === 0) {
+                                setAnalysisStep({
+                                    text: `Rendering frame ${f} / ${totalFrames}… (video-only)`,
+                                    progress: Math.round((f / totalFrames) * 98),
+                                });
+                                await new Promise(r => setTimeout(r, 0));
+                            }
+
+                            ctx.fillStyle = '#050505';
+                            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+                            const { slide, frameInSlide, durationInFrames } = getActiveSlide(f);
+                            drawSlide(slide, frameInSlide, durationInFrames);
+                            drawOverlays(f);
+
+                            // Pace at real-time so MediaRecorder timestamps are correct
+                            await new Promise(r => setTimeout(r, 1000 / FPS));
+                        }
+                        recorder.stop();
+                    })().catch(reject);
+                });
+
+                const blob = new Blob(chunks, { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Cinematic_Memory_${Date.now()}.webm`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
             }
 
-            recorder.stop();
         } catch (err) {
-            console.error("Export failure:", err);
-            alert("Export failed: " + err.message);
+            console.error('Export error:', err);
+            alert('Export failed: ' + err.message);
+        } finally {
             setIsExportingVideo(false);
-            playerRef.current.seekTo(originalFrame);
+            setAnalysisStep({ text: '', progress: 0 });
         }
-    };
+    }, [processedPhotos, isExportingVideo, music, totalDuration, timeline, eventName]);
 
     const isModal = mode === 'modal';
 
@@ -893,10 +975,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap');
       `}</style>
 
-            {/* Background Elements */}
             <AmbientBackground mood={mood} />
-
-
 
             {/* Loading / Analysis Screen */}
             <AnimatePresence>
@@ -995,80 +1074,78 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     >
                         {isExportingVideo ? (
                             <>
-                                <div className="spin-slow" style={{ width: 14, height: 14, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%' }} />
-                                Generating Video...
+                                <div style={{ width: 14, height: 14, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                                {analysisStep.text || 'Generating Video…'}
                             </>
                         ) : (
                             <>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
                                 Export Video
                             </>
                         )}
                     </motion.button>
                 </>
-            )
-            }
+            )}
 
-            {/* Empty State - No photos loaded */}
-            {
-                !isAnalyzing && !isInitializing && photos.length === 0 && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
+            {/* Empty State */}
+            {!isAnalyzing && !isInitializing && photos.length === 0 && (
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    style={{
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 50,
+                        paddingTop: 'env(safe-area-inset-top)',
+                        paddingBottom: 'env(safe-area-inset-bottom)',
+                        paddingLeft: 'env(safe-area-inset-left)',
+                        paddingRight: 'env(safe-area-inset-right)',
+                    }}
+                >
+                    <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>📷</div>
+                    <h2 style={{
+                        fontFamily: TOKENS.fonts.display,
+                        fontSize: '1.5rem',
+                        color: TOKENS.colors.gold,
+                        marginBottom: '0.5rem'
+                    }}>
+                        No Photos Available
+                    </h2>
+                    <p style={{
+                        color: TOKENS.colors.champagne,
+                        opacity: 0.7,
+                        textAlign: 'center',
+                        maxWidth: '300px'
+                    }}>
+                        Unable to load photos for this memory. Please try again or check if photos exist for this person.
+                    </p>
+                    <motion.button
+                        onClick={onClose}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
                         style={{
-                            position: 'absolute',
-                            inset: 0,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            zIndex: 50,
-                            paddingTop: 'env(safe-area-inset-top)',
-                            paddingBottom: 'env(safe-area-inset-bottom)',
-                            paddingLeft: 'env(safe-area-inset-left)',
-                            paddingRight: 'env(safe-area-inset-right)',
+                            marginTop: '1.5rem',
+                            padding: '0.75rem 1.5rem',
+                            borderRadius: '8px',
+                            border: `1px solid ${TOKENS.colors.gold}`,
+                            background: 'transparent',
+                            color: TOKENS.colors.gold,
+                            cursor: 'pointer',
+                            fontFamily: TOKENS.fonts.body
                         }}
                     >
-                        <div style={{
-                            fontSize: '4rem',
-                            marginBottom: '1rem'
-                        }}>📷</div>
-                        <h2 style={{
-                            fontFamily: TOKENS.fonts.display,
-                            fontSize: '1.5rem',
-                            color: TOKENS.colors.gold,
-                            marginBottom: '0.5rem'
-                        }}>
-                            No Photos Available
-                        </h2>
-                        <p style={{
-                            color: TOKENS.colors.champagne,
-                            opacity: 0.7,
-                            textAlign: 'center',
-                            maxWidth: '300px'
-                        }}>
-                            Unable to load photos for this memory. Please try again or check if photos exist for this person.
-                        </p>
-                        <motion.button
-                            onClick={onClose}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            style={{
-                                marginTop: '1.5rem',
-                                padding: '0.75rem 1.5rem',
-                                borderRadius: '8px',
-                                border: `1px solid ${TOKENS.colors.gold}`,
-                                background: 'transparent',
-                                color: TOKENS.colors.gold,
-                                cursor: 'pointer',
-                                fontFamily: TOKENS.fonts.body
-                            }}
-                        >
-                            Go Back
-                        </motion.button>
-                    </motion.div>
-                )
-            }
+                        Go Back
+                    </motion.button>
+                </motion.div>
+            )}
 
             {/* Close Button */}
             <motion.button
@@ -1101,7 +1178,9 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     <path d="M1 1L13 13M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
             </motion.button>
-        </div >
+
+            <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
     );
 };
 
