@@ -1135,8 +1135,8 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                             width: '100%',
                             height: '100%',
                             aspectRatio: '16/9',
-                            maxWidth: '100vw',
-                            maxHeight: '100vh',
+                            maxWidth: '100%',
+                            maxHeight: '100%',
                             objectFit: 'contain'
                         }}
                         controls
