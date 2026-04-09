@@ -9,7 +9,7 @@ import {
 import '../landing.css';
 import { organizerAPI, eventAPI, transactionAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { getEventCover } from '../utils/eventConstants';
+import { getFinalEventCover } from '../utils/eventConstants';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import { validateEmail, validateEmailList } from '../utils/validation';
 
@@ -218,7 +218,7 @@ const AdminDashboard = () => {
                         total_photos: event.photo_count || 0,
                         processed_photos: event.face_count || 0, // faces detected = processed
                         attendees: event.attendee_count || 0,
-                        cover_image: event.cover_image || getEventCover(event.id, event.name)
+                        cover_image: getFinalEventCover(event)
                     }));
                     setEvents(mappedEvents);
                 } else {
@@ -554,7 +554,7 @@ const AdminDashboard = () => {
                                         >
                                             <div style={{ height: '160px', position: 'relative', overflow: 'hidden', flexShrink: 0 }}>
                                                 <img
-                                                    src={event?.cover_image || getEventCover(event?.id, event?.name)}
+                                                    src={getFinalEventCover(event)}
                                                     onError={(e) => {
                                                         e.target.onerror = null;
                                                         e.target.src = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&q=80';

@@ -14,19 +14,20 @@ RESAMPLE_BILINEAR = getattr(_PIL_RESAMPLING, "BILINEAR", getattr(Image, "BILINEA
 # ---------------------------------------------------------------------------
 # Tunable thresholds — change here, nowhere else
 # ---------------------------------------------------------------------------
-DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.35"))
-FACE_SIZE_MIN_PX          = 0  # disabled — no minimum size filter
-BLUR_VARIANCE_MIN         = 0.0  # disabled — blurry faces are kept
+DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.25"))  # relaxed from 0.35
+FACE_SIZE_MIN_PX          = 0  # disabled
+BLUR_VARIANCE_MIN         = 0.0  # disabled
 FACE_ANGLE_MAX_DEG        = float(os.getenv("FACE_ANGLE_MAX_DEG", "55.0"))
-BRIGHTNESS_MIN            = float(os.getenv("FACE_BRIGHTNESS_MIN", "50.0"))
-BRIGHTNESS_MAX            = float(os.getenv("FACE_BRIGHTNESS_MAX", "220.0"))
-ASPECT_RATIO_MAX          = float(os.getenv("FACE_ASPECT_RATIO_MAX", "2.5"))
-FACE_AREA_RATIO_MIN       = float(os.getenv("FACE_AREA_RATIO_MIN", "0.0003"))
-GRAY_STD_MIN              = float(os.getenv("FACE_GRAY_STD_MIN", "8.0"))
+BRIGHTNESS_MIN            = float(os.getenv("FACE_BRIGHTNESS_MIN", "20.0"))   # relaxed from 50
+BRIGHTNESS_MAX            = float(os.getenv("FACE_BRIGHTNESS_MAX", "240.0"))  # relaxed from 220
+ASPECT_RATIO_MAX          = float(os.getenv("FACE_ASPECT_RATIO_MAX", "3.5"))  # relaxed from 2.5
+FACE_AREA_RATIO_MIN       = float(os.getenv("FACE_AREA_RATIO_MIN", "0.0001")) # relaxed from 0.0003
+GRAY_STD_MIN              = float(os.getenv("FACE_GRAY_STD_MIN", "4.0"))      # relaxed from 8.0
 SKIN_FRACTION_MIN         = float(os.getenv("FACE_SKIN_FRACTION_MIN", "0.05"))
 CENTER_SKIN_FRACTION_MIN  = float(os.getenv("FACE_CENTER_SKIN_FRACTION_MIN", "0.03"))
 DEDUP_SIM_THRESHOLD       = float(os.getenv("FACE_DEDUP_SIM_THRESHOLD", "0.95"))
 MAX_FACES_PER_IMAGE       = int(os.getenv("MAX_FACES_PER_IMAGE", "32"))
+# Cartoon/non-face checks disabled for event photos — too many false positives
 CARTOON_EDGE_DENSITY_MIN  = float(os.getenv("FACE_CARTOON_EDGE_DENSITY_MIN", "0.08"))
 CARTOON_EDGE_DENSITY_MAX  = float(os.getenv("FACE_CARTOON_EDGE_DENSITY_MAX", "0.13"))
 CARTOON_SAT_MEAN_MAX      = float(os.getenv("FACE_CARTOON_SAT_MEAN_MAX", "60.0"))
@@ -115,12 +116,15 @@ class FaceServiceV2:
 
         # Quality gate — order matters, cheapest checks first
         valid = []
+        raw_count = len(raw)
         for face in raw:
             reason = self._quality_reject_reason(face, image)
             if reason:
-                logger.debug(f"Rejected face bbox={face.get('bbox')} reason={reason}")
+                logger.info(f"Rejected face bbox={face.get('bbox')} reason={reason}")
             else:
                 valid.append(face)
+        if raw_count > 0:
+            logger.info(f"Quality gate: {raw_count} raw faces → {len(valid)} passed")
 
         # Dedup within the same image
         valid = self._dedup_within_image(valid)
@@ -244,13 +248,17 @@ class FaceServiceV2:
 
         # 2. Size check disabled — small faces are kept for clustering
 
+        # bbox is stored as [x1, y1, width, height] — NOT [x1, y1, x2, y2]
+        x, y, w, h = face["bbox"]
+        w = max(1.0, float(w))
+        h = max(1.0, float(h))
+
         # 3. Aspect ratio — rejects feet, hands, narrow background blobs
         ratio = max(w, h) / (min(w, h) + 1e-5)
         if ratio > ASPECT_RATIO_MAX:
             return f"bad_aspect({ratio:.1f})"
 
         # 4. Face must occupy enough of the frame to be usable for clustering.
-        x, y = face["bbox"][:2]
         img_h, img_w = bgr.shape[:2]
         area_ratio = float(w * h) / max(img_h * img_w, 1)
         if area_ratio < FACE_AREA_RATIO_MIN:
@@ -268,12 +276,12 @@ class FaceServiceV2:
             if gray_std < GRAY_STD_MIN:
                 return f"low_texture({gray_std:.1f})"
 
-            landmarks = face.get("landmarks")
-            if self._landmark_geometry_invalid(landmarks, face["bbox"]):
-                return "bad_landmarks"
-
-            if self._is_cartoon_or_non_face(crop, bgr, face["bbox"]):
-                return "cartoon_or_non_face"
+            # Landmark geometry and cartoon checks are disabled for event photography
+            # (too many false positives with group shots, dark venues, unusual angles)
+            # if self._landmark_geometry_invalid(landmarks, face["bbox"]):
+            #     return "bad_landmarks"
+            # if self._is_cartoon_or_non_face(crop, bgr, face["bbox"]):
+            #     return "cartoon_or_non_face"
 
         # NOTE: Blur and angle checks are intentionally NOT done here.
         # Blurry and angled faces are kept as "borderline" in the training

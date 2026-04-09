@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Calendar, MapPin, Clock, Upload, CheckCircle, ArrowRight, Camera, ArrowLeft } from 'lucide-react';
 import { eventAPI, attendeeAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { getEventCover } from '../utils/eventConstants';
+import { getFinalEventCover } from '../utils/eventConstants';
 
 const AttendeeEventUpload = () => {
     const { attendeeId, eventId } = useParams();
@@ -136,7 +136,7 @@ const AttendeeEventUpload = () => {
                     <div style={{
                         margin: '-2.5rem -2.5rem 1.5rem -2.5rem',
                         height: '200px',
-                        background: `url('${event.banner_path ? `${apiUrl}${event.banner_path}` : (event.cover_image || getEventCover(event.id, event.name))}') center/cover no-repeat`,
+                        background: `url('${event.banner_path ? `${apiUrl}${event.banner_path}` : getFinalEventCover(event)}') center/cover no-repeat`,
                         borderTopLeftRadius: '24px',
                         borderTopRightRadius: '24px',
                         position: 'relative'

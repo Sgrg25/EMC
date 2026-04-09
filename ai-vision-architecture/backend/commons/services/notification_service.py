@@ -1,9 +1,37 @@
 import os
+import shutil
 import subprocess
 import logging
 from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD
 
 logger = logging.getLogger("notification_service")
+
+def _find_node() -> str:
+    """Resolve absolute path to the node binary (handles Ubuntu 'nodejs' naming too)."""
+    import glob
+    candidates = [
+        "/usr/bin/node",
+        "/usr/bin/nodejs",
+        "/usr/local/bin/node",
+        "/usr/local/bin/nodejs",
+    ]
+    nvm_glob = os.path.expanduser("~/.nvm/versions/node/*/bin/node")
+    candidates += sorted(glob.glob(nvm_glob), reverse=True)
+
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+
+    for name in ("node", "nodejs"):
+        which = shutil.which(name)
+        if which:
+            return which
+
+    logger.warning("Could not locate node binary — email notifications will fail")
+    return "node"
+
+NODE_BIN = _find_node()
+logger.info(f"Using node binary: {NODE_BIN}")
 
 class NotificationService:
     @staticmethod
@@ -15,7 +43,7 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "photographer_notification.js")
             subject = f"Invitation: Photographer for {event_name}"
             result = subprocess.run(
-                ["node", script_path, email, subject, event_name, event_link],
+                [NODE_BIN, script_path, email, subject, event_name, event_link],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.returncode == 0:
@@ -34,7 +62,7 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "organizer_notification.js")
             subject = f"Upload Complete: {event_name}"
             result = subprocess.run(
-                ["node", script_path, email, subject, event_name, photographer_name, dashboard_url],
+                [NODE_BIN, script_path, email, subject, event_name, photographer_name, dashboard_url],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.returncode == 0:
@@ -55,7 +83,7 @@ class NotificationService:
             
             logger.info(f"Generated Invitation URL: {registration_url}")
                         
-            args = ["node", script_path, email, subject, event_name, registration_url]
+            args = [NODE_BIN, script_path, email, subject, event_name, registration_url]
             if qr_code_path:
                 # qr_code_path from DB is like "/uploads/qrcodes/..."
                 # We need to map this to the filesystem absolute path.
@@ -94,7 +122,7 @@ class NotificationService:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "mail_service.js")
             subject = f"Event Access Code: {otp}"
             result = subprocess.run(
-                ["node", script_path, email, subject, otp],
+                [NODE_BIN, script_path, email, subject, otp],
                 capture_output=True, text=True, encoding='utf-8'
             )
             return result.returncode == 0
@@ -110,7 +138,7 @@ class NotificationService:
             
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "completion_service.js")
             result = subprocess.run(
-                ["node", script_path, email, event_name, dashboard_url],
+                [NODE_BIN, script_path, email, event_name, dashboard_url],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.returncode == 0:
@@ -128,7 +156,7 @@ class NotificationService:
             
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "attendee_notification.js")
             result = subprocess.run(
-                ["node", script_path, email, attendee_name, event_name, dashboard_url, str(has_matches).lower()],
+                [NODE_BIN, script_path, email, attendee_name, event_name, dashboard_url, str(has_matches).lower()],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.returncode == 0:
@@ -146,7 +174,7 @@ class NotificationService:
             
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "general_api", "event_creation_notification.js")
             result = subprocess.run(
-                ["node", script_path, email, event_name, date, time, location, dashboard_url],
+                [NODE_BIN, script_path, email, event_name, date, time, location, dashboard_url],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.returncode == 0:

@@ -155,6 +155,7 @@ function App() {
     !path.includes('/admin/dashboard') &&
     path !== '/photo-clustering' &&
     !path.startsWith('/clusters/') &&
+    !path.startsWith('/cluster/') &&
     path !== '/gallery' &&
     !path.startsWith('/organizer/event/') &&
     !path.startsWith('/photographer/') &&

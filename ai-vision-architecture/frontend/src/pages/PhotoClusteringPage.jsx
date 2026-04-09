@@ -10,7 +10,7 @@ import '../landing.css';
 import './PhotoClusteringPage.css';
 import { trainingAPI, organizerAPI } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { getEventCover } from '../utils/eventConstants';
+import { getFinalEventCover } from '../utils/eventConstants';
 
 // --- Reusable "Mature SaaS" Components ---
 

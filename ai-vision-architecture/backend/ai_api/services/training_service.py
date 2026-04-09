@@ -176,6 +176,9 @@ def _classify_face_for_clustering(
     if face_crop is None or bbox is None:
         return None, "invalid_bbox"
 
+    # Unpack bbox dimensions
+    _, _, width, height = bbox
+
     # Face size check disabled — small faces are passed through
 
     image_area = max(image.shape[0] * image.shape[1], 1)
@@ -192,6 +195,18 @@ def _classify_face_for_clustering(
         return None, "invalid_embedding"
 
     blur_variance = compute_blur_variance(face_crop)
+
+    # Determine if the face is angled (beyond threshold)
+    # face_data["angle"] is a dict {"yaw", "pitch", "roll"} from face_service
+    angle_data = face_data.get("angle", {})
+    if isinstance(angle_data, dict):
+        yaw = abs(_safe_float(angle_data.get("yaw"), 0.0))
+        roll = abs(_safe_float(angle_data.get("roll"), 0.0))
+        max_angle = max(yaw, roll)
+    else:
+        max_angle = abs(_safe_float(angle_data, 0.0))
+    threshold = DEFAULT_FACE_ANGLE_MAX_DEG if DEFAULT_FACE_ANGLE_MAX_DEG else 55.0
+    is_angled = max_angle > threshold
 
     # Build the prepared face record
     prepared = {
@@ -468,6 +483,7 @@ class TrainingService:
                 "SELECT id, file_path, storage_type FROM photos WHERE event_id = %s",
                 (event_id,),
             )
+            logger.info(f"Event {event_id}: found {len(photos) if photos else 0} photos in DB")
             if not photos:
                 execute_update("UPDATE events SET status = 'completed' WHERE id = %s", (event_id,))
                 return
@@ -486,15 +502,25 @@ class TrainingService:
                 img = None
                 if storage_type == "s3":
                     try:
-                        response = s3_client.get_object(Bucket=bucket_name, Key=photo["file_path"])
+                        s3_key = photo["file_path"]
+                        logger.info(f"Loading from S3: {s3_key}")
+                        response = s3_client.get_object(Bucket=bucket_name, Key=s3_key)
                         arr = np.frombuffer(response["Body"].read(), np.uint8)
                         img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                        if img is not None:
+                            logger.info(f"S3 photo {photo['id']}: shape={img.shape}")
+                        else:
+                            logger.error(f"S3 photo {photo['id']}: cv2.imdecode returned None for key={s3_key}")
                     except Exception as e:
-                        logger.error(f"S3 load failed: {e}")
+                        logger.error(f"S3 load failed for photo {photo['id']}: {e}")
                 else:
                     path = os.path.join(BASE_DIR, photo["file_path"])
                     if os.path.exists(path):
                         img = cv2.imread(path)
+                        if img is not None:
+                            logger.info(f"Local photo {photo['id']}: shape={img.shape}")
+                    else:
+                        logger.error(f"Local photo {photo['id']}: file not found at {path}")
                 return photo["id"], img
 
             loaded_photos: List[Tuple[int, np.ndarray]] = []
@@ -505,6 +531,13 @@ class TrainingService:
                     if img is not None:
                         loaded_photos.append((photo_id, img))
 
+            logger.info(f"Event {event_id}: loaded {len(loaded_photos)}/{len(photos)} photos successfully")
+            if not loaded_photos:
+                logger.error(f"Event {event_id}: ALL photos failed to load — check S3 keys/credentials")
+                execute_update("UPDATE training_jobs SET status = 'failed', error_message = 'No photos could be loaded from storage' WHERE id = %s", (training_job_id,))
+                execute_update("UPDATE events SET status = 'failed' WHERE id = %s", (event_id,))
+                return
+
             all_core_embeddings: List[np.ndarray] = []
             core_face_records:   List[Dict]        = []
             borderline_face_records: List[Dict]    = []
@@ -512,6 +545,9 @@ class TrainingService:
             for idx, (photo_id, img) in enumerate(loaded_photos):
                 detected_faces = face_service.get_all_faces(img)
                 core_faces, borderline_faces, stats = preprocess_faces_for_clustering(detected_faces, img)
+                logger.info(f"Photo {idx+1}/{len(loaded_photos)} (id={photo_id}): "
+                            f"detected={stats['detected']} core={stats['core_after_filter']} "
+                            f"borderline={stats['borderline_count']} rejected={stats['rejection_counts']}")
 
                 for face in core_faces:
                     all_core_embeddings.append(face["embedding"])

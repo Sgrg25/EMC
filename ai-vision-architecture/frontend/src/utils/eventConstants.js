@@ -43,3 +43,29 @@ export const getEventCover = (id, name = "") => {
     const index = Math.abs(hash) % EVENT_COVERS.length;
     return EVENT_COVERS[index];
 };
+
+export const getFinalEventCover = (event) => {
+    if (!event) return EVENT_COVERS[0];
+    
+    // 1. Keyword override always wins
+    const name = event.name || event.event_name || event.title || "";
+    if (name) {
+        const lowerName = name.toLowerCase();
+        if (
+            lowerName.includes("hari") ||
+            lowerName.includes("raya") ||
+            lowerName.includes("aidilfitri") ||
+            lowerName.includes("celebration") ||
+            lowerName.includes("serikandi") ||
+            lowerName.includes("kampong")
+        ) {
+            return "/hari_raya.jpeg";
+        }
+    }
+
+    // 2. Specific cover image provided / generated from DB
+    if (event.cover_image) return event.cover_image;
+
+    // 3. Fallback to hash-based cover
+    return getEventCover(event.id, name);
+};

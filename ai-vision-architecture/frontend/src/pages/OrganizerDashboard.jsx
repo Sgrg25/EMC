@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import '../landing.css';
 import HeroBackground from '../components/landing/HeroBackground';
-import { getEventCover } from '../utils/eventConstants';
+import { getFinalEventCover } from '../utils/eventConstants';
 import { organizerAPI, trainingAPI, photoAPI, authAPI, attendeeAPI, API_BASE } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import AILoader from '../components/ui/AILoader';
@@ -561,7 +561,7 @@ const OrganizerDashboard = () => {
         }
     };
 
-    const eventCover = activeEvent ? getEventCover(activeEvent.id, activeEvent.name) : null;
+    const eventCover = activeEvent ? getFinalEventCover(activeEvent) : null;
 
     // Missing state for settings - adding it here to prevent errors
     const [settings, setSettings] = useState({ organizationName: '' });
