@@ -62,22 +62,22 @@ def resolve_imports():
 # ---------------------------------------------------------------------------
 # Configurable thresholds (all overridable via environment variables)
 # ---------------------------------------------------------------------------
-CLUSTERING_THRESHOLD                = float(os.getenv("CLUSTERING_THRESHOLD",            "0.50"))
-MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",                 "0.50"))
-DBSCAN_EPS                          = float(os.getenv("DBSCAN_EPS",                      "0.50"))
-DBSCAN_MIN_SAMPLES                  = int(os.getenv("DBSCAN_MIN_SAMPLES",                "2"))
-NOISE_ASSIGNMENT_THRESHOLD          = float(os.getenv("NOISE_ASSIGNMENT_THRESHOLD",      "0.55"))
+CLUSTERING_THRESHOLD                = float(os.getenv("CLUSTERING_THRESHOLD",            "0.40"))  # relaxed from 0.50
+MERGE_THRESHOLD                     = float(os.getenv("MERGE_THRESHOLD",                 "0.40"))  # relaxed from 0.50
+DBSCAN_EPS                          = float(os.getenv("DBSCAN_EPS",                      "0.65"))  # relaxed from 0.50
+DBSCAN_MIN_SAMPLES                  = int(os.getenv("DBSCAN_MIN_SAMPLES",                "1"))     # relaxed from 2 (allows singletons)
+NOISE_ASSIGNMENT_THRESHOLD          = float(os.getenv("NOISE_ASSIGNMENT_THRESHOLD",      "0.35"))  # relaxed from 0.55
 KEEP_SINGLETON_CLUSTERS             = os.getenv("KEEP_SINGLETON_CLUSTERS",               "true").strip().lower() in {"1", "true", "yes", "on"}
-ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.35"))
+ATTENDEE_MATCH_THRESHOLD            = float(os.getenv("ATTENDEE_MATCH_THRESHOLD",        "0.30"))  # relaxed from 0.35
 MAX_EMBEDDINGS_IN_MEMORY            = int(os.getenv("MAX_EMBEDDINGS_IN_MEMORY",          "50000"))
 MIN_FACE_CONFIDENCE                 = float(os.getenv("MIN_FACE_CONFIDENCE",             str(DEFAULT_DET_CONFIDENCE_MIN)))
-MIN_FACE_SIZE_PX                    = int(os.getenv("MIN_FACE_SIZE_PX",                  str(DEFAULT_FACE_SIZE_MIN_PX)))
-MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",                "0.08"))
-BLUR_VARIANCE_THRESHOLD             = float(os.getenv("BLUR_VARIANCE_THRESHOLD",         str(DEFAULT_BLUR_VARIANCE_MIN)))
+MIN_FACE_SIZE_PX                    = 0       # disabled — no minimum size filter
+MIN_FACE_QUALITY                    = float(os.getenv("MIN_FACE_QUALITY",                "0.03"))  # relaxed from 0.08
+BLUR_VARIANCE_THRESHOLD             = 0.0     # disabled — blurry faces are kept
 MIN_FACE_AREA_RATIO                 = float(os.getenv("MIN_FACE_AREA_RATIO",             str(DEFAULT_FACE_AREA_RATIO_MIN)))
 DUPLICATE_FACE_SIMILARITY_THRESHOLD = float(os.getenv("DUPLICATE_FACE_SIMILARITY_THRESHOLD", "0.95"))
 MAX_FACES_PER_IMAGE                 = int(os.getenv("MAX_FACES_PER_IMAGE",              "1024"))
-BORDERLINE_ASSIGNMENT_THRESHOLD     = float(os.getenv("BORDERLINE_ASSIGNMENT_THRESHOLD", "0.32"))
+BORDERLINE_ASSIGNMENT_THRESHOLD     = float(os.getenv("BORDERLINE_ASSIGNMENT_THRESHOLD", "0.22"))  # relaxed from 0.32
 
 VALID_EMBEDDING_DIMS = {128, 512}
 if EMBEDDING_DIM > 0:
@@ -176,9 +176,7 @@ def _classify_face_for_clustering(
     if face_crop is None or bbox is None:
         return None, "invalid_bbox"
 
-    _, _, width, height = bbox
-    if width < MIN_FACE_SIZE_PX or height < MIN_FACE_SIZE_PX:
-        return None, "small_face"
+    # Face size check disabled — small faces are passed through
 
     image_area = max(image.shape[0] * image.shape[1], 1)
     face_area_ratio = float(width * height) / float(image_area)
@@ -206,15 +204,9 @@ def _classify_face_for_clustering(
         "area_ratio":    face_area_ratio,
     }
 
-    # Determine tier: core vs borderline
-    is_blurry = blur_variance < BLUR_VARIANCE_THRESHOLD
-
-    angle = face_data.get("angle", {})
-    yaw   = abs(angle.get("yaw",   0))
-    pitch = abs(angle.get("pitch", 0))
-    is_angled = yaw > DEFAULT_FACE_ANGLE_MAX_DEG or pitch > DEFAULT_FACE_ANGLE_MAX_DEG
-
-    if is_blurry or is_angled:
+    # Blur check disabled — blurry faces are kept as core (not demoted to borderline)
+    # Only angle is used to determine borderline status
+    if is_angled:
         tier = "borderline"
     else:
         tier = "core"

@@ -1,8 +1,6 @@
 import os
 import subprocess
 import logging
-import hashlib
-import qrcode
 from config import SMTP_SERVER, SMTP_PORT, MAIL_USERNAME, MAIL_PASSWORD, UPLOADS_DIR, BASE_DIR
 
 logger = logging.getLogger("notification_service")
@@ -54,24 +52,14 @@ class NotificationService:
 
 
     @staticmethod
-    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str, qr_code_path: str = None):
+    def send_guest_invitation(email: str, event_name: str, event_id: int, registration_url_base: str):
         try:
             script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "invitation_service.js")
             subject = f"You're Invited: {event_name}"
-            # Construct the registration URL correctly
             registration_url = f"{registration_url_base}/attendee-registration?eventId={event_id}"
-            
-            args = ["node", script_path, email, subject, event_name, registration_url]
-            if qr_code_path:
-                # Convert the slash-prefixed database path to a local absolute OS path
-                if qr_code_path.startswith('/'):
-                    abs_qr_path = os.path.join(BASE_DIR, qr_code_path.lstrip('/'))
-                else:
-                    abs_qr_path = qr_code_path
-                args.append(abs_qr_path)
-                
+
             result = subprocess.run(
-                args,
+                ["node", script_path, email, subject, event_name, registration_url],
                 capture_output=True, text=True, encoding='utf-8'
             )
             if result.stderr.strip():

@@ -15,8 +15,8 @@ RESAMPLE_BILINEAR = getattr(_PIL_RESAMPLING, "BILINEAR", getattr(Image, "BILINEA
 # Tunable thresholds — change here, nowhere else
 # ---------------------------------------------------------------------------
 DET_CONFIDENCE_MIN        = float(os.getenv("FACE_DET_CONFIDENCE_MIN", "0.35"))
-FACE_SIZE_MIN_PX          = int(os.getenv("FACE_MIN_SIZE_PX", "30"))
-BLUR_VARIANCE_MIN         = float(os.getenv("FACE_BLUR_VARIANCE_MIN", "15.0"))
+FACE_SIZE_MIN_PX          = 0  # disabled — no minimum size filter
+BLUR_VARIANCE_MIN         = 0.0  # disabled — blurry faces are kept
 FACE_ANGLE_MAX_DEG        = float(os.getenv("FACE_ANGLE_MAX_DEG", "55.0"))
 BRIGHTNESS_MIN            = float(os.getenv("FACE_BRIGHTNESS_MIN", "50.0"))
 BRIGHTNESS_MAX            = float(os.getenv("FACE_BRIGHTNESS_MAX", "220.0"))
@@ -242,10 +242,7 @@ class FaceServiceV2:
         if face["confidence"] < DET_CONFIDENCE_MIN:
             return f"low_confidence({face['confidence']:.2f})"
 
-        # 2. Size
-        _, _, w, h = face["bbox"]
-        if w < FACE_SIZE_MIN_PX or h < FACE_SIZE_MIN_PX:
-            return f"too_small({w}x{h})"
+        # 2. Size check disabled — small faces are kept for clustering
 
         # 3. Aspect ratio — rejects feet, hands, narrow background blobs
         ratio = max(w, h) / (min(w, h) + 1e-5)

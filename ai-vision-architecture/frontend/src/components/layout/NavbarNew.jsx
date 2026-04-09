@@ -76,7 +76,17 @@ const Navbar = () => {
                         {isLoggedIn ? (
                             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                                 <button 
-                                    onClick={() => navigate('/organizer/events')}
+                                    onClick={() => {
+                                        const uStr = localStorage.getItem('organizer_user');
+                                        let dest = '/organizer/events';
+                                        if (uStr) {
+                                            const u = JSON.parse(uStr);
+                                            if (u.role === 'admin' || u.username === 'superadmin' || u.email === 'superadmin@emc.com') {
+                                                dest = '/admin/dashboard';
+                                            }
+                                        }
+                                        navigate(dest);
+                                    }}
                                     className="nav-link-custom"
                                     style={{ background: 'rgba(255,255,255,0.1)', padding: '0.6rem 1.2rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}
                                 >
@@ -137,9 +147,21 @@ const Navbar = () => {
                             {isLoggedIn ? (
                                 <>
                                     <a
-                                        href="/organizer/events"
+                                        href="#dashboard"
                                         className="mobile-nav-link-custom"
-                                        onClick={(e) => { e.preventDefault(); navigate('/organizer/events'); setIsOpen(false); }}
+                                        onClick={(e) => { 
+                                            e.preventDefault();
+                                            const uStr = localStorage.getItem('organizer_user');
+                                            let dest = '/organizer/events';
+                                            if (uStr) {
+                                                const u = JSON.parse(uStr);
+                                                if (u.role === 'admin' || u.username === 'superadmin' || u.email === 'superadmin@emc.com') {
+                                                    dest = '/admin/dashboard';
+                                                }
+                                            }
+                                            navigate(dest); 
+                                            setIsOpen(false); 
+                                        }}
                                         style={{ color: '#F97316', fontWeight: '700' }}
                                     >
                                         <div className="flex items-center gap-3">Dashboard</div>

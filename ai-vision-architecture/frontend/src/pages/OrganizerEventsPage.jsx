@@ -149,7 +149,19 @@ const OrganizerEventsPage = () => {
                     {/* logo removed */}
                 </div>
                 <motion.button
-                    onClick={() => navigate('/')}
+                    onClick={() => {
+                        const uStr = localStorage.getItem('organizer_user');
+                        if (uStr) {
+                            const u = JSON.parse(uStr);
+                            if (u.role === 'admin' || u.username === 'superadmin' || u.email === 'superadmin@emc.com') {
+                                navigate('/admin/dashboard');
+                            } else {
+                                navigate('/organizer/events');
+                            }
+                        } else {
+                            navigate('/');
+                        }
+                    }}
                     whileTap={{ scale: 0.92 }}
                     whileHover={{ scale: 1.04 }}
                     style={{

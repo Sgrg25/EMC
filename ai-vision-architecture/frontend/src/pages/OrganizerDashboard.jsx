@@ -617,6 +617,7 @@ const OrganizerDashboard = () => {
     );
 
     const isUploadLocked = ['processing', 'completed'].includes(trainingMetrics.event_status);
+    const isProcessingCompleted = trainingMetrics.event_status === 'completed';
 
     const SettingsSection = () => (
         <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
@@ -656,7 +657,19 @@ const OrganizerDashboard = () => {
         }}>
             {/* Logo + Home header */}
             <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', padding: '0.9rem 1.5rem', backgroundColor: 'white', borderBottom: '1px solid #F1F5F9', flexShrink: 0, gap: '10px' }}>
-                <motion.button whileTap={{ scale: 0.93 }} onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '7px', backgroundColor: '#F97316', color: 'white', padding: '0.52rem 1.1rem', borderRadius: '10px', border: 'none', fontWeight: '700', fontSize: '0.86rem', cursor: 'pointer' }}>
+                <motion.button whileTap={{ scale: 0.93 }} onClick={() => {
+                    const uStr = localStorage.getItem('organizer_user');
+                    if (uStr) {
+                        const u = JSON.parse(uStr);
+                        if (u.role === 'admin' || u.username === 'superadmin' || u.email === 'superadmin@emc.com') {
+                            navigate('/admin/dashboard');
+                        } else {
+                            navigate('/organizer/events');
+                        }
+                    } else {
+                        navigate('/');
+                    }
+                }} style={{ display: 'flex', alignItems: 'center', gap: '7px', backgroundColor: '#F97316', color: 'white', padding: '0.52rem 1.1rem', borderRadius: '10px', border: 'none', fontWeight: '700', fontSize: '0.86rem', cursor: 'pointer' }}>
                     <Home size={16} /> Home
                 </motion.button>
                 <motion.button
@@ -735,13 +748,15 @@ const OrganizerDashboard = () => {
                         </div>
                         {isTraining && <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '3px', background: 'rgba(249,115,22,0.3)' }}><motion.div initial={{ x: '-100%' }} animate={{ x: '100%' }} transition={{ repeat: Infinity, duration: 1.2, ease: 'linear' }} style={{ height: '100%', width: '40%', background: '#F97316' }} /></div>}
                     </motion.button>
-                    <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleViewClusters} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Grid size={20} color="#F97316" /></div>
-                        <div style={{ marginTop: 'auto' }}>
-                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>View Groups</div>
-                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Review and manage all identified guest clusters and photo groups.</div>
-                        </div>
-                    </motion.button>
+                    {isProcessingCompleted && (
+                        <motion.button whileTap={{ scale: 0.96 }} whileHover={{ y: -3 }} onClick={handleViewClusters} style={{ background: '#FFF7ED', border: 'none', borderLeft: '6px solid #F97316', borderRadius: '16px', padding: '1.4rem', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '0.7rem', minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+                            <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'rgba(249,115,22,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Grid size={20} color="#F97316" /></div>
+                            <div style={{ marginTop: 'auto' }}>
+                                <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>View Groups</div>
+                                <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>Review and manage all identified guest clusters and photo groups.</div>
+                            </div>
+                        </motion.button>
+                    )}
                     <motion.button
                         whileTap={isUploadLocked ? {} : { scale: 0.96 }}
                         whileHover={isUploadLocked ? {} : { y: -3 }}
@@ -810,7 +825,7 @@ const OrganizerDashboard = () => {
                         <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '0.6rem' }}>
                             {activeEvent && qrCodeUrl && <img src={qrCodeUrl} style={{ width: '120px', height: '120px', mixBlendMode: 'multiply' }} alt="QR" />}
                         </div>
-                        <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || '\u2014'}</strong></div>
+                        <div style={{ fontSize: '0.76rem', color: '#64748B', textAlign: 'center', width: '100%', marginBottom: '0.65rem' }}>Scan to register : <strong style={{ color: '#1E293B' }}>{activeEvent?.event_id || activeEvent?.id || '\u2014'}</strong></div>
                         <button onClick={() => { setSelectedEventForQR(activeEvent); setShowQRMaxModal(true); }} style={{ width: '100%', padding: '0.45rem', background: 'white', border: '1px solid #E2E8F0', borderRadius: '8px', color: '#1E293B', fontWeight: '600', cursor: 'pointer', fontSize: '0.8rem' }}>Expand</button>
                     </div>
                     <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
@@ -821,7 +836,7 @@ const OrganizerDashboard = () => {
                             {[
                                 { lbl: 'DATE', val: activeEvent ? new Date(activeEvent.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '\u2014', Icon: Calendar },
                                 { lbl: 'VENUE', val: activeEvent?.location || 'Unspecified', Icon: MapPin },
-                                { lbl: 'EVENT ID', val: activeEvent?.event_id || '\u2014', Icon: Key },
+                                { lbl: 'EVENT ID', val: activeEvent?.event_id || activeEvent?.id || '\u2014', Icon: Key },
                             ].map(({ lbl, val, Icon }) => (
                                 <div key={lbl}>
                                     <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Icon size={11} />{lbl}</div>
@@ -937,7 +952,7 @@ const OrganizerDashboard = () => {
                         <div style={{ textAlign: 'center' }}>
                             <div style={{ fontSize: '0.85rem', color: '#64748B' }}>Scan to register for this event</div>
                             <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#F97316', marginTop: '4px', letterSpacing: '0.05em' }}>
-                                {activeEvent.event_id || activeEvent.event_uuid || '—'}
+                                {activeEvent?.event_id || activeEvent?.event_uuid || activeEvent?.id || '—'}
                             </div>
                         </div>
                         <button
