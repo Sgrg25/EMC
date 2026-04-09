@@ -885,7 +885,7 @@ const OrganizerDashboard = () => {
                                     <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#FFF7ED', border: '1.5px solid #FED7AA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><User size={14} color="#F97316" /></div>
                                     <div style={{ flex: 1 }}>
                                         <div style={{ fontSize: '0.86rem', fontWeight: '600', color: '#1E293B' }}>{job.attendee_name || job.attendee_email || 'Guest'}</div>
-                                        <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>{job.photos_uploaded || 0} photos \u00b7 {formatActivityTime(job.created_at || job.started_at)}</div>
+                                        <div style={{ fontSize: '0.74rem', color: '#94A3B8' }}>{job.photos_uploaded || 0} photos &middot; {formatActivityTime(job.created_at || job.started_at)}</div>
                                     </div>
                                     <CheckCircle size={15} color="#F97316" style={{ flexShrink: 0 }} />
                                 </div>
@@ -904,7 +904,7 @@ const OrganizerDashboard = () => {
                                 View All
                             </button>
                         </div>
-                        {isTraining && <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '8px', padding: '0.5rem 0.8rem', marginBottom: '0.75rem', fontSize: '0.76rem', color: '#C2410C', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.45rem' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F97316', display: 'inline-block' }} />Live feed \u00b7 updates in real-time</div>}
+                        {isTraining && <div style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: '8px', padding: '0.5rem 0.8rem', marginBottom: '0.75rem', fontSize: '0.76rem', color: '#C2410C', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.45rem' }}><span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F97316', display: 'inline-block' }} />Live feed &middot; updates in real-time</div>}
                         <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '240px', overflowY: 'auto' }}>
                             {/* LIVE UPLOAD STATUS */}
                             {isUploading && (
