@@ -46,9 +46,32 @@ const AttendeeEventUpload = () => {
     const handleFileSelect = (e) => {
         const files = Array.from(e.target.files);
         if (files.length > 0) {
-            const urls = files.map(f => URL.createObjectURL(f));
-            setSelectedFiles(prev => [...prev, ...files]);
-            setPreviewUrls(prev => [...prev, ...urls]);
+            const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
+            const validFiles = [];
+            const invalidFiles = [];
+
+            files.forEach(file => {
+                const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+                if (file.name.includes('.') && allowedExtensions.includes(ext)) {
+                    validFiles.push(file);
+                } else {
+                    invalidFiles.push(file);
+                }
+            });
+
+            if (invalidFiles.length > 0) {
+                if (validFiles.length === 0) {
+                    addToast(`None of the selected files match the allowed format (.jpg, .jpeg, .png, .webp).`, "error");
+                } else {
+                    addToast(`${invalidFiles.length} file(s) are not allowed formats and will be skipped. Only .jpg, .jpeg, .png, .webp are allowed.`, "warning");
+                }
+            }
+
+            if (validFiles.length > 0) {
+                const urls = validFiles.map(f => URL.createObjectURL(f));
+                setSelectedFiles(prev => [...prev, ...validFiles]);
+                setPreviewUrls(prev => [...prev, ...urls]);
+            }
         }
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
