@@ -50,6 +50,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
     location.pathname !== '/photo-clustering' &&
     !location.pathname.startsWith('/clusters/') &&
     !location.pathname.startsWith('/attendee/welcome') &&
+    !location.pathname.startsWith('/attendee/dashboard') &&
     location.pathname !== '/gallery';
 
   return (
@@ -101,7 +102,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           {children}
         </AnimatePresence>
       </main>
-      <AidenBadgeFooter />
+      {!location.pathname.startsWith('/attendee/dashboard') && <AidenBadgeFooter />}
     </div>
   );
 }
