@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Form
 from typing import List, Optional
 from database import execute_query, execute_insert, execute_update
+import os
 
 router = APIRouter(prefix="/organizer", tags=["organizer"])
 
@@ -88,6 +89,22 @@ async def assign_photographer(event_id: int, photographer_id: int = Form(...)):
     """Assign a photographer to an event"""
     execute_insert("INSERT INTO event_photographers (event_id, photographer_id) VALUES (%s, %s) ON CONFLICT DO NOTHING", (event_id, photographer_id))
     execute_insert("INSERT INTO user_events (user_id, event_id, role) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (photographer_id, event_id, 'photographer'))
+    
+    # Fetch details for notification
+    event_data = execute_query("SELECT name, photographer_ids FROM events WHERE id = %s", (event_id,))
+    user_data = execute_query("SELECT email FROM users WHERE id = %s", (photographer_id,))
+    
+    if event_data and user_data:
+        event_name = event_data[0]['name']
+        email = user_data[0]['email']
+        
+        # Determine base URL for link
+        frontend_url = os.getenv('FRONTEND_URL', 'https://dev.digitalnexusai.com')
+        event_link = f"{frontend_url}/photographer/login"
+        
+        from services.notification_service import notification_service
+        notification_service.send_photographer_invitation(email, event_name, event_link)
+        
     return {"status": "success", "message": "Photographer assigned"}
 
 @router.delete("/photographers/{event_id}/remove/{photographer_id}")

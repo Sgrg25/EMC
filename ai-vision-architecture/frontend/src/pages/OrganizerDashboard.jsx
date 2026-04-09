@@ -816,6 +816,31 @@ const OrganizerDashboard = () => {
                             </div>
                         </div>
                     </motion.button>
+                    
+                    {/* Add Assign Photographer Button Here */}
+                    <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        whileHover={{ y: -3 }}
+                        onClick={() => { setShowStaffModal(true); fetchPhotographers(); }}
+                        style={{
+                            background: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '16px', padding: '1.4rem', textAlign: 'left',
+                            cursor: 'pointer',
+                            display: 'flex', flexDirection: 'column', gap: '0.7rem',
+                            minHeight: '150px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
+                        }}
+                    >
+                        <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <UserPlus size={20} color="#475569" />
+                        </div>
+                        <div style={{ marginTop: 'auto' }}>
+                            <div style={{ fontSize: '1rem', fontWeight: '700', color: '#1E293B', marginBottom: '0.2rem' }}>Assign Photographer</div>
+                            <div style={{ fontSize: '0.76rem', color: '#64748B', lineHeight: 1.4 }}>
+                                Invite or assign photographers to upload photos to this event.
+                            </div>
+                        </div>
+                    </motion.button>
                 </div>
 
                 {/* ROW 3 — GUEST REGISTRATION QR + EVENT INFO */}
