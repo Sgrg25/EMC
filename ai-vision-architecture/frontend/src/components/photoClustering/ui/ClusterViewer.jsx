@@ -122,6 +122,18 @@ const ClusterViewer = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedFace, faces]);
 
+  // Prevent scroll when any modal is open
+  useEffect(() => {
+    if (selectedFace || showMemories || showCollage || showFlipbook) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [selectedFace, showMemories, showCollage, showFlipbook]);
+
   const openPremiumView = async (type) => {
     // If we already loaded them, just open
     if (allPhotos && allPhotos.length > 0) {
@@ -601,20 +613,12 @@ const ClusterViewer = () => {
       {selectedFace && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(12, 10, 9, 0.96)', zIndex: 100,
+          background: 'rgba(0, 0, 0, 0.3)', zIndex: 100,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          backdropFilter: 'blur(12px)'
+          backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)'
         }} onClick={() => setSelectedFace(null)}>
           <div style={{ position: 'relative', maxHeight: '92vh', maxWidth: '92vw', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedFace(null)}
-              style={{ position: 'fixed', top: '2rem', right: '2rem', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', zIndex: 110, padding: '0.75rem', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(234, 88, 12, 0.8)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
-            >
-              <X size={28} strokeWidth={2.5} />
-            </button>
+
 
             {/* Navigation Buttons */}
             <button
@@ -622,13 +626,13 @@ const ClusterViewer = () => {
               style={{
                 position: 'fixed', left: '2rem', top: '50%', transform: 'translateY(-50%)',
                 background: 'rgba(255,255,255,0.05)', border: '1.5px solid rgba(255,255,255,0.1)', borderRadius: '50%',
-                padding: '1.5rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(10px)',
+                padding: '0.75rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(234, 88, 12, 0.2)'; e.currentTarget.style.borderColor = '#F97316'; e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(-50%) scale(1)'; }}
             >
-              <ChevronLeft size={42} strokeWidth={2.5} />
+              <ChevronLeft size={24} strokeWidth={2.5} />
             </button>
 
             <button
@@ -636,13 +640,13 @@ const ClusterViewer = () => {
               style={{
                 position: 'fixed', right: '2rem', top: '50%', transform: 'translateY(-50%)',
                 background: 'rgba(255,255,255,0.05)', border: '1.5px solid rgba(255,255,255,0.1)', borderRadius: '50%',
-                padding: '1.5rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(10px)',
+                padding: '0.75rem', color: 'white', cursor: 'pointer', backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)', zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(234, 88, 12, 0.2)'; e.currentTarget.style.borderColor = '#F97316'; e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(-50%) scale(1)'; }}
             >
-              <ChevronRight size={42} strokeWidth={2.5} />
+              <ChevronRight size={24} strokeWidth={2.5} />
             </button>
 
             <img
@@ -652,9 +656,9 @@ const ClusterViewer = () => {
             />
 
             {/* Modal Footer Info */}
-            <div style={{ position: 'fixed', bottom: '2rem', left: '50%', transform: 'translateX(-50%)', background: 'rgba(234, 88, 12, 0.9)', padding: '0.75rem 2rem', borderRadius: '100px', color: 'white', fontWeight: '900', fontSize: '0.9rem', letterSpacing: '0.1em', backdropFilter: 'blur(8px)', boxShadow: '0 20px 40px -10px rgba(0,0,0,0.5)', zIndex: 110 }}>
+            {/* <div style={{ position: 'fixed', bottom: '2rem', left: '50%', transform: 'translateX(-50%)', background: 'rgba(234, 88, 12, 0.9)', padding: '0.75rem 2rem', borderRadius: '100px', color: 'white', fontWeight: '900', fontSize: '0.9rem', letterSpacing: '0.1em', backdropFilter: 'blur(8px)', boxShadow: '0 20px 40px -10px rgba(0,0,0,0.5)', zIndex: 110 }}>
               SYNCHRONIZED ASSET | MATCH CONFIDENCE: {Math.round(selectedFace.confidence > 1 ? selectedFace.confidence : selectedFace.confidence * 100)}%
-            </div>
+            </div> */}
           </div>
         </div>
       )}
