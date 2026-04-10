@@ -227,66 +227,50 @@ const AttendeeDashboard = () => {
 
 
 
+    // ── CORS-safe image fetcher ──────────────────────────────────────────────
+    // CloudFront and S3 both block cross-origin fetch from the browser.
+    // wsrv.nl is a free image proxy that re-serves with CORS headers.
+    const fetchViaProxy = async (originalUrl) => {
+        const proxied = `https://wsrv.nl/?url=${encodeURIComponent(originalUrl)}&output=jpg`;
+        const res = await fetch(proxied);
+        if (!res.ok) throw new Error(`Proxy fetch failed: ${res.status}`);
+        return res.blob();
+    };
+
     const handleDownloadAll = async () => {
         if (isDownloading || faces.length === 0) return;
         setIsDownloading(true);
-        addToast('Preparing your download zip...', 'info');
+        addToast('Preparing photos, please wait...', 'info');
 
         try {
-            const isAttendeeMode = clusterId.startsWith('attendee-');
-            const isRealCluster = !isNaN(parseInt(clusterId)) && !isAttendeeMode;
+            const zip = new JSZip();
+            const imgFolder = zip.folder('my_photos');
+            let failed = 0;
 
-            if (isRealCluster) {
-                window.open(`${apiUrl}/clustering/clusters/${clusterId}/download-zip`, '_blank');
-            } else if (isAttendeeMode) {
-                const photoIds = faces.map(f => f.photo_id).filter(Boolean);
-                if (photoIds.length > 0) {
-                    const userName = cluster?.cluster_name || 'attendee';
-                    const safeName = userName.replace(/[^a-zA-Z0-9]/g, '_');
-                    const response = await fetch(`${apiUrl}/attendees/photos/download-zip`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ photo_ids: photoIds, filename: safeName })
-                    });
-                    if (!response.ok) throw new Error('Failed to generate download');
-                    const blob = await response.blob();
-                    saveAs(blob, `${safeName}_photos.zip`);
-                    addToast('Download started', 'success');
+            await Promise.all(faces.map(async (face, index) => {
+                try {
+                    const rawPath = face.photo_url || '';
+                    const url = rawPath.startsWith('http') ? rawPath : getPhotoUrl(rawPath);
+                    const blob = await fetchViaProxy(url);
+                    imgFolder.file(`photo_${index + 1}.jpg`, blob);
+                } catch (e) {
+                    console.warn('Failed to fetch photo for ZIP', e);
+                    failed++;
                 }
+            }));
+
+            const content = await zip.generateAsync({ type: 'blob' });
+            const safeName = (cluster?.cluster_name || 'photos').replace(/[^a-zA-Z0-9]/g, '_');
+            saveAs(content, `${safeName}_photos.zip`);
+
+            if (failed > 0) {
+                addToast(`Download complete (${failed} photos could not be included)`, 'warning');
             } else {
-                const zip = new JSZip();
-                const imgFolder = zip.folder('photos');
-                await Promise.all(faces.map(async (face, index) => {
-                    try {
-                        const path = face.photo_url || '';
-                        let url = path.startsWith('http') ? path : getPhotoUrl(path);
-                        
-                        try {
-                            const res = await fetch(url);
-                            if (!res.ok) throw new Error('CORS or Network error');
-                            const blob = await res.blob();
-                            imgFolder.file(`photo_${index + 1}.jpg`, blob);
-                        } catch (fetchErr) {
-                            console.warn("Retrying download from S3 for CORS issues", path);
-                            // If CloudFront fails due to CORS, try S3 directly which often has proper CORS for downloads
-                            try {
-                                const s3Url = getPhotoUrl(path, true);
-                                const res = await fetch(s3Url);
-                                if (!res.ok) throw new Error('S3 also failed');
-                                const blob = await res.blob();
-                                imgFolder.file(`photo_${index + 1}.jpg`, blob);
-                            } catch (s3Err) {
-                                console.error("Final download failure for", path);
-                            }
-                        }
-                    } catch (e) { }
-                }));
-                const content = await zip.generateAsync({ type: 'blob' });
-                saveAs(content, 'my_photos.zip');
-                addToast('Download complete', 'success');
+                addToast('All photos downloaded successfully!', 'success');
             }
         } catch (error) {
-            addToast('Failed to prepare download', 'error');
+            console.error('Download failed', error);
+            addToast('Failed to prepare download. Please try again.', 'error');
         } finally {
             setIsDownloading(false);
         }
@@ -314,9 +298,9 @@ const AttendeeDashboard = () => {
                 boxSizing: 'border-box'
             }}>
                 <div style={{
-                    width: '100%', maxWidth: '1200px',
+                    width: '100%', maxWidth: '1600px',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '0 1rem', height: '64px',
+                    padding: '0 1.5rem', height: '64px',
                     boxSizing: 'border-box'
                 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -372,7 +356,7 @@ const AttendeeDashboard = () => {
                 </div>
             </header>
 
-            <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '1.75rem 1rem', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
+            <main style={{ flex: 1, maxWidth: '1600px', margin: '0 auto', width: '100%', padding: '1.75rem 1.5rem', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
 
                 {/* ── Intro + Action Bar ── */}
                 <div style={{ marginBottom: '2rem' }}>
@@ -521,29 +505,14 @@ const AttendeeDashboard = () => {
                                     onClick={async () => {
                                         const rawPath = selectedFace.photo_url;
                                         const url = rawPath?.startsWith('http') ? rawPath : getPhotoUrl(rawPath);
+                                        const filename = `photo_${selectedFace.photo_id || Date.now()}.jpg`;
+                                        addToast('Downloading photo...', 'info');
                                         try {
-                                            const res = await fetch(url);
-                                            if (!res.ok) throw new Error('CORS or Network error');
-                                            const blob = await res.blob();
-                                            saveAs(blob, `photo_${selectedFace.photo_id || 'download'}.jpg`);
+                                            const blob = await fetchViaProxy(url);
+                                            saveAs(blob, filename);
                                         } catch (err) {
-                                            console.warn("CloudFront fetch failed, retrying with S3 URL for CORS bypass", err);
-                                            try {
-                                                const s3Url = getPhotoUrl(rawPath, true);
-                                                const res = await fetch(s3Url);
-                                                if (!res.ok) throw new Error('S3 also failed');
-                                                const blob = await res.blob();
-                                                saveAs(blob, `photo_${selectedFace.photo_id || 'download'}.jpg`);
-                                            } catch (s3Err) {
-                                                console.warn("S3 fetch also failed, falling back to new tab", s3Err);
-                                                const anchor = document.createElement('a');
-                                                anchor.href = url;
-                                                anchor.download = `photo_${selectedFace.photo_id || 'download'}.jpg`;
-                                                anchor.target = '_blank';
-                                                document.body.appendChild(anchor);
-                                                anchor.click();
-                                                document.body.removeChild(anchor);
-                                            }
+                                            console.warn('Proxy download failed, falling back to new tab', err);
+                                            window.open(url, '_blank');
                                         }
                                     }}
                                     style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
@@ -628,8 +597,18 @@ const AttendeeDashboard = () => {
                 /* Photo grid */
                 .ad-photo-grid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                    grid-template-columns: repeat(2, 1fr);
                     gap: 1.25rem;
+                }
+
+                /* Tablet: 3 columns */
+                @media (min-width: 640px) {
+                    .ad-photo-grid { grid-template-columns: repeat(3, 1fr); }
+                }
+
+                /* Desktop: 4 columns */
+                @media (min-width: 1024px) {
+                    .ad-photo-grid { grid-template-columns: repeat(4, 1fr); }
                 }
 
                 /* Welcome title */
@@ -650,7 +629,7 @@ const AttendeeDashboard = () => {
                         font-size: 0.8rem !important;
                         padding: 0.6rem 0.75rem !important;
                     }
-                    .ad-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+                    .ad-photo-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 0.75rem; }
 
                     .ad-cinematic-modal-overlay { padding: 0 !important; }
                     .ad-cinematic-wrapper {
