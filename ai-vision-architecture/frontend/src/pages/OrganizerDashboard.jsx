@@ -980,12 +980,33 @@ const OrganizerDashboard = () => {
                                 {activeEvent?.event_id || activeEvent?.event_uuid || activeEvent?.id || '—'}
                             </div>
                         </div>
-                        <button
-                            onClick={() => setShowQRMaxModal(false)}
-                            style={{ width: '100%', padding: '0.7rem', background: '#F1F5F9', border: 'none', borderRadius: '10px', color: '#475569', fontWeight: '600', cursor: 'pointer', fontSize: '0.9rem' }}
-                        >
-                            Close
-                        </button>
+                        <div style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
+                            <button
+                                onClick={() => {
+                                    const url = qrCodeUrl || `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`${window.location.origin}/attendee-registration?eventId=${activeEvent.id}`)}`;
+                                    const link = document.createElement('a');
+                                    link.href = url;
+                                    link.download = `${activeEvent?.name?.replace(/[^a-z0-9]/gi, '_') || 'Event'}_Registration_QR.png`;
+                                    link.target = '_blank';
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                }}
+                                style={{ flex: 1, padding: '0.7rem', background: '#FFF7ED', border: '1px solid #FFEDD5', borderRadius: '10px', color: '#EA580C', fontWeight: '700', cursor: 'pointer', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', transition: 'all 0.2s' }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = '#FFEDD5'}
+                                onMouseLeave={(e) => e.currentTarget.style.background = '#FFF7ED'}
+                            >
+                                <Download size={16} /> Download
+                            </button>
+                            <button
+                                onClick={() => setShowQRMaxModal(false)}
+                                style={{ flex: 1, padding: '0.7rem', background: '#F1F5F9', border: 'none', borderRadius: '10px', color: '#475569', fontWeight: '600', cursor: 'pointer', fontSize: '0.9rem', transition: 'background 0.2s' }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = '#E2E8F0'}
+                                onMouseLeave={(e) => e.currentTarget.style.background = '#F1F5F9'}
+                            >
+                                Close
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
