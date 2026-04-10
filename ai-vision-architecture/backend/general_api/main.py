@@ -19,6 +19,7 @@ os.environ['ALBUMENTATIONS_DISABLE_VERSION_CHECK'] = '1'
 from routers import auth, events, photos, organizer, photographer, contact
 from routers import attendees as general_attendees
 from routers import clustering as general_clustering
+from routers import cinematic as cinematic_router
 from config import API_TITLE, API_VERSION, UPLOADS_DIR, DOWNLOADS_DIR, BANNERS_DIR
 
 # Configure logging
@@ -183,6 +184,7 @@ app.include_router(general_clustering.router)
 app.include_router(organizer.router)
 app.include_router(photographer.router)
 app.include_router(contact.router)
+app.include_router(cinematic_router.router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):

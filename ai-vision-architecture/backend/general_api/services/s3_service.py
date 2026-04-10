@@ -117,3 +117,34 @@ def delete_folder_from_s3(bucket, prefix):
     except Exception as e:
         logger.error(f"Failed to delete S3 folder {prefix}: {e}")
         return False
+
+def generate_presigned_url(bucket, key, operation='get_object', expiry=3600, extra_params=None):
+    """
+    Generate a presigned URL for an S3 operation.
+
+    :param bucket: S3 bucket name
+    :param key: S3 object key
+    :param operation: 'get_object' or 'put_object'
+    :param expiry: Seconds until URL expires (default 1 hour)
+    :param extra_params: Additional Params dict entries, e.g. {'ContentType': 'video/mp4'}
+    :return: Presigned URL string, or None on failure
+    """
+    client = get_s3_client()
+    if not client:
+        logger.error("S3 client not initialized. Cannot generate presigned URL.")
+        return None
+    try:
+        params = {'Bucket': bucket, 'Key': key}
+        if extra_params:
+            params.update(extra_params)
+        return client.generate_presigned_url(
+            operation,
+            Params=params,
+            ExpiresIn=expiry,
+        )
+    except ClientError as e:
+        logger.error(f"Failed to generate presigned URL ({operation}) for {key}: {e}")
+        return None
+    except Exception as e:
+        logger.error(f"Unexpected error generating presigned URL for {key}: {e}")
+        return None

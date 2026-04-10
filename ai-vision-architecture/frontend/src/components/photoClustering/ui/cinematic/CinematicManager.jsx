@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
@@ -458,7 +458,8 @@ function drawKenBurnsOnCtx(ctx, photo, frameInSlide, durationInFrames, rect) {
 // ========================================
 // MAIN MANAGER COMPONENT
 // ========================================
-const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventName }) => {
+const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventName, eventId, userId }) => {
+    const API_URL = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
     const [photos, setPhotos] = useState([]);
     const [processedPhotos, setProcessedPhotos] = useState([]);
     const [music, setMusic] = useState(null);
@@ -471,10 +472,14 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     const [progress, setProgress] = useState(0);
     const [timeline, setTimeline] = useState([]);
     const [isInitializing, setIsInitializing] = useState(true);
-    const [isExportingVideo, setIsExportingVideo] = useState(false);
+    // S3-backed export states
+    const [videoStatus, setVideoStatus] = useState('idle'); // 'idle'|'checking'|'compiling'|'uploading'|'ready'|'error'
+    const [compileProgress, setCompileProgress] = useState(0);
+    const [downloadUrl, setDownloadUrl] = useState(null);
     const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
 
     const playerRef = useRef(null);
+    const isCompilingRef = useRef(false); // prevents duplicate compile runs
 
     useEffect(() => {
         const handleResize = () => setIsPortrait(window.innerHeight > window.innerWidth);
@@ -523,6 +528,30 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             generateMemory();
         }
     }, [photos]);
+
+    // On mount: check S3 to see if the video was already compiled previously
+    useEffect(() => {
+        if (!eventId || !userId) return;
+        setVideoStatus('checking');
+        fetch(`${API_URL}/cinematic/status?event_id=${encodeURIComponent(eventId)}&user_id=${encodeURIComponent(userId)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.exists && data.download_url) {
+                    setDownloadUrl(data.download_url);
+                    setVideoStatus('ready');
+                } else {
+                    setVideoStatus('idle');
+                }
+            })
+            .catch(() => setVideoStatus('idle'));
+    }, [eventId, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Auto-compile in background as soon as playback begins
+    useEffect(() => {
+        if (isPlaying && videoStatus === 'idle' && processedPhotos.length > 0) {
+            compileAndUpload();
+        }
+    }, [isPlaying, videoStatus, processedPhotos.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
     const selectDefaultMusic = () => {
@@ -645,163 +674,142 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     // ========================================
     // FIXED EXPORT — WebCodecs MP4 + Audio
     // ========================================
-    const handleDownloadVideo = useCallback(async () => {
-        if (!processedPhotos.length || isExportingVideo) return;
+    // ========================================
+    // BACKGROUND COMPILE + S3 UPLOAD
+    // ========================================
+    const compileAndUpload = useCallback(async () => {
+        if (isCompilingRef.current) return;
+        if (!processedPhotos.length) return;
 
-        const confirmed = window.confirm(
-            'Export your cinematic memory as a high-quality MP4? This runs entirely in your browser and may take a few minutes.'
-        );
-        if (!confirmed) return;
+        isCompilingRef.current = true;
 
-        setIsExportingVideo(true);
-
-        const FPS = 30;
-        const WIDTH = 1920;
-        const HEIGHT = 1080;
+        const isMobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+        const FPS     = isMobile ? 24   : 30;
+        const WIDTH   = isMobile ? 960  : 1920;
+        const HEIGHT  = isMobile ? 540  : 1080;
+        const BITRATE = isMobile ? 5_000_000 : 15_000_000;
+        const CODEC   = isMobile ? 'avc1.4d0029' : 'avc1.640034';
         const totalFrames = Math.floor(totalDuration * FPS);
+        // FPS-aware title overlay frame constants
+        const TITLE_FRAMES     = 6 * FPS;
+        const FADE_IN_F        = Math.round(1.5 * FPS);
+        const FADE_OUT_START   = Math.round(4.0 * FPS);
+        const FADE_OUT_DUR     = Math.round(1.3 * FPS);
+        const LINE_FULL_F      = Math.round(2.0 * FPS);
 
-        // ── Canvas ────────────────────────────────────────────────────────────
-        const canvas = document.createElement('canvas');
-        canvas.width = WIDTH;
-        canvas.height = HEIGHT;
-        const ctx = canvas.getContext('2d', { alpha: false });
-
-        // ── Shared draw helpers ───────────────────────────────────────────────
-        const drawSlide = (slide, frameInSlide, durationInFrames) => {
-            if (slide.type === 'split') {
-                drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: WIDTH / 2, h: HEIGHT });
-                drawKenBurnsOnCtx(ctx, slide.photos[1], frameInSlide, durationInFrames, { x: WIDTH / 2, y: 0, w: WIDTH / 2, h: HEIGHT });
-            } else {
-                drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: WIDTH, h: HEIGHT });
-            }
-        };
-
-        const drawOverlays = (f) => {
-            // Letterbox bars
-            ctx.fillStyle = '#000';
-            const lbH = HEIGHT * 0.12;
-            ctx.fillRect(0, 0, WIDTH, lbH);
-            ctx.fillRect(0, HEIGHT - lbH, WIDTH, lbH);
-
-            // Vignette
-            const grad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, WIDTH * 0.2, WIDTH / 2, HEIGHT / 2, WIDTH * 0.7);
-            grad.addColorStop(0, 'rgba(0,0,0,0)');
-            grad.addColorStop(1, 'rgba(0,0,0,0.5)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-            // Title overlay — first 6 s (180 frames)
-            if (f < 180) {
-                const fadeIn = Math.min(1, f / 45);
-                const fadeOut = f > 120 ? Math.max(0, 1 - (f - 120) / 40) : 1;
-                ctx.save();
-                ctx.globalAlpha = fadeIn * fadeOut;
-                ctx.fillStyle = 'white';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.font = '400 72px Georgia, serif';
-                ctx.fillText((eventName || 'Cinematic Memory').toUpperCase(), WIDTH / 2, HEIGHT / 2);
-                const lineW = 100 * Math.min(1, f / 60);
-                ctx.fillRect(WIDTH / 2 - lineW / 2, HEIGHT / 2 + 58, lineW, 2);
-                ctx.globalAlpha = 1;
-                ctx.restore();
-            }
-        };
-
-        // ── Active-slide lookup ───────────────────────────────────────────────
-        // Pass `slides` explicitly so PATH A can use proxy-fetched clean images
-        // while PATH B reuses the original processedPhotos (tainted canvas is
-        // fine for captureStream — SecurityError only occurs with VideoFrame).
-        const getActiveSlide = (f, slides = processedPhotos) => {
-            const time = f / FPS;
-            let idx = 0;
-            for (let i = timeline.length - 1; i >= 0; i--) {
-                if (time >= timeline[i].startTime) { idx = i; break; }
-            }
-            const tInfo = timeline[idx];
-            return {
-                slide: slides[idx],
-                frameInSlide: f - Math.floor(tInfo.startTime * FPS),
-                durationInFrames: Math.floor(tInfo.duration * FPS),
-            };
-        };
-
-        let exportBlobUrls = []; // Tracked here so finally can clean up even if try throws
+        let exportBlobUrls = [];
 
         try {
-            const hasWebCodecs =
-                typeof VideoEncoder !== 'undefined' &&
-                typeof AudioEncoder !== 'undefined';
+            setVideoStatus('compiling');
+            setCompileProgress(0);
+
+            // ── Step 1: Get presigned S3 upload URL (if eventId + userId available) ──
+            let uploadUrl = null;
+            if (eventId && userId) {
+                try {
+                    const res = await fetch(`${API_URL}/cinematic/presigned-upload`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ event_id: String(eventId), user_id: String(userId) }),
+                    });
+                    if (res.ok) uploadUrl = (await res.json()).upload_url;
+                } catch (e) {
+                    console.warn('CinematicManager: could not get presigned upload URL:', e);
+                }
+            }
+
+            // ── Step 2: Canvas setup ──────────────────────────────────────────────
+            const canvas = document.createElement('canvas');
+            canvas.width  = WIDTH;
+            canvas.height = HEIGHT;
+            const ctx = canvas.getContext('2d', { alpha: false });
+
+            const drawSlide = (slide, frameInSlide, durationInFrames) => {
+                if (slide.type === 'split') {
+                    drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0,         y: 0, w: WIDTH / 2, h: HEIGHT });
+                    drawKenBurnsOnCtx(ctx, slide.photos[1], frameInSlide, durationInFrames, { x: WIDTH / 2, y: 0, w: WIDTH / 2, h: HEIGHT });
+                } else {
+                    drawKenBurnsOnCtx(ctx, slide.photos[0], frameInSlide, durationInFrames, { x: 0, y: 0, w: WIDTH, h: HEIGHT });
+                }
+            };
+
+            const drawOverlays = (f) => {
+                // Letterbox bars
+                ctx.fillStyle = '#000';
+                const lbH = HEIGHT * 0.12;
+                ctx.fillRect(0, 0, WIDTH, lbH);
+                ctx.fillRect(0, HEIGHT - lbH, WIDTH, lbH);
+                // Vignette
+                const grad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, WIDTH * 0.2, WIDTH / 2, HEIGHT / 2, WIDTH * 0.7);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(1, 'rgba(0,0,0,0.5)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, WIDTH, HEIGHT);
+                // Title overlay — first 6 seconds (FPS-aware)
+                if (f < TITLE_FRAMES) {
+                    const fadeIn  = Math.min(1, f / FADE_IN_F);
+                    const fadeOut = f > FADE_OUT_START ? Math.max(0, 1 - (f - FADE_OUT_START) / FADE_OUT_DUR) : 1;
+                    ctx.save();
+                    ctx.globalAlpha  = fadeIn * fadeOut;
+                    ctx.fillStyle    = 'white';
+                    ctx.textAlign    = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.font         = `400 ${Math.round(HEIGHT * 0.067)}px Georgia, serif`;
+                    ctx.fillText((eventName || 'Cinematic Memory').toUpperCase(), WIDTH / 2, HEIGHT / 2);
+                    const lineW = 100 * Math.min(1, f / LINE_FULL_F);
+                    ctx.fillRect(WIDTH / 2 - lineW / 2, HEIGHT / 2 + Math.round(HEIGHT * 0.054), lineW, 2);
+                    ctx.globalAlpha = 1;
+                    ctx.restore();
+                }
+            };
+
+            const getActiveSlide = (f, slides = processedPhotos) => {
+                const time = f / FPS;
+                let idx = 0;
+                for (let i = timeline.length - 1; i >= 0; i--) {
+                    if (time >= timeline[i].startTime) { idx = i; break; }
+                }
+                const tInfo = timeline[idx];
+                return {
+                    slide: slides[idx],
+                    frameInSlide: f - Math.floor(tInfo.startTime * FPS),
+                    durationInFrames: Math.floor(tInfo.duration * FPS),
+                };
+            };
+
+            const hasWebCodecs = typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
+            let resultBlob = null;
 
             if (hasWebCodecs) {
                 // ════════════════════════════════════════════════════════════
-                // PATH A — WebCodecs + mp4-muxer → .mp4 with audio
-                //          Chrome 94+, Edge 94+, Safari 16.4+
+                // PATH A — WebCodecs + mp4-muxer → .mp4  (Chrome / Safari 16.4+)
                 // ════════════════════════════════════════════════════════════
 
-                // 1. Fetch + decode audio via CORS proxy ─────────────────────
-                // Uses codetabs (a general-purpose CORS proxy) instead of wsrv.nl
-                // (which is image-only and returns 403/garbled data for audio).
-                // All failures are soft-warnings; the export continues video-only.
+                // 1. Fetch audio ──────────────────────────────────────────────
                 let audioBuffer = null;
                 const musicUrl = musicRef.current?.url;
                 if (musicUrl) {
-                    let _audioFetched = false;
                     try {
-                        setAnalysisStep({ text: 'Fetching music…', progress: 1 });
-
-                        // Proxy pipeline — try each in order, stop on first success
-                        const audioProxies = [
-                            musicUrl, // try direct first (works when CDN allows CORS)
+                        const proxies = [
+                            musicUrl,
                             `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(musicUrl)}`,
                         ];
-
                         let resp = null;
-                        for (const proxyUrl of audioProxies) {
-                            try {
-                                const r = await fetch(proxyUrl);
-                                if (r.ok) { resp = r; break; }
-                            } catch (_) { /* try next */ }
+                        for (const p of proxies) {
+                            try { const r = await fetch(p); if (r.ok) { resp = r; break; } } catch (_) {}
                         }
-
-                        if (resp && resp.ok) {
+                        if (resp?.ok) {
                             const rawBuf = await resp.arrayBuffer();
-                            // decodeAudioData can reject with EncodingError if
-                            // the proxy returned non-audio data — isolate it.
-                            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
-                            try {
-                                audioBuffer = await audioCtx.decodeAudioData(rawBuf);
-                                _audioFetched = true;
-                                console.log('Audio decoded:', audioBuffer.duration.toFixed(1), 's',
-                                    audioBuffer.numberOfChannels, 'ch @', audioBuffer.sampleRate, 'Hz');
-                            } catch (decodeErr) {
-                                console.warn('CinematicManager: audio decode failed (proxy may have returned non-audio data):', decodeErr.message);
-                            } finally {
-                                audioCtx.close();
-                            }
+                            const aCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+                            try { audioBuffer = await aCtx.decodeAudioData(rawBuf); } catch (_) {}
+                            finally { aCtx.close(); }
                         }
-                    } catch (_e) { /* fall through to soft-warn below */ }
-
-                    if (!_audioFetched) {
-                        console.warn('CinematicManager: audio unavailable — exporting video-only (no music muxed)');
-                        audioBuffer = null; // explicit; export continues without throw
-                    }
+                    } catch (_) {}
                 }
 
-                // 1a. Proxy-fetch clean images for export canvas ──────────────
-                // The Remotion Player loads images without crossOrigin (works
-                // with any CDN). For WebCodecs we MUST draw from canvas-clean
-                // sources or VideoFrame() throws SecurityError. We re-fetch
-                // every remote photo via wsrv.nl server-side and create blob
-                // URLs — blob URLs are always same-origin, never taint canvas.
-                setAnalysisStep({ text: 'Fetching photos for export…', progress: 2 });
-                // Note: exportBlobUrls array declared above try block
-
+                // 2. Fetch clean images via CORS proxy ───────────────────────
                 const fetchCleanImage = async (url) => {
-                    if (!url.startsWith('http') || url.includes(window.location.hostname) || url.startsWith('data:')) {
-                        // Same-origin — already safe, reuse original imageElement
-                        return null; // null = use original
-                    }
+                    if (!url.startsWith('http') || url.includes(window.location.hostname) || url.startsWith('data:')) return null;
                     const proxies = [
                         `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg`,
                         `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
@@ -818,234 +826,189 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                             const cleanImg = await new Promise((res, rej) => {
                                 const img = new Image();
                                 img.onload = async () => {
-                                    try { await img.decode(); } catch (e) {} // Ensure decoded
-                                    if (img.naturalWidth <= 10 || img.naturalHeight <= 10) {
-                                        rej(new Error('degenerate'));
-                                    } else {
-                                        res(img);
-                                    }
+                                    try { await img.decode(); } catch (_) {}
+                                    (img.naturalWidth <= 10 || img.naturalHeight <= 10) ? rej(new Error('degenerate')) : res(img);
                                 };
                                 img.onerror = () => rej(new Error('img failed'));
                                 img.src = objectUrl;
                             });
-                            return cleanImg; // success
+                            return cleanImg;
                         } catch (_) { /* try next proxy */ }
                     }
-                    console.warn('CinematicManager: export will skip photo (all proxies failed):', url);
-                    return undefined; // undefined = skip this photo in render
+                    return undefined; // all proxies failed — skip photo
                 };
 
-                // Build exportSlides: same structure as processedPhotos but
-                // imageElements replaced with proxy-fetched clean images.
-                const exportSlides = await Promise.all(
-                    processedPhotos.map(async slide => ({
-                        ...slide,
-                        photos: await Promise.all(
-                            slide.photos.map(async photo => {
-                                const clean = await fetchCleanImage(photo.url);
-                                if (clean === undefined) return null; // proxy failed
-                                return { ...photo, imageElement: clean ?? photo.imageElement };
-                            })
-                        ),
-                    }))
-                );
-
-                const hasValidPhotos = exportSlides.some(s => s.photos.some(p => p !== null));
-                if (!hasValidPhotos) {
-                    throw new Error("Cannot export: CloudFront or proxies blocked the download of your images. Try downloading from another network.");
+                // Chunked fetch: 3 slides at a time on mobile, all at once on desktop
+                const CHUNK = isMobile ? 3 : processedPhotos.length;
+                const exportSlides = [];
+                for (let i = 0; i < processedPhotos.length; i += CHUNK) {
+                    const results = await Promise.all(
+                        processedPhotos.slice(i, i + CHUNK).map(async slide => ({
+                            ...slide,
+                            photos: await Promise.all(
+                                slide.photos.map(async photo => {
+                                    const clean = await fetchCleanImage(photo.url);
+                                    if (clean === undefined) return null;
+                                    return { ...photo, imageElement: clean ?? photo.imageElement };
+                                })
+                            ),
+                        }))
+                    );
+                    exportSlides.push(...results);
+                    setCompileProgress(Math.round((i / processedPhotos.length) * 15)); // 0-15% for image fetch
                 }
 
-                // 2. Set up muxer ─────────────────────────────────────────────
+                if (!exportSlides.some(s => s.photos.some(p => p !== null))) {
+                    throw new Error('All CORS proxy fetches failed. Cannot compile video.');
+                }
+
+                // 3. Muxer ───────────────────────────────────────────────────
                 const hasAudio = audioBuffer !== null;
-                const target = new ArrayBufferTarget();
-                const muxer = new Muxer({
+                const target   = new ArrayBufferTarget();
+                const muxer    = new Muxer({
                     target,
                     video: { codec: 'avc', width: WIDTH, height: HEIGHT },
-                    ...(hasAudio && {
-                        audio: {
-                            codec: 'aac',
-                            sampleRate: audioBuffer.sampleRate,
-                            numberOfChannels: audioBuffer.numberOfChannels,
-                        },
-                    }),
+                    ...(hasAudio && { audio: { codec: 'aac', sampleRate: audioBuffer.sampleRate, numberOfChannels: audioBuffer.numberOfChannels } }),
                     fastStart: 'in-memory',
                 });
 
-                // 3. VideoEncoder ──────────────────────────────────────────────
+                // 4. VideoEncoder ────────────────────────────────────────────
                 const videoEncoder = new VideoEncoder({
                     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-                    error: (e) => { throw new Error('VideoEncoder: ' + e.message); },
+                    error:  (e) => { throw new Error('VideoEncoder: ' + e.message); },
                 });
-                videoEncoder.configure({
-                    codec: 'avc1.640034',       // H.264 High Profile, Level 5.2
-                    width: WIDTH,
-                    height: HEIGHT,
-                    bitrate: 15_000_000,         // 15 Mbps
-                    framerate: FPS,
-                    avc: { format: 'annexb' },
-                });
+                videoEncoder.configure({ codec: CODEC, width: WIDTH, height: HEIGHT, bitrate: BITRATE, framerate: FPS, avc: { format: 'annexb' } });
 
-                // 4. AudioEncoder ─────────────────────────────────────────────
-                let audioEncoder = null;
+                // 5. AudioEncoder + frames ──────────────────────────────────
                 if (hasAudio) {
-                    audioEncoder = new AudioEncoder({
+                    const audioEncoder = new AudioEncoder({
                         output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-                        error: (e) => console.warn('AudioEncoder:', e.message),
+                        error:  (e) => console.warn('AudioEncoder:', e.message),
                     });
-                    audioEncoder.configure({
-                        codec: 'mp4a.40.2',     // AAC-LC
-                        sampleRate: audioBuffer.sampleRate,
-                        numberOfChannels: audioBuffer.numberOfChannels,
-                        bitrate: 128_000,
-                    });
+                    audioEncoder.configure({ codec: 'mp4a.40.2', sampleRate: audioBuffer.sampleRate, numberOfChannels: audioBuffer.numberOfChannels, bitrate: 128_000 });
 
-                    // 5. Enqueue all audio frames up front ────────────────────
-                    const CHUNK = 1024;
-                    const sr = audioBuffer.sampleRate;
-                    const ch = audioBuffer.numberOfChannels;
+                    const ACHUNK = 1024, sr = audioBuffer.sampleRate, ch = audioBuffer.numberOfChannels;
                     const totalAudioSamples = Math.floor(totalDuration * sr);
                     const channels = Array.from({ length: ch }, (_, i) => audioBuffer.getChannelData(i));
-
-                    for (let offset = 0; offset < totalAudioSamples; offset += CHUNK) {
-                        const count = Math.min(CHUNK, totalAudioSamples - offset);
+                    for (let offset = 0; offset < totalAudioSamples; offset += ACHUNK) {
+                        const count  = Math.min(ACHUNK, totalAudioSamples - offset);
                         const planar = new Float32Array(count * ch);
                         for (let c = 0; c < ch; c++) {
                             const src = channels[c];
-                            for (let i = 0; i < count; i++) {
-                                // Loop audio if music shorter than video; apply 0.5 volume
-                                planar[c * count + i] = src[(offset + i) % src.length] * 0.5;
-                            }
+                            for (let ii = 0; ii < count; ii++) planar[c * count + ii] = src[(offset + ii) % src.length] * 0.5;
                         }
-                        const audioData = new AudioData({
-                            format: 'f32-planar',
-                            sampleRate: sr,
-                            numberOfFrames: count,
-                            numberOfChannels: ch,
-                            timestamp: Math.round((offset / sr) * 1_000_000), // µs
-                            data: planar,
-                        });
-                        audioEncoder.encode(audioData);
-                        audioData.close();
+                        audioEncoder.encode(new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: count, numberOfChannels: ch, timestamp: Math.round((offset / sr) * 1_000_000), data: planar }));
                     }
                     await audioEncoder.flush();
                 }
 
-                // 6. Video render loop ─────────────────────────────────────────
+                // 6. Video render loop with backpressure ─────────────────────
                 for (let f = 0; f < totalFrames; f++) {
-                    if (f % 15 === 0) {
-                        setAnalysisStep({
-                            text: `Encoding frame ${f} / ${totalFrames}…`,
-                            progress: Math.round(5 + (f / totalFrames) * 93),
-                        });
-                        await new Promise(r => setTimeout(r, 0)); // yield to UI thread
+                    // Backpressure: spin until encoder queue drains
+                    while (videoEncoder.encodeQueueSize > 5) {
+                        await new Promise(r => setTimeout(r, 10));
+                    }
+                    // Yield to browser every 30 frames and update progress
+                    if (f % 30 === 0) {
+                        setCompileProgress(Math.round(15 + (f / totalFrames) * 83)); // 15-98%
+                        await new Promise(r => setTimeout(r, 0));
                     }
 
                     ctx.fillStyle = '#050505';
                     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-                    // Use exportSlides (proxy-fetched clean images) not processedPhotos
                     const { slide, frameInSlide, durationInFrames } = getActiveSlide(f, exportSlides);
-                    // Skip any photos whose proxy fetch failed (null)
-                    const drawableSlide = {
-                        ...slide,
-                        photos: slide.photos.filter(p => p !== null),
-                    };
-                    if (drawableSlide.photos.length > 0) drawSlide(drawableSlide, frameInSlide, durationInFrames);
+                    const drawable = { ...slide, photos: slide.photos.filter(p => p !== null) };
+                    if (drawable.photos.length > 0) drawSlide(drawable, frameInSlide, durationInFrames);
                     drawOverlays(f);
 
-                    const videoFrame = new VideoFrame(canvas, {
+                    const vf = new VideoFrame(canvas, {
                         timestamp: Math.round((f / FPS) * 1_000_000),
-                        duration: Math.round((1 / FPS) * 1_000_000),
+                        duration:  Math.round((1 / FPS)  * 1_000_000),
                     });
-                    const keyFrame = f % (FPS * 2) === 0;
-                    videoEncoder.encode(videoFrame, { keyFrame });
-                    videoFrame.close();
+                    videoEncoder.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
+                    vf.close();
                 }
 
                 await videoEncoder.flush();
                 muxer.finalize();
-
-                // 7. Download ──────────────────────────────────────────────────
-                setAnalysisStep({ text: 'Saving file…', progress: 99 });
-                const blob = new Blob([target.buffer], { type: 'video/mp4' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Cinematic_Memory_${Date.now()}.mp4`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                setCompileProgress(99);
+                resultBlob = new Blob([target.buffer], { type: 'video/mp4' });
 
             } else {
                 // ════════════════════════════════════════════════════════════
                 // PATH B — MediaRecorder WebM fallback (Firefox)
-                // Audio cannot be muxed without WebCodecs; video-only export.
+                // Note: PATH B doesn't upload to S3 — falls back to local download
                 // ════════════════════════════════════════════════════════════
-                alert(
-                    'Your browser does not support WebCodecs (Firefox).\n\n' +
-                    'The export will be video-only in WebM format.\n' +
-                    'For a version with music, use Chrome or Safari 16.4+.'
-                );
-
                 const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-                    ? 'video/webm;codecs=vp9'
-                    : 'video/webm;codecs=vp8';
-
-                const stream = canvas.captureStream(FPS);
-                const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 15_000_000 });
-                const chunks = [];
+                    ? 'video/webm;codecs=vp9' : 'video/webm;codecs=vp8';
+                const stream   = canvas.captureStream(FPS);
+                const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: BITRATE });
+                const chunks   = [];
                 recorder.ondataavailable = e => e.data?.size > 0 && chunks.push(e.data);
 
-                await new Promise((resolve, reject) => {
-                    recorder.onstop = resolve;
-                    recorder.onerror = e => reject(e.error);
+                resultBlob = await new Promise((resolve, reject) => {
+                    recorder.onstop  = () => resolve(new Blob(chunks, { type: mimeType }));
+                    recorder.onerror = e  => reject(e.error);
                     recorder.start();
-
                     (async () => {
                         for (let f = 0; f < totalFrames; f++) {
                             if (f % 15 === 0) {
-                                setAnalysisStep({
-                                    text: `Rendering frame ${f} / ${totalFrames}… (video-only)`,
-                                    progress: Math.round((f / totalFrames) * 98),
-                                });
+                                setCompileProgress(Math.round((f / totalFrames) * 98));
                                 await new Promise(r => setTimeout(r, 0));
                             }
-
                             ctx.fillStyle = '#050505';
                             ctx.fillRect(0, 0, WIDTH, HEIGHT);
                             const { slide, frameInSlide, durationInFrames } = getActiveSlide(f);
-                            drawSlide(slide, frameInSlide, durationInFrames);
+                            const drawable = { ...slide, photos: slide.photos.filter(p => p !== null) };
+                            if (drawable.photos.length > 0) drawSlide(drawable, frameInSlide, durationInFrames);
                             drawOverlays(f);
-
-                            // Pace at real-time so MediaRecorder timestamps are correct
                             await new Promise(r => setTimeout(r, 1000 / FPS));
                         }
                         recorder.stop();
                     })().catch(reject);
                 });
-
-                const blob = new Blob(chunks, { type: mimeType });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Cinematic_Memory_${Date.now()}.webm`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 5000);
+                uploadUrl = null; // WebM doesn't go to S3
             }
 
+            if (!resultBlob) throw new Error('Encoding produced no output.');
+
+            // ── Step 3: Upload MP4 to S3 (WebCodecs path only) ───────────────
+            if (uploadUrl && resultBlob.type === 'video/mp4') {
+                setVideoStatus('uploading');
+                await fetch(uploadUrl, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'video/mp4' },
+                    body: resultBlob,
+                });
+                // Get a fresh presigned download URL
+                try {
+                    const dlRes = await fetch(
+                        `${API_URL}/cinematic/presigned-download?event_id=${encodeURIComponent(eventId)}&user_id=${encodeURIComponent(userId)}`
+                    );
+                    if (dlRes.ok) {
+                        setDownloadUrl((await dlRes.json()).download_url);
+                    } else {
+                        setDownloadUrl(URL.createObjectURL(resultBlob)); // fallback
+                    }
+                } catch (_) {
+                    setDownloadUrl(URL.createObjectURL(resultBlob)); // fallback
+                }
+            } else {
+                // No S3 upload (no eventId/userId, or WebM) — use local blob URL
+                setDownloadUrl(URL.createObjectURL(resultBlob));
+            }
+
+            setCompileProgress(100);
+            setVideoStatus('ready');
+
         } catch (err) {
-            console.error('Export error:', err);
-            alert('Export failed: ' + err.message);
+            console.error('CinematicManager compileAndUpload failed:', err);
+            setVideoStatus('error');
         } finally {
-            // Revoke all blob URLs created during export image pre-fetch
             exportBlobUrls.forEach(u => URL.revokeObjectURL(u));
-            setIsExportingVideo(false);
-            setAnalysisStep({ text: '', progress: 0 });
+            isCompilingRef.current = false;
         }
-    }, [processedPhotos, isExportingVideo, totalDuration, timeline, eventName]);
+    }, [processedPhotos, totalDuration, timeline, eventName, eventId, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const isModal = mode === 'modal';
 
@@ -1141,47 +1104,78 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         acknowledgeRemotionLicense
                     />
                     <motion.button
-                        onClick={handleDownloadVideo}
-                        disabled={isExportingVideo}
-                        whileHover={{ scale: isExportingVideo ? 1 : 1.05 }}
-                        whileTap={{ scale: isExportingVideo ? 1 : 0.95 }}
+                        onClick={() => {
+                            if (videoStatus === 'ready' && downloadUrl) {
+                                const a = document.createElement('a');
+                                a.href = downloadUrl;
+                                a.download = `Cinematic_Memory_${Date.now()}.mp4`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                            } else if (videoStatus === 'error') {
+                                isCompilingRef.current = false;
+                                setVideoStatus('idle');
+                                setTimeout(compileAndUpload, 100);
+                            }
+                        }}
+                        disabled={['compiling', 'uploading', 'checking'].includes(videoStatus) || videoStatus === 'idle'}
+                        whileHover={{ scale: videoStatus === 'ready' ? 1.05 : 1 }}
+                        whileTap={{ scale: videoStatus === 'ready' ? 0.95 : 1 }}
                         style={{
                             position: 'absolute',
                             top: 'calc(24px + env(safe-area-inset-top))',
                             right: isModal ? 'calc(50px + env(safe-area-inset-right))' : 'calc(24px + env(safe-area-inset-right))',
                             padding: '0.6rem 1.25rem',
                             borderRadius: '8px',
-                            border: '1px solid rgba(255,255,255,0.2)',
-                            background: isExportingVideo ? '#EF4444' : 'rgba(0,0,0,0.4)',
-                            color: 'white',
+                            border: `1px solid ${videoStatus === 'ready' ? 'rgba(232,213,181,0.5)' : 'rgba(255,255,255,0.2)'}`,
+                            background: videoStatus === 'ready'
+                                ? 'linear-gradient(135deg, rgba(232,213,181,0.15), rgba(232,213,181,0.05))'
+                                : videoStatus === 'error' ? '#EF4444'
+                                : 'rgba(0,0,0,0.4)',
+                            color: videoStatus === 'ready' ? '#e8d5b5' : 'white',
                             fontWeight: '600',
-                            cursor: isExportingVideo ? 'not-allowed' : 'pointer',
+                            cursor: (videoStatus === 'ready' || videoStatus === 'error') ? 'pointer' : 'not-allowed',
                             backdropFilter: 'blur(20px)',
+                            WebkitBackdropFilter: 'blur(20px)',
                             zIndex: 1000,
                             display: 'flex',
                             alignItems: 'center',
                             gap: '0.5rem',
-                            fontSize: '0.9rem',
-                            transition: 'all 0.2s',
-                            marginRight: isModal ? '30px' : '60px'
+                            fontSize: '0.85rem',
+                            transition: 'all 0.25s',
+                            marginRight: isModal ? '30px' : '60px',
+                            whiteSpace: 'nowrap',
+                            minWidth: '140px',
+                            justifyContent: 'center',
                         }}
                     >
-                        {isExportingVideo ? (
+                        {(videoStatus === 'compiling' || videoStatus === 'uploading' || videoStatus === 'checking') && (
                             <>
-                                <div style={{ width: 14, height: 14, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                                {analysisStep.text || 'Generating Video…'}
+                                <div style={{ width: 13, height: 13, border: '2px solid white', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 1s linear infinite', flexShrink: 0 }} />
+                                {videoStatus === 'checking'  ? 'Checking…'
+                                 : videoStatus === 'uploading' ? 'Uploading…'
+                                 : `Compiling ${compileProgress}%`}
                             </>
-                        ) : (
+                        )}
+                        {videoStatus === 'ready' && (
                             <>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="7 10 12 15 17 10"></polyline>
-                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
                                 </svg>
-                                Export Video
+                                Download Ready
+                            </>
+                        )}
+                        {videoStatus === 'error' && '↺ Retry Export'}
+                        {videoStatus === 'idle' && (
+                            <>
+                                <div style={{ width: 12, height: 12, border: '2px solid rgba(255,255,255,0.3)', borderRadius: '50%', flexShrink: 0 }} />
+                                Preparing…
                             </>
                         )}
                     </motion.button>
+
                 </>
             )}
 

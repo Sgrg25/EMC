@@ -556,6 +556,8 @@ const AttendeeDashboard = () => {
                             onClose={() => setShowMemories(false)}
                             mode="modal"
                             eventName={cluster?.event_name || cluster?.cluster_name || "Event Memory"}
+                            eventId={eventId}
+                            userId={clusterId}
                         />
                     </div>
                 </div>
