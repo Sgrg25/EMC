@@ -301,116 +301,134 @@ const AttendeeDashboard = () => {
     }
 
     return (
-        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', zIndex: 40, backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: '"Inter", sans-serif', boxSizing: 'border-box', position: 'relative', overflowX: 'hidden' }}>
+        <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: '#FFFFFF', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', boxSizing: 'border-box', position: 'relative', overflowX: 'hidden' }}>
 
-            {/* Ambient Background Elements */}
-            <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-                <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.4 }} />
+            {/* Dot-grid ambient background */}
+            <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+                <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#FED7AA 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.55 }} />
                 <div style={{
-                    position: 'absolute', top: '-10%', left: '-5%', width: '600px', height: '600px',
-                    background: 'radial-gradient(circle, rgba(234, 88, 12, 0.05) 0%, transparent 70%)',
-                    filter: 'blur(80px)', borderRadius: '50%'
+                    position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)',
+                    width: '100%', height: '500px',
+                    background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.07) 0%, transparent 100%)',
                 }} />
             </div>
 
-            {/* Internal header removed — global navbar handles navigation */}
-
-        <main style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem', position: 'relative', zIndex: 10 }}>
-
-                {/* Profile Section */}
-                <div style={{ marginBottom: '2.5rem' }}>
-                    <div className="ad-profile-row">
-                        <div className="ad-profile-left">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#f97316', fontWeight: '700', fontSize: '0.85rem', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>
-                                <ImageIcon size={16} /> PERSONAL COLLECTION
-                            </div>
+            {/* ── Sticky top bar (matches ClusterGrid header) ── */}
+            <header style={{
+                position: 'sticky', top: 0, zIndex: 100,
+                padding: '0 1.5rem',
+                height: '64px',
+                borderBottom: '1.5px solid #FED7AA',
+                background: 'rgba(255,255,255,0.92)',
+                backdropFilter: 'blur(12px)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
+                boxSizing: 'border-box',
+            }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <button
+                        onClick={() => navigate(-1)}
+                        style={{
+                            padding: '0.35rem 0.8rem', borderRadius: '100px',
+                            backgroundColor: '#F97316', color: 'white', border: 'none',
+                            display: 'flex', alignItems: 'center', gap: '4px',
+                            boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
+                            cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700',
+                            whiteSpace: 'nowrap', flexShrink: 0,
+                        }}
+                    >
+                        <ChevronLeft size={14} /> Back
+                    </button>
+                    <div style={{ borderLeft: '1.5px solid #FED7AA', paddingLeft: '1rem', lineHeight: 1.2 }}>
+                        <div style={{ fontSize: '1rem', fontWeight: '900', color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                             {isEditing ? (
-                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '6px' }} onClick={e => e.stopPropagation()}>
                                     <input
-                                        type="text"
-                                        value={newName}
-                                        onChange={(e) => setNewName(e.target.value)}
-                                        autoFocus
-                                        className="ad-name-input"
-                                        style={{ fontSize: '2rem', fontWeight: '800', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none', minWidth: 0, flex: 1 }}
+                                        type="text" value={newName} autoFocus
+                                        onChange={e => setNewName(e.target.value)}
+                                        style={{ fontSize: '0.95rem', fontWeight: '700', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none', minWidth: 0, width: '160px' }}
                                     />
-                                    <button type="submit" style={{ background: '#fff7ed', border: 'none', color: '#ea580c', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><Check size={20} /></button>
-                                    <button onClick={() => setIsEditing(false)} style={{ background: '#FEF2F2', border: 'none', color: '#EF4444', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', flexShrink: 0 }}><X size={20} /></button>
+                                    <button type="submit" style={{ background: 'none', border: 'none', color: '#16a34a', cursor: 'pointer', padding: '2px', display: 'flex' }}><Check size={16}/></button>
+                                    <button type="button" onClick={() => setIsEditing(false)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '2px', display: 'flex' }}><X size={16}/></button>
                                 </form>
                             ) : (
-                                <h1 className="ad-welcome-title" style={{ fontSize: '2.25rem', fontWeight: '800', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '0.75rem', margin: 0, flexWrap: 'wrap' }}>
-                                    Welcome, {cluster?.cluster_name || 'Guest'}
-                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}><Edit2 size={18} /></button>
-                                </h1>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    {cluster?.cluster_name || 'My Photos'}
+                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', padding: 0, display: 'flex' }}><Edit2 size={13}/></button>
+                                </span>
                             )}
-                            <p style={{ color: '#64748B', marginTop: '0.5rem', fontSize: '0.95rem' }}>We found <strong>{totalFaces} photos</strong> of you from the event.</p>
                         </div>
-
-                        <div className="ad-action-buttons">
-
-                            <button
-                                onClick={() => openPremiumView('flipbook')}
-                                disabled={isOpeningPremiumView || faces.length === 0}
-                                className="ad-action-btn"
-                                style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                    padding: '0.75rem 1.25rem', background: '#F8FAFC', color: '#1E293B',
-                                    border: '1px solid #E2E8F0', borderRadius: '12px', fontWeight: '600',
-                                    cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.9rem',
-                                    transition: 'all 0.2s',
-                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1, whiteSpace: 'nowrap'
-                                }}
-                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
-                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F8FAFC'; }}
-                            >
-                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#f97316" /> : <BookOpen size={18} color="#f97316" />}
-                                <span>Flipbook</span>
-                            </button>
-                            <button
-                                onClick={() => setShowMemories(true)}
-                                className="ad-action-btn"
-                                style={{
-                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: 'none',
-                                    background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white',
-                                    fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    boxShadow: '0 4px 10px rgba(30, 41, 59, 0.2)', whiteSpace: 'nowrap'
-                                }}
-                            >
-                                <Sparkles size={18} /> Cinematic
-                            </button>
-                            <button
-                                onClick={() => openPremiumView('collage')}
-                                disabled={isOpeningPremiumView || faces.length === 0}
-                                className="ad-action-btn"
-                                style={{
-                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569',
-                                    fontWeight: '600', cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer',
-                                    display: 'flex', alignItems: 'center', gap: '0.5rem',
-                                    opacity: (isOpeningPremiumView || faces.length === 0) ? 0.6 : 1,
-                                    transition: 'all 0.2s', whiteSpace: 'nowrap'
-                                }}
-                                onMouseEnter={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = '#F1F5F9'; }}
-                                onMouseLeave={e => { if (!isOpeningPremiumView && faces.length > 0) e.currentTarget.style.background = 'white'; }}
-                            >
-                                {isOpeningPremiumView ? <Loader2 size={18} className="animate-spin" color="#6366F1" /> : <Layout size={18} color="#6366F1" />}
-                                Collage
-                            </button>
-                            <button
-                                onClick={handleDownloadAll}
-                                disabled={isDownloading || faces.length === 0}
-                                className="ad-action-btn"
-                                style={{
-                                    padding: '0.75rem 1.25rem', borderRadius: '10px', border: '1px solid #E2E8F0',
-                                    background: 'white', color: '#475569', opacity: (isDownloading || faces.length === 0) ? 0.6 : 1,
-                                    fontWeight: '600', cursor: (isDownloading || faces.length === 0) ? 'not-allowed' : 'pointer',
-                                    display: 'flex', alignItems: 'center', gap: '0.5rem', whiteSpace: 'nowrap'
-                                }}
-                            >
-                                {isDownloading ? <Loader2 size={18} className="spin-slow" /> : <Download size={18} />}
-                                Download
-                            </button>
+                        <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.04em' }}>
+                            {totalFaces} photos found
                         </div>
+                    </div>
+                </div>
+
+                {/* Stats pill — hidden on very small screens */}
+                <div className="ad-stats-pill" style={{
+                    fontSize: '0.78rem', color: '#EA580C',
+                    display: 'flex', alignItems: 'center', gap: '0.6rem',
+                    background: '#FFF7ED', padding: '0.5rem 1rem',
+                    borderRadius: '100px', border: '1.5px solid #FED7AA',
+                    fontWeight: '800', whiteSpace: 'nowrap', flexShrink: 0,
+                }}>
+                    <ImageIcon size={16} strokeWidth={2.5} />
+                    <span>{totalFaces} PHOTOS</span>
+                </div>
+            </header>
+
+        <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '1.75rem 1rem', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
+
+                {/* ── Intro + Action Bar ── */}
+                <div style={{ marginBottom: '2rem' }}>
+                    {/* Welcome line */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                        <div style={{ fontSize: '0.78rem', color: '#F97316', fontWeight: '800', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
+                            Personal Collection
+                        </div>
+                        <h1 className="ad-welcome-title" style={{ fontSize: '1.75rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>
+                            Welcome back, {cluster?.cluster_name || 'Guest'} 👋
+                        </h1>
+                        <p style={{ color: '#64748B', marginTop: '0.35rem', fontSize: '0.9rem' }}>
+                            We found <strong style={{ color: '#1E293B' }}>{totalFaces} photos</strong> of you from the event.
+                        </p>
+                    </div>
+
+                    {/* Action buttons row */}
+                    <div className="ad-action-buttons">
+                        <button
+                            onClick={() => openPremiumView('flipbook')}
+                            disabled={isOpeningPremiumView || faces.length === 0}
+                            className="ad-action-btn"
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.65rem 1.1rem', background: '#FFF7ED', color: '#EA580C', border: '1.5px solid #FED7AA', borderRadius: '12px', fontWeight: '700', cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.85rem', opacity: (isOpeningPremiumView || faces.length === 0) ? 0.55 : 1, whiteSpace: 'nowrap', transition: 'all 0.15s' }}
+                        >
+                            {isOpeningPremiumView ? <Loader2 size={16} className="animate-spin" /> : <BookOpen size={16} />}
+                            <span>Flipbook</span>
+                        </button>
+                        <button
+                            onClick={() => setShowMemories(true)}
+                            className="ad-action-btn"
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.65rem 1.1rem', borderRadius: '12px', border: 'none', background: 'linear-gradient(135deg, #1E293B 0%, #334155 100%)', color: 'white', fontWeight: '700', cursor: 'pointer', fontSize: '0.85rem', boxShadow: '0 4px 10px rgba(30,41,59,0.2)', whiteSpace: 'nowrap' }}
+                        >
+                            <Sparkles size={16} /> Cinematic
+                        </button>
+                        <button
+                            onClick={() => openPremiumView('collage')}
+                            disabled={isOpeningPremiumView || faces.length === 0}
+                            className="ad-action-btn"
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.65rem 1.1rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', background: 'white', color: '#475569', fontWeight: '700', cursor: (isOpeningPremiumView || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.85rem', opacity: (isOpeningPremiumView || faces.length === 0) ? 0.55 : 1, whiteSpace: 'nowrap', transition: 'all 0.15s' }}
+                        >
+                            {isOpeningPremiumView ? <Loader2 size={16} className="animate-spin" color="#6366F1" /> : <Layout size={16} color="#6366F1" />}
+                            Collage
+                        </button>
+                        <button
+                            onClick={handleDownloadAll}
+                            disabled={isDownloading || faces.length === 0}
+                            className="ad-action-btn"
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.65rem 1.1rem', borderRadius: '12px', border: '1.5px solid #E2E8F0', background: 'white', color: '#475569', fontWeight: '700', cursor: (isDownloading || faces.length === 0) ? 'not-allowed' : 'pointer', fontSize: '0.85rem', opacity: (isDownloading || faces.length === 0) ? 0.55 : 1, whiteSpace: 'nowrap', transition: 'all 0.15s' }}
+                        >
+                            {isDownloading ? <Loader2 size={16} className="spin-slow" /> : <Download size={16} />}
+                            Download
+                        </button>
                     </div>
                 </div>
 
@@ -576,23 +594,12 @@ const AttendeeDashboard = () => {
                 @keyframes animate-spin { to { transform: rotate(360deg); } }
                 .animate-spin { animation: animate-spin 1s linear infinite; }
 
-                /* Profile row */
-                .ad-profile-row {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: flex-start;
-                    gap: 1.5rem;
-                    flex-wrap: wrap;
-                }
-                .ad-profile-left { flex: 1; min-width: 0; }
-
                 /* Action buttons row */
                 .ad-action-buttons {
                     display: flex;
-                    gap: 0.6rem;
                     flex-wrap: wrap;
+                    gap: 0.5rem;
                     align-items: center;
-                    flex-shrink: 0;
                 }
                 .ad-action-btn { flex: 0 0 auto; }
 
@@ -604,25 +611,26 @@ const AttendeeDashboard = () => {
                 }
 
                 /* Welcome title */
-                .ad-welcome-title { font-size: 2.25rem; }
+                .ad-welcome-title { font-size: 1.75rem; }
 
-                /* Tablet */
-                @media (max-width: 900px) {
-                    .ad-profile-row { flex-direction: column; align-items: stretch; }
-                    .ad-action-buttons { justify-content: flex-start; }
-                    .ad-photo-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+                /* Hide stats pill on very small screens */
+                @media (max-width: 480px) {
+                    .ad-stats-pill { display: none !important; }
                 }
 
                 /* Mobile */
                 @media (max-width: 640px) {
-                    .ad-welcome-title { font-size: 1.6rem !important; }
-                    .ad-name-input { font-size: 1.5rem !important; }
-                    .ad-action-buttons { gap: 0.5rem; }
-                    .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); justify-content: center; font-size: 0.82rem !important; padding: 0.65rem 0.75rem !important; }
+                    .ad-welcome-title { font-size: 1.4rem !important; }
+                    .ad-action-buttons { gap: 0.45rem; }
+                    .ad-action-btn {
+                        flex: 1 1 calc(50% - 0.45rem);
+                        justify-content: center;
+                        font-size: 0.8rem !important;
+                        padding: 0.6rem 0.75rem !important;
+                    }
                     .ad-photo-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
-                    
+
                     .ad-cinematic-modal-overlay { padding: 0 !important; }
-                    /* Free constraints for deep modal rotation */
                     .ad-cinematic-wrapper {
                         max-width: 100vw !important;
                         height: 100dvh !important;
@@ -633,7 +641,7 @@ const AttendeeDashboard = () => {
 
                 /* Very small screens */
                 @media (max-width: 380px) {
-                    .ad-action-btn { flex: 1 1 calc(50% - 0.5rem); }
+                    .ad-action-btn { flex: 1 1 calc(50% - 0.45rem); }
                     .ad-photo-grid { grid-template-columns: 1fr; }
                 }
             `}</style>

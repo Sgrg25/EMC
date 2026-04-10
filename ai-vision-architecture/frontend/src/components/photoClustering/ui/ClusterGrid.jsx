@@ -176,7 +176,7 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
 
         {/* Header */}
         <header className="cluster-grid-header">
-          <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="header-logo-group" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
             {/* logo removed */}
             <button
               onClick={() => navigate(-1)}
@@ -193,14 +193,14 @@ const ClusterGrid = ({ eventId: eventIdProp }) => {
                 cursor: 'pointer',
                 fontSize: '0.75rem',
                 fontWeight: '700',
-                marginLeft: '0.5rem'
+                flexShrink: 0,
               }}
               title="Go Back"
             >
               <ArrowLeft size={14} style={{ marginRight: '4px' }} /> Back
             </button>
-            <div className="header-title-group" style={{ marginLeft: '1rem', borderLeft: '1.2px solid #FED7AA', paddingLeft: '1.5rem' }}>
-              <h1 style={{ fontSize: '1.1rem', fontWeight: '900', color: '#1E293B', margin: 0, textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: '"Outfit", sans-serif' }}>Identified Clusters</h1>
+            <div className="header-title-group" style={{ borderLeft: '1.2px solid #FED7AA', paddingLeft: '1rem', minWidth: 0, overflow: 'hidden' }}>
+              <h1 style={{ fontSize: '1rem', fontWeight: '900', color: '#1E293B', margin: 0, textTransform: 'uppercase', letterSpacing: '0.04em', fontFamily: '"Outfit", sans-serif', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Identified Clusters</h1>
               <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.05em' }}>Event Ref: {eventId}</div>
             </div>
           </div>
