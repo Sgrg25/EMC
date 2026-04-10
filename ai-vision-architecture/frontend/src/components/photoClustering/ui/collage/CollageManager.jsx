@@ -10,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
 import { useToast } from '../../../../context/ToastContext';
 import COLLAGE_TEMPLATES from './collageTemplates';
+import AidenBadgeFooter from '../../../layout/AidenBadgeFooter';
 
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1080;
@@ -791,6 +792,7 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     </div>
                 </div>
             )}
+            <AidenBadgeFooter />
         </div>
     );
 };

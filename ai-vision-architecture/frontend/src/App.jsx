@@ -102,7 +102,7 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
           {children}
         </AnimatePresence>
       </main>
-      {!location.pathname.startsWith('/attendee/dashboard') && <AidenBadgeFooter />}
+      <AidenBadgeFooter />
     </div>
   );
 }
