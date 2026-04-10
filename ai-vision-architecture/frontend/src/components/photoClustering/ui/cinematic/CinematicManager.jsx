@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TOKENS, MOOD_PRESETS, DEFAULT_MUSIC_TRACKS } from './constants';
 import { Player } from '@remotion/player';
@@ -456,8 +456,14 @@ function drawKenBurnsOnCtx(ctx, photo, frameInSlide, durationInFrames, rect) {
 }
 
 // ========================================
+// GLOBAL EXPORT STATE (Tracks uploads across unmounts)
+// ========================================
+const globalExportTasks = new Map();
+
+// ========================================
 // MAIN MANAGER COMPONENT
 // ========================================
+
 const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventName, eventId, userId }) => {
     const API_URL = import.meta.env.VITE_API_URL || 'https://events.digitalnexusai.com/api';
     const [photos, setPhotos] = useState([]);
@@ -532,6 +538,33 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
     // On mount: check S3 to see if the video was already compiled previously
     useEffect(() => {
         if (!eventId || !userId) return;
+        
+        const taskKey = `${eventId}_${userId}`;
+        const activeTask = globalExportTasks.get(taskKey);
+
+        // If currently compiling or recently finished in memory, pick up state!
+        if (activeTask && ['compiling', 'uploading', 'ready'].includes(activeTask.status)) {
+            setVideoStatus(activeTask.status);
+            setCompileProgress(activeTask.progress);
+            if (activeTask.url) setDownloadUrl(activeTask.url);
+
+            // Continuously sync if it's still running
+            if (activeTask.status !== 'ready' && activeTask.status !== 'error') {
+                const interval = setInterval(() => {
+                    const t = globalExportTasks.get(taskKey);
+                    if (t) {
+                        setVideoStatus(t.status);
+                        setCompileProgress(t.progress);
+                        if (t.url) setDownloadUrl(t.url);
+                        if (t.status === 'ready' || t.status === 'error') clearInterval(interval);
+                    }
+                }, 1000);
+                return () => clearInterval(interval);
+            }
+            return;
+        }
+
+        // Otherwise check backend for pre-existing S3 upload
         setVideoStatus('checking');
         fetch(`${API_URL}/cinematic/status?event_id=${encodeURIComponent(eventId)}&user_id=${encodeURIComponent(userId)}`)
             .then(r => r.json())
@@ -545,6 +578,7 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
             })
             .catch(() => setVideoStatus('idle'));
     }, [eventId, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
     // Auto-compile in background as soon as playback begins
     useEffect(() => {
@@ -699,11 +733,30 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
         let exportBlobUrls = [];
 
+        // Track state locally + globally so it survives unmounts
+        const tKey = `${eventId}_${userId}`;
+        const syncStatus = (status, url = null) => {
+            setVideoStatus(status);
+            if (url) setDownloadUrl(url);
+            if (eventId && userId) {
+                const t = globalExportTasks.get(tKey) || {};
+                globalExportTasks.set(tKey, { ...t, status, url: url || t.url });
+            }
+        };
+        const syncProgress = (prog) => {
+            setCompileProgress(prog);
+            if (eventId && userId) {
+                const t = globalExportTasks.get(tKey) || {};
+                globalExportTasks.set(tKey, { ...t, progress: prog });
+            }
+        };
+
         try {
-            setVideoStatus('compiling');
-            setCompileProgress(0);
+            syncStatus('compiling');
+            syncProgress(0);
 
             // ── Step 1: Get presigned S3 upload URL (if eventId + userId available) ──
+
             let uploadUrl = null;
             if (eventId && userId) {
                 try {
@@ -855,8 +908,9 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                         }))
                     );
                     exportSlides.push(...results);
-                    setCompileProgress(Math.round((i / processedPhotos.length) * 15)); // 0-15% for image fetch
+                    syncProgress(Math.round((i / processedPhotos.length) * 15)); // 0-15% for image fetch
                 }
+
 
                 if (!exportSlides.some(s => s.photos.some(p => p !== null))) {
                     throw new Error('All CORS proxy fetches failed. Cannot compile video.');
@@ -910,9 +964,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     }
                     // Yield to browser every 30 frames and update progress
                     if (f % 30 === 0) {
-                        setCompileProgress(Math.round(15 + (f / totalFrames) * 83)); // 15-98%
+                        syncProgress(Math.round(15 + (f / totalFrames) * 83)); // 15-98%
                         await new Promise(r => setTimeout(r, 0));
                     }
+
 
                     ctx.fillStyle = '#050505';
                     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -931,8 +986,9 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
                 await videoEncoder.flush();
                 muxer.finalize();
-                setCompileProgress(99);
+                syncProgress(99);
                 resultBlob = new Blob([target.buffer], { type: 'video/mp4' });
+
 
             } else {
                 // ════════════════════════════════════════════════════════════
@@ -953,9 +1009,10 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
                     (async () => {
                         for (let f = 0; f < totalFrames; f++) {
                             if (f % 15 === 0) {
-                                setCompileProgress(Math.round((f / totalFrames) * 98));
+                                syncProgress(Math.round((f / totalFrames) * 98));
                                 await new Promise(r => setTimeout(r, 0));
                             }
+
                             ctx.fillStyle = '#050505';
                             ctx.fillRect(0, 0, WIDTH, HEIGHT);
                             const { slide, frameInSlide, durationInFrames } = getActiveSlide(f);
@@ -974,37 +1031,42 @@ const CinematicManager = ({ initialPhotos = [], onClose, mode = 'full', eventNam
 
             // ── Step 3: Upload MP4 to S3 (WebCodecs path only) ───────────────
             if (uploadUrl && resultBlob.type === 'video/mp4') {
-                setVideoStatus('uploading');
-                await fetch(uploadUrl, {
+                syncStatus('uploading');
+                const uploadRes = await fetch(uploadUrl, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'video/mp4' },
                     body: resultBlob,
                 });
+                
+                if (!uploadRes.ok) {
+                    throw new Error(`S3 upload HTTP error: ${uploadRes.status}`);
+                }
+                
                 // Get a fresh presigned download URL
                 try {
                     const dlRes = await fetch(
                         `${API_URL}/cinematic/presigned-download?event_id=${encodeURIComponent(eventId)}&user_id=${encodeURIComponent(userId)}`
                     );
                     if (dlRes.ok) {
-                        setDownloadUrl((await dlRes.json()).download_url);
+                        syncStatus('ready', (await dlRes.json()).download_url);
                     } else {
-                        setDownloadUrl(URL.createObjectURL(resultBlob)); // fallback
+                        syncStatus('ready', URL.createObjectURL(resultBlob)); // fallback
                     }
                 } catch (_) {
-                    setDownloadUrl(URL.createObjectURL(resultBlob)); // fallback
+                    syncStatus('ready', URL.createObjectURL(resultBlob)); // fallback
                 }
             } else {
                 // No S3 upload (no eventId/userId, or WebM) — use local blob URL
-                setDownloadUrl(URL.createObjectURL(resultBlob));
+                syncStatus('ready', URL.createObjectURL(resultBlob));
             }
 
-            setCompileProgress(100);
-            setVideoStatus('ready');
+            syncProgress(100);
 
         } catch (err) {
             console.error('CinematicManager compileAndUpload failed:', err);
-            setVideoStatus('error');
+            syncStatus('error');
         } finally {
+
             exportBlobUrls.forEach(u => URL.revokeObjectURL(u));
             isCompilingRef.current = false;
         }
