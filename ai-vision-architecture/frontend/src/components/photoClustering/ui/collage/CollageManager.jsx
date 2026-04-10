@@ -4,7 +4,7 @@ import {
     Download, Layout, LayoutGrid, Layers, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
     Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette,
-    ChevronUp, ChevronDown, Images, Settings2, ZoomIn, ZoomOut
+    ChevronUp, ChevronDown, ChevronLeft, Images, Settings2, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';
@@ -181,21 +181,22 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
     }, [isSelected, image]);
 
     const crop = React.useMemo(() => {
-        if (!image) return undefined;
+        // Only apply cover-crop when user explicitly set cropMode to 'fill'
+        if (!image || shapeProps.cropMode !== 'fill') return undefined;
         const width = shapeProps.width || 300;
         const height = shapeProps.height || 300;
-        const imgRatio = image.width / image.height;
+        const imgRatio = image.naturalWidth / image.naturalHeight;
         const boxRatio = width / height;
-        let cropW = image.width, cropH = image.height, cropX = 0, cropY = 0;
+        let cropW = image.naturalWidth, cropH = image.naturalHeight, cropX = 0, cropY = 0;
         if (boxRatio > imgRatio) {
-            cropH = image.width / boxRatio;
-            cropY = (image.height - cropH) / 2;
+            cropH = image.naturalWidth / boxRatio;
+            cropY = (image.naturalHeight - cropH) / 2;
         } else {
-            cropW = image.height * boxRatio;
-            cropX = (image.width - cropW) / 2;
+            cropW = image.naturalHeight * boxRatio;
+            cropX = (image.naturalWidth - cropW) / 2;
         }
         return { x: cropX, y: cropY, width: cropW, height: cropH };
-    }, [image, shapeProps.width, shapeProps.height]);
+    }, [image, shapeProps.width, shapeProps.height, shapeProps.cropMode]);
 
     if (!image) return (
         <>
@@ -216,28 +217,27 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                     const node = shapeRef.current;
                     const scaleX = node.scaleX();
                     const scaleY = node.scaleY();
-                    
                     node.scaleX(1);
                     node.scaleY(1);
-                    
                     const newW = Math.max(20, node.width() * scaleX);
                     const newH = Math.max(20, node.height() * scaleY);
-                    
                     node.width(newW);
                     node.height(newH);
-
-                    if (image) {
-                        const imgRatio = image.width / image.height;
+                    // Only recalculate crop when in fill mode
+                    if (image && shapeProps.cropMode === 'fill') {
+                        const imgRatio = image.naturalWidth / image.naturalHeight;
                         const boxRatio = newW / newH;
-                        let cropW = image.width, cropH = image.height, cropX = 0, cropY = 0;
+                        let cropW = image.naturalWidth, cropH = image.naturalHeight, cropX = 0, cropY = 0;
                         if (boxRatio > imgRatio) {
-                            cropH = image.width / boxRatio;
-                            cropY = (image.height - cropH) / 2;
+                            cropH = image.naturalWidth / boxRatio;
+                            cropY = (image.naturalHeight - cropH) / 2;
                         } else {
-                            cropW = image.height * boxRatio;
-                            cropX = (image.width - cropW) / 2;
+                            cropW = image.naturalHeight * boxRatio;
+                            cropX = (image.naturalWidth - cropW) / 2;
                         }
                         node.crop({ x: cropX, y: cropY, width: cropW, height: cropH });
+                    } else {
+                        node.crop(null);
                     }
                 }}
                 onTransformEnd={() => {
@@ -245,7 +245,7 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
                     onChange({ ...shapeProps, x: n.x(), y: n.y(), rotation: n.rotation(), width: n.width(), height: n.height() });
                 }}
             />
-            {isSelected && <Transformer ref={trRef} keepRatio={false}
+            {isSelected && <Transformer ref={trRef} keepRatio={true}
                 boundBoxFunc={(o, n) => n.width < 20 || n.height < 20 ? o : n} />}
         </>
     );
@@ -412,8 +412,30 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
             setImages(images.filter(i => i.id !== photo.id));
             if (selectedId === photo.id) setSelectedId(null);
         } else {
-            const dx = (Math.random() - .5) * 100, dy = (Math.random() - .5) * 100;
-            setImages(prev => [...prev, { id: photo.id, url: photo.url, x: CANVAS_WIDTH / 2 - 150 + dx, y: CANVAS_HEIGHT / 2 - 150 + dy, width: 300, height: 300, rotation: 0 }]);
+            // Default: place at natural aspect ratio (contain), max 600px wide
+            const maxW = 600;
+            const img = new window.Image();
+            img.onload = () => {
+                const nW = img.naturalWidth || 400;
+                const nH = img.naturalHeight || 400;
+                const ratio = nW / nH;
+                const w = Math.min(maxW, nW);
+                const h = w / ratio;
+                setImages(prev => [...prev, {
+                    id: photo.id, url: photo.url,
+                    x: CANVAS_WIDTH / 2 - w / 2 + (Math.random() - 0.5) * 80,
+                    y: CANVAS_HEIGHT / 2 - h / 2 + (Math.random() - 0.5) * 80,
+                    width: w, height: h, rotation: 0,
+                    naturalWidth: nW, naturalHeight: nH,
+                    origWidth: w, origHeight: h,
+                    cropMode: 'fit', // default: no cropping
+                }]);
+            };
+            img.onerror = () => {
+                // Fallback if natural dimensions can't be read
+                setImages(prev => [...prev, { id: photo.id, url: photo.url, x: CANVAS_WIDTH / 2 - 200, y: CANVAS_HEIGHT / 2 - 150, width: 400, height: 300, rotation: 0, cropMode: 'fit' }]);
+            };
+            img.src = photo.url;
             setSelectedId(photo.id); setActiveLayoutCols(null);
         }
     };
@@ -543,7 +565,23 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
                     <Trash2 size={14} /> Delete
                 </button>
                 <div style={{ marginTop: 14, opacity: selectedId ? 1 : .4, pointerEvents: selectedId ? 'auto' : 'none' }}>
-                    <SLabel icon={<Crop size={11} />}>Crop Shape</SLabel>
+                    <SLabel icon={<Crop size={11} />}>Image Display Mode</SLabel>
+                    {/* Fit vs Fill toggle */}
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8, marginBottom: 10 }}>
+                        {[['fit', 'Fit (No Crop)'], ['fill', 'Fill (Crop)']].map(([mode, label]) => {
+                            const selImg = images.find(i => i.id === selectedId);
+                            const isActive = selImg?.cropMode === mode;
+                            return (
+                                <button key={mode}
+                                    onClick={() => setImages(prev => prev.map(i => i.id === selectedId ? { ...i, cropMode: mode } : i))}
+                                    style={{ flex: 1, padding: '8px 4px', background: isActive ? C.primary : '#F8FAFC', color: isActive ? 'white' : C.dim, border: `1.5px solid ${isActive ? C.primary : C.border}`, borderRadius: 8, fontSize: '.73rem', fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                    {label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <SLabel icon={<Crop size={11} />}>Crop Preset</SLabel>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 8 }}>
                         {[['square', <Square size={12} key="sq" />, '1:1'], ['portrait', <RectangleVertical size={12} key="po" />, '4:5'], ['landscape', <RectangleHorizontal size={12} key="la" />, '16:9'], ['reset', <RotateCcw size={12} key="re" />, 'Reset']].map(([t, ico, lbl]) => (
                             <button key={t} onClick={() => applyCrop(t)}

@@ -152,21 +152,27 @@ async def get_attendee_photos(attendee_id: int, event_id: Optional[int] = None):
         logger.error(f"Error fetching attendee photos: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+from pydantic import BaseModel
+
+class DownloadZipRequest(BaseModel):
+    photo_ids: List[int]
+    filename: str = "photos"
+
 @router.post("/photos/download-zip")
-async def download_attendee_photos_zip(photo_ids: List[int], filename: str = "photos"):
+async def download_attendee_photos_zip(req: DownloadZipRequest):
     """Download selected photos as ZIP"""
-    zip_path = os.path.join(BASE_DIR, "downloads", f"{filename}_{uuid.uuid4()}.zip")
+    zip_path = os.path.join(BASE_DIR, "downloads", f"{req.filename}_{uuid.uuid4()}.zip")
     os.makedirs(os.path.dirname(zip_path), exist_ok=True)
     
     with zipfile.ZipFile(zip_path, 'w') as zipf:
-        for pid in photo_ids:
+        for pid in req.photo_ids:
             photo = execute_query("SELECT file_path FROM photos WHERE id = %s", (pid,))
             if photo:
                 full_path = os.path.join(BASE_DIR, photo[0]['file_path'])
                 if os.path.exists(full_path):
                     zipf.write(full_path, os.path.basename(full_path))
     
-    return FileResponse(zip_path, filename=f"{filename}.zip")
+    return FileResponse(zip_path, filename=f"{req.filename}.zip")
 
 @router.post("/{attendee_id}/upload")
 async def upload_attendee_photos(
