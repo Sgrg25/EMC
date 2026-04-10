@@ -305,70 +305,74 @@ const AttendeeDashboard = () => {
 
             {/* Background elements removed per user request */}
 
-            {/* ── Sticky top bar (matches ClusterGrid header) ── */}
             <header style={{
                 position: 'sticky', top: 0, zIndex: 100,
-                padding: '0 1.5rem',
-                height: '64px',
                 borderBottom: '1.5px solid #FED7AA',
                 background: 'rgba(255,255,255,0.92)',
                 backdropFilter: 'blur(12px)',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem',
-                boxSizing: 'border-box',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxSizing: 'border-box'
             }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <button
-                        onClick={() => navigate(-1)}
-                        style={{
-                            padding: '0.35rem 0.8rem', borderRadius: '100px',
-                            backgroundColor: '#F97316', color: 'white', border: 'none',
-                            display: 'flex', alignItems: 'center', gap: '4px',
-                            boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
-                            cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700',
-                            whiteSpace: 'nowrap', flexShrink: 0,
-                        }}
-                    >
-                        <ChevronLeft size={14} /> Back
-                    </button>
-                    <div style={{ borderLeft: '1.5px solid #FED7AA', paddingLeft: '1rem', lineHeight: 1.2 }}>
-                        <div style={{ fontSize: '1rem', fontWeight: '900', color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            {isEditing ? (
-                                <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '6px' }} onClick={e => e.stopPropagation()}>
-                                    <input
-                                        type="text" value={newName} autoFocus
-                                        onChange={e => setNewName(e.target.value)}
-                                        style={{ fontSize: '0.95rem', fontWeight: '700', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none', minWidth: 0, width: '160px' }}
-                                    />
-                                    <button type="submit" style={{ background: 'none', border: 'none', color: '#16a34a', cursor: 'pointer', padding: '2px', display: 'flex' }}><Check size={16}/></button>
-                                    <button type="button" onClick={() => setIsEditing(false)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '2px', display: 'flex' }}><X size={16}/></button>
-                                </form>
-                            ) : (
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    {cluster?.cluster_name || 'My Photos'}
-                                    <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', padding: 0, display: 'flex' }}><Edit2 size={13}/></button>
-                                </span>
-                            )}
-                        </div>
-                        <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.04em' }}>
-                            {totalFaces} photos found
+                <div style={{
+                    width: '100%', maxWidth: '1200px',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '0 1rem', height: '64px',
+                    boxSizing: 'border-box'
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <button
+                            onClick={() => navigate(-1)}
+                            style={{
+                                padding: '0.35rem 0.8rem', borderRadius: '100px',
+                                backgroundColor: '#F97316', color: 'white', border: 'none',
+                                display: 'flex', alignItems: 'center', gap: '4px',
+                                boxShadow: '0 4px 10px rgba(249, 115, 22, 0.3)',
+                                cursor: 'pointer', fontSize: '0.75rem', fontWeight: '700',
+                                whiteSpace: 'nowrap', flexShrink: 0,
+                            }}
+                        >
+                            <ChevronLeft size={14} /> Back
+                        </button>
+                        <div style={{ borderLeft: '1.5px solid #FED7AA', paddingLeft: '1rem', lineHeight: 1.2 }}>
+                            <div style={{ fontSize: '1rem', fontWeight: '900', color: '#1E293B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                {isEditing ? (
+                                    <form onSubmit={saveClusterName} style={{ display: 'flex', alignItems: 'center', gap: '6px' }} onClick={e => e.stopPropagation()}>
+                                        <input
+                                            type="text" value={newName} autoFocus
+                                            onChange={e => setNewName(e.target.value)}
+                                            style={{ fontSize: '0.95rem', fontWeight: '700', border: 'none', background: 'transparent', color: '#1E293B', borderBottom: '2px solid #f97316', outline: 'none', minWidth: 0, width: '160px' }}
+                                        />
+                                        <button type="submit" style={{ background: 'none', border: 'none', color: '#16a34a', cursor: 'pointer', padding: '2px', display: 'flex' }}><Check size={16}/></button>
+                                        <button type="button" onClick={() => setIsEditing(false)} style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '2px', display: 'flex' }}><X size={16}/></button>
+                                    </form>
+                                ) : (
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        {cluster?.cluster_name || 'My Photos'}
+                                        <button onClick={() => setIsEditing(true)} style={{ background: 'none', border: 'none', color: '#CBD5E1', cursor: 'pointer', padding: 0, display: 'flex' }}><Edit2 size={13}/></button>
+                                    </span>
+                                )}
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: '#F97316', fontWeight: '700', letterSpacing: '0.04em' }}>
+                                {totalFaces} photos found
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                {/* Stats pill — hidden on very small screens */}
-                <div className="ad-stats-pill" style={{
-                    fontSize: '0.78rem', color: '#EA580C',
-                    display: 'flex', alignItems: 'center', gap: '0.6rem',
-                    background: '#FFF7ED', padding: '0.5rem 1rem',
-                    borderRadius: '100px', border: '1.5px solid #FED7AA',
-                    fontWeight: '800', whiteSpace: 'nowrap', flexShrink: 0,
-                }}>
-                    <ImageIcon size={16} strokeWidth={2.5} />
-                    <span>{totalFaces} PHOTOS</span>
+                    {/* Stats pill — hidden on very small screens */}
+                    <div className="ad-stats-pill" style={{
+                        fontSize: '0.78rem', color: '#EA580C',
+                        display: 'flex', alignItems: 'center', gap: '0.6rem',
+                        background: '#FFF7ED', padding: '0.5rem 1rem',
+                        borderRadius: '100px', border: '1.5px solid #FED7AA',
+                        fontWeight: '800', whiteSpace: 'nowrap', flexShrink: 0,
+                    }}>
+                        <ImageIcon size={16} strokeWidth={2.5} />
+                        <span>{totalFaces} PHOTOS</span>
+                    </div>
                 </div>
             </header>
 
-        <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '1.75rem 1rem', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
+            <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', padding: '1.75rem 1rem', position: 'relative', zIndex: 10, boxSizing: 'border-box' }}>
 
                 {/* ── Intro + Action Bar ── */}
                 <div style={{ marginBottom: '2rem' }}>
@@ -515,22 +519,31 @@ const AttendeeDashboard = () => {
                                 </button>
                                 <button
                                     onClick={async () => {
-                                        const url = selectedFace.photo_url?.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url);
+                                        const rawPath = selectedFace.photo_url;
+                                        const url = rawPath?.startsWith('http') ? rawPath : getPhotoUrl(rawPath);
                                         try {
                                             const res = await fetch(url);
                                             if (!res.ok) throw new Error('CORS or Network error');
                                             const blob = await res.blob();
                                             saveAs(blob, `photo_${selectedFace.photo_id || 'download'}.jpg`);
                                         } catch (err) {
-                                            console.warn("Retrying direct download fallback", err);
-                                            // Fallback
-                                            const anchor = document.createElement('a');
-                                            anchor.href = url;
-                                            anchor.download = `photo_${selectedFace.photo_id || 'download'}.jpg`;
-                                            anchor.target = '_blank';
-                                            document.body.appendChild(anchor);
-                                            anchor.click();
-                                            document.body.removeChild(anchor);
+                                            console.warn("CloudFront fetch failed, retrying with S3 URL for CORS bypass", err);
+                                            try {
+                                                const s3Url = getPhotoUrl(rawPath, true);
+                                                const res = await fetch(s3Url);
+                                                if (!res.ok) throw new Error('S3 also failed');
+                                                const blob = await res.blob();
+                                                saveAs(blob, `photo_${selectedFace.photo_id || 'download'}.jpg`);
+                                            } catch (s3Err) {
+                                                console.warn("S3 fetch also failed, falling back to new tab", s3Err);
+                                                const anchor = document.createElement('a');
+                                                anchor.href = url;
+                                                anchor.download = `photo_${selectedFace.photo_id || 'download'}.jpg`;
+                                                anchor.target = '_blank';
+                                                document.body.appendChild(anchor);
+                                                anchor.click();
+                                                document.body.removeChild(anchor);
+                                            }
                                         }
                                     }}
                                     style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
