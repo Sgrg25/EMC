@@ -4,7 +4,7 @@ import {
     Download, Layout, LayoutGrid, Layers, Loader2,
     BringToFront, SendToBack, Trash2, Maximize,
     Square, RectangleHorizontal, RectangleVertical, RotateCcw, Crop, Palette,
-    ChevronUp, ChevronDown, Images, Settings2, ZoomIn, ZoomOut
+    ChevronUp, ChevronDown, ChevronLeft, Images, Settings2, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { saveAs } from 'file-saver';

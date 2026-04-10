@@ -513,13 +513,30 @@ const AttendeeDashboard = () => {
                                 >
                                     Close
                                 </button>
-                                <a
-                                    href={selectedFace.photo_url?.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url)}
-                                    download target="_blank" rel="noopener noreferrer"
-                                    style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', borderRadius: '8px', fontWeight: '700', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                <button
+                                    onClick={async () => {
+                                        const url = selectedFace.photo_url?.startsWith('http') ? selectedFace.photo_url : getPhotoUrl(selectedFace.photo_url);
+                                        try {
+                                            const res = await fetch(url);
+                                            if (!res.ok) throw new Error('CORS or Network error');
+                                            const blob = await res.blob();
+                                            saveAs(blob, `photo_${selectedFace.photo_id || 'download'}.jpg`);
+                                        } catch (err) {
+                                            console.warn("Retrying direct download fallback", err);
+                                            // Fallback
+                                            const anchor = document.createElement('a');
+                                            anchor.href = url;
+                                            anchor.download = `photo_${selectedFace.photo_id || 'download'}.jpg`;
+                                            anchor.target = '_blank';
+                                            document.body.appendChild(anchor);
+                                            anchor.click();
+                                            document.body.removeChild(anchor);
+                                        }
+                                    }}
+                                    style={{ background: 'white', color: '#1E293B', padding: '0.75rem 1.5rem', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                                 >
                                     <Download size={18} /> Download
-                                </a>
+                                </button>
                             </div>
                         </motion.div>
                     </motion.div>
