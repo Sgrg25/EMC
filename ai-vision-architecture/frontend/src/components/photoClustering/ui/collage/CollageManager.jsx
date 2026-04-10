@@ -683,10 +683,12 @@ const CollageManager = ({ initialPhotos = [], onClose, backLabel = 'Back' }) => 
 
             {/* Header */}
             <header style={{ height: HEADER_H, minHeight: HEADER_H, flexShrink: 0, padding: bp.isMobile ? '0 12px' : '0 20px', background: 'rgba(255,255,255,.96)', backdropFilter: 'blur(12px)', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 1px 4px rgba(0,0,0,.06)', zIndex: 30 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: bp.isMobile ? '120px' : '160px' }}>
-                    {/* Back button removed: User uses an external floating orange back button instead */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', borderRadius: 8, border: 'none', background: '#EEF2FF', color: C.primary, fontWeight: 700, fontSize: '.8rem', cursor: 'pointer' }}>
+                        <ChevronLeft size={16} /> {backLabel}
+                    </button>
                     {!bp.isMobile && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: '1rem', borderLeft: `1px solid ${C.border}`, paddingLeft: '1rem' }}>
                             <div style={{ width: 30, height: 30, borderRadius: 8, background: '#EEF2FF', color: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Layers size={16} /></div>
                             <span style={{ fontSize: '1rem', fontWeight: 700 }}>Canvas Editor</span>
                         </div>

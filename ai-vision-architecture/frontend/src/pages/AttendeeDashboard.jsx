@@ -303,15 +303,7 @@ const AttendeeDashboard = () => {
     return (
         <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', backgroundColor: '#FFFFFF', color: '#1E293B', fontFamily: '"Inter", -apple-system, sans-serif', boxSizing: 'border-box', position: 'relative', overflowX: 'hidden' }}>
 
-            {/* Dot-grid ambient background */}
-            <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-                <div style={{ position: 'absolute', width: '100%', height: '100%', backgroundImage: 'radial-gradient(#FED7AA 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.55 }} />
-                <div style={{
-                    position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)',
-                    width: '100%', height: '500px',
-                    background: 'radial-gradient(50% 50% at 50% 0%, rgba(249, 115, 22, 0.07) 0%, transparent 100%)',
-                }} />
-            </div>
+            {/* Background elements removed per user request */}
 
             {/* ── Sticky top bar (matches ClusterGrid header) ── */}
             <header style={{

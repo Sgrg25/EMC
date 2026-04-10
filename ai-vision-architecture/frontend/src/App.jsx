@@ -126,6 +126,7 @@ function App() {
     path === '/attendee/login' ||
     path === '/attendee-registration' ||
     path.includes('/attendee/welcome') ||
+    path.includes('/attendee/dashboard') ||
     path === '/photographer/login' ||
     path === '/photographer/register' ||
     path === '/clustering-demo' ||
