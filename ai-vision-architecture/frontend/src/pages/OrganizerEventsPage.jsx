@@ -121,15 +121,15 @@ const OrganizerEventsPage = () => {
 
     return (
         <div style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 40,
+            height: '100vh',
+            width: '100%',
             backgroundColor: '#FFFFFF',
             color: '#1E293B',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            fontFamily: '"Inter", -apple-system, system-ui, sans-serif'
+            fontFamily: '"Inter", -apple-system, system-ui, sans-serif',
+            position: 'relative'
         }}>
             <style>{`
                 @media (max-width: 768px) {
