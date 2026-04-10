@@ -61,34 +61,44 @@ const constrainDrag = (pos, node) => {
     };
 };
 
-const fetchImageSafe = async (url) => {
-    try {
-        const r = await fetch(url, { mode: 'cors' });
-        if (!r.ok) throw new Error(`Primary fetch failed: ${r.status}`);
-        return { blob: await r.blob() };
-    } catch (e) {
-        console.warn('Primary CORS fetch failed, trying wsrv proxy...', e);
-        try {
-            // Wsrv acts as an edge caching CDN that reliably forwards images with permissive CORS headers.
-            const urlWithoutProtocol = url.replace(/(^\w+:|^)\/\//, '');
-            const proxy1Url = `https://wsrv.nl/?url=${encodeURIComponent(urlWithoutProtocol)}&default=${encodeURIComponent(url)}`;
-            const r2 = await fetch(proxy1Url);
-            if (!r2.ok) throw new Error(`Proxy 1 failed: ${r2.status}`);
-            return { blob: await r2.blob() };
-        } catch (e2) {
-            console.warn('Proxy 1 failed, trying proxy 2...', e2);
-            try {
-                const r3 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
-                if (!r3.ok) throw new Error(`Proxy 2 failed: ${r3.status}`);
-                return { blob: await r3.blob() };
-            } catch (e3) {
-                console.warn('All CORS proxies blocked. Falling back to tainted non-CORS image render.', e3);
-                // Return a directive to bypass fetch and just use raw URL (will taint the canvas export).
-                return { tainted: true, url };
-            }
-        }
-    }
-};
+// Load an image for Konva canvas use.
+// We avoid fetch() entirely because it triggers strict CORS preflight checks
+// that CloudFront rejects. Instead we use HTMLImageElement, which the browser
+// loads through its normal image pipeline (no preflight). This matches what
+// every other view does with <img> tags and avoids the CORS error on mobile.
+const loadImageForCanvas = (url) => new Promise((resolve) => {
+    // Attempt 1: direct load with crossOrigin='anonymous' (needed for canvas export).
+    const tryDirect = () => {
+        const img = new window.Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve({ img, tainted: false });
+        img.onerror = () => tryProxy(img);
+        // Cache-bust is intentionally avoided; adding it breaks matching cache entries.
+        img.src = url;
+    };
+
+    // Attempt 2: route through wsrv.nl, which adds permissive CORS headers.
+    const tryProxy = (_prev) => {
+        const urlWithoutProtocol = url.replace(/(^\w+:|^)\/\//, '');
+        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(urlWithoutProtocol)}&output=jpg`;
+        const img2 = new window.Image();
+        img2.crossOrigin = 'anonymous';
+        img2.onload = () => resolve({ img: img2, tainted: false });
+        img2.onerror = () => tryTainted();
+        img2.src = proxyUrl;
+    };
+
+    // Attempt 3: load without crossOrigin (tainted canvas — display works, export blocked).
+    const tryTainted = () => {
+        console.warn('All CORS strategies failed. Falling back to tainted image render.', url);
+        const img3 = new window.Image();
+        img3.onload = () => resolve({ img: img3, tainted: true });
+        img3.onerror = () => resolve({ img: null, tainted: true });
+        img3.src = url;
+    };
+
+    tryDirect();
+});
 
 // ─── TemplatePreview ────────────────────────────────────────────────────────
 const TemplatePreview = ({ template, onClick, isActive }) => {
@@ -135,45 +145,32 @@ const URLImage = ({ imageElem, shapeProps, isSelected, onSelect, onChange, onLoa
     const onLdRef = useRef(onLoaded); useEffect(() => { onLdRef.current = onLoaded; });
 
     useEffect(() => {
-        let alive = true, objUrl = null;
+        let alive = true;
         setLoading(true);
-        fetchImageSafe(imageElem.url).then(res => {
+        loadImageForCanvas(imageElem.url).then(res => {
             if (!alive) return;
-            const img = new window.Image();
-            
-            if (res.tainted) {
-                // Warning: Canvas export will fail with SecurityError if drawn!
-                img.crossOrigin = null; 
-                img.src = res.url;
-            } else {
-                objUrl = URL.createObjectURL(res.blob);
-                img.crossOrigin = 'anonymous';
-                img.src = objUrl;
-            }
+            // The img element is already fully loaded by loadImageForCanvas.
+            const img = res.img;
+            if (!img) { setLoading(false); return; }
 
-            img.onload = () => {
-                if (!alive) return;
-                setTimeout(() => { if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; } }, 500);
-                setImage(img); setLoading(false);
-                onLdRef.current?.(imageElem.id);
-                const sp = spRef.current;
-                if (!sp.naturalWidth) {
-                    const nW = img.naturalWidth || 1, nH = img.naturalHeight || 1;
-                    const ir = nW / nH, cr = (sp.width || 300) / (sp.height || 300);
-                    const fitW = ir > cr ? sp.width || 300 : (sp.height || 300) * ir;
-                    const fitH = ir > cr ? (sp.width || 300) / ir : sp.height || 300;
-                    onChRef.current({
-                        ...sp, naturalWidth: nW, naturalHeight: nH,
-                        origWidth: Math.max(50, fitW), origHeight: Math.max(50, fitH),
-                        x: (sp.x || 0) + ((sp.width || 300) - fitW) / 2,
-                        y: (sp.y || 0) + ((sp.height || 300) - fitH) / 2,
-                        width: Math.max(50, fitW), height: Math.max(50, fitH),
-                    });
-                }
-            };
-            img.onerror = () => { if (alive) setLoading(false); };
+            setImage(img); setLoading(false);
+            onLdRef.current?.(imageElem.id);
+            const sp = spRef.current;
+            if (!sp.naturalWidth) {
+                const nW = img.naturalWidth || 1, nH = img.naturalHeight || 1;
+                const ir = nW / nH, cr = (sp.width || 300) / (sp.height || 300);
+                const fitW = ir > cr ? sp.width || 300 : (sp.height || 300) * ir;
+                const fitH = ir > cr ? (sp.width || 300) / ir : sp.height || 300;
+                onChRef.current({
+                    ...sp, naturalWidth: nW, naturalHeight: nH,
+                    origWidth: Math.max(50, fitW), origHeight: Math.max(50, fitH),
+                    x: (sp.x || 0) + ((sp.width || 300) - fitW) / 2,
+                    y: (sp.y || 0) + ((sp.height || 300) - fitH) / 2,
+                    width: Math.max(50, fitW), height: Math.max(50, fitH),
+                });
+            }
         }).catch(() => { if (alive) setLoading(false); });
-        return () => { alive = false; if (objUrl) URL.revokeObjectURL(objUrl); };
+        return () => { alive = false; };
     }, [imageElem.url, imageElem.id]);
 
     useEffect(() => {

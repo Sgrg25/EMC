@@ -96,7 +96,8 @@ function AppLayout({ children, isLanding, className, showNavbar = true }) {
 
       {/* {showNavbar && <Navbar />} */}
       <main className={`main-content ${isLanding ? 'landing-mode' : ''} ${className || ''}`} style={{
-        paddingTop: showNavbar ? '80px' : '0'
+        paddingTop: showNavbar ? '80px' : '0',
+        background: isLanding ? undefined : 'white',
       }}>
         <AnimatePresence mode="wait">
           {children}

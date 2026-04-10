@@ -77,27 +77,28 @@
 
 @media (max-width: 768px) {
   .cluster-grid-header {
-    padding: 1rem 1.5rem;
-    flex-wrap: wrap;
-    gap: 1rem;
+    padding: 0.9rem 1.25rem;
+    /* Keep as a single flex row — don't wrap */
   }
 
   .header-right-stats {
-    width: 100%;
-    justify-content: center;
+    /* Stay inline, don't go full width */
+    width: auto;
+    flex-shrink: 0;
   }
 
   .cluster-grid-container {
-    padding: 2rem 1rem;
+    padding: 1.5rem 1rem;
   }
 
   .filter-controls {
-    gap: 1.25rem;
+    gap: 1rem;
     padding: 1rem;
   }
 
   .search-input-wrapper {
-    min-width: 100%;
+    min-width: 0;
+    flex: 1;
   }
 
   .sort-controls {
@@ -111,23 +112,47 @@
   }
 }
 
-@media (max-width: 480px) {
-  .cluster-grid-header {
-    padding: 0.75rem 1rem;
+@media (max-width: 600px) {
+  /* Stack filter controls vertically on small screens */
+  .filter-controls {
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
-  .header-logo-group {
+  .search-input-wrapper {
+    min-width: 100%;
+    width: 100%;
+  }
+
+  .sort-controls {
     width: 100%;
     justify-content: space-between;
   }
+}
 
+@media (max-width: 480px) {
+  .cluster-grid-header {
+    padding: 0.7rem 1rem;
+  }
+
+  .header-logo-group {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Show a compact version of the title group on mobile */
   .header-title-group {
-    display: none;
-    /* Hide secondary title info on very small screens if it cramps */
+    display: block;
+  }
+
+  .header-right-stats {
+    font-size: 0.72rem !important;
+    padding: 0.4rem 0.75rem !important;
   }
 
   .clusters-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
   }
 
   .sort-controls {
@@ -142,5 +167,12 @@
 
   .sort-select-wrapper select {
     width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .clusters-grid {
+    grid-template-columns: 1fr;
   }
 }
